@@ -1,12 +1,14 @@
-"""Makes the dish pictures with an open AI image model (FLUX.1 schnell, Apache 2.0).
+"""Makes the dish pictures with open AI image models (FLUX.1 schnell and Stable Diffusion).
 
 The app marks them as AI pictures. No people are drawn. Safe to stop and start again: finished pictures are
 kept. To redo one, delete its file or name it: python make_pictures.py isombe
 """
 import io
 import json
+import os
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -18,6 +20,8 @@ API = "https://aihorde.net/api/v2"
 OUT = ROOT / "api" / "static" / "photos"
 STYLE = (", close-up editorial food photograph, rustic dark wooden table, warm golden late afternoon light, "
          "appetizing rich colors, shallow depth of field, cookbook cover, no people, no text")
+AVOID = "person, people, hands, face, text, watermark, logo, cartoon, drawing, blurry, plastic, deformed, ugly"
+MODELS = ["ICBINP - I Can't Believe It's Not Photography", "AbsoluteReality", "Deliberate"]
 DISHES = """
 isombe | thick smooth dark green puree of pounded cassava leaves, like creamed spinach, with small pieces of soft eggplant, in a clay bowl, slice of avocado on the side
 isombe-with-pumpkin | thick dark green puree of pounded cassava leaves like creamed spinach in a clay bowl, with cubes of soft orange pumpkin on top
@@ -75,7 +79,7 @@ table | fresh ingredients on a kitchen counter, tomatoes, onions, eggs, green pl
 
 def call(path: str, body: dict | None = None) -> dict:
     req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body else None,
-                                 headers={"apikey": "0000000000", "Client-Agent": "pictures:1.0:anonymous",
+                                 headers={"apikey": "0000000000", "Client-Agent": "pictures:1.0:anonymous", "User-Agent": "pictures/1.0",
                                           "Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req, timeout=60))
 
@@ -83,9 +87,9 @@ def call(path: str, body: dict | None = None) -> dict:
 def draw(prompt: str, seed: int) -> Image.Image:
     """Asks the AI Horde, a free volunteer network that allows anonymous use, and waits for the picture."""
     job = call("/generate/async", {
-        "prompt": prompt + STYLE, "models": ["Flux.1-Schnell fp8 (Compact)"], "nsfw": False, "censor_nsfw": True,
-        "r2": True, "shared": False, "params": {"width": 640, "height": 512, "steps": 6, "n": 1, "seed": str(seed),
-                                                "sampler_name": "k_euler", "cfg_scale": 1}})["id"]
+        "prompt": "(" + prompt + ":1.25)" + STYLE + "###" + AVOID, "models": MODELS, "nsfw": False, "censor_nsfw": True,
+        "r2": True, "shared": False, "params": {"width": 640, "height": 512, "steps": 26, "n": 1, "seed": str(seed),
+                                                "sampler_name": "k_dpmpp_2m", "karras": True, "cfg_scale": 7}})["id"]
     for _ in range(60):
         time.sleep(8)
         state = call(f"/generate/check/{job}")
@@ -106,6 +110,12 @@ def make(name: str, prompt: str, seed: int) -> bool:
             im.save(OUT / f"ai-{name}.jpg", quality=84, optimize=True, progressive=True)
             print("ok", name, flush=True)
             return True
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):  # refused: respect it and stop
+                print("refused", e.read()[:200], flush=True)
+                os._exit(1)
+            print("retry", name, e.code, e.read()[:160], flush=True)
+            time.sleep(20 * (attempt + 1))
         except (OSError, KeyError, IndexError, ValueError) as e:
             print("retry", name, str(e)[:160], flush=True)
             time.sleep(10 * (attempt + 1))
@@ -117,13 +127,13 @@ def main() -> None:
     rows = [[c.strip() for c in r.split("|")] for r in DISHES.strip().splitlines()]
     redo = {a.split("=")[0]: int(a.split("=")[1]) if "=" in a else 11 for a in sys.argv[1:]}
     todo = [r for r in rows if (r[0] in redo if redo else not (OUT / f"ai-{r[0]}.jpg").exists())]
-    with ThreadPoolExecutor(4) as pool:  # a few at a time, to be fair to the volunteers
+    with ThreadPoolExecutor(3) as pool:  # a few at a time, to be fair to the volunteers
         ok = list(pool.map(lambda r: make(r[0], r[1], redo.get(r[0], 7)), todo))
     failed = [r[0] for r, fine in zip(todo, ok) if not fine]
     have = sorted(p.stem for p in OUT.glob("ai-*.jpg"))
     (DATA / "photos.json").write_text(json.dumps(
-        {k: {"author": "AI picture, made with FLUX.1 schnell", "license": "open model, Apache 2.0", "ai": True,
-             "source": "https://huggingface.co/black-forest-labs/FLUX.1-schnell"} for k in have}, indent=1), encoding="utf8")
+        {k: {"author": "AI picture, made with open models", "license": "FLUX.1 schnell, Stable Diffusion", "ai": True,
+             "source": "https://aihorde.net"} for k in have}, indent=1), encoding="utf8")
     print(len(have), "of", len(rows), "pictures; failed:", failed)
 
 

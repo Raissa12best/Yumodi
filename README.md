@@ -85,7 +85,6 @@ api/models/      trained models
 api/reports/     test results
 api/tests/       automatic tests
 ai/              code that trains and tests the models
-app/             start of the phone app (not finished)
 ```
 
 Run the tests: `cd api` then `..\ai\.venv\Scripts\python -m pytest -q`

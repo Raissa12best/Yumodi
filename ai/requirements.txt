@@ -1,0 +1,8 @@
+# Only needed to train the models again
+-r ../api/requirements.txt
+pandas
+pyarrow
+scikit-learn
+scipy
+pytest
+httpx
