@@ -282,6 +282,12 @@ def test_every_cook_has_a_source():
     assert all(c["source"].startswith("https://") and c["source_name"] for c in ai.COOKS["cooks"])
 
 
+def test_every_dish_picture_exists_and_is_marked_as_ai():
+    for rid, r in ai.RECIPES.items():
+        assert r["photo"] == f"ai-{rid}" and ai.PHOTOS[r["photo"]]["ai"], rid
+        assert (ai.BASE / "static" / "photos" / f"{r['photo']}.jpg").stat().st_size > 5000
+
+
 def test_every_photo_has_a_licence():
     used = {r["photo"] for r in ai.RECIPES.values() if r["photo"]}
     assert used <= set(ai.PHOTOS)

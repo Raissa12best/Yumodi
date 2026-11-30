@@ -9,60 +9,60 @@ import json
 import re
 import unicodedata
 
-from common import DATA, RAW
+from common import DATA, RAW, ROOT
 from foods import foods
 
-# Wikibooks page | plain name people understand | origin | photo (only if it shows this dish)
+# Wikibooks page | plain name people understand | origin
 PICK = """
-Isombe (Rwandan Cassava Leaves with Eggplant) | Isombe (cassava leaves) | Rwanda | isombe
-Isombe na Kariyo (Cassava Leaves with Pumpkin) | Isombe with pumpkin | Rwanda | isombe_plate
-Rwandan Goat Brochette | Goat brochettes | Rwanda | brochette
-Ugali (Rwandan Cornmeal Porridge) | Ugali (kawunga) | Rwanda | ugali
-Ibihaza (Rwandan Beans) | Slow-cooked beans | Rwanda | beans
-Ibisuba (Rwandan Bean Salad) | Fresh bean salad | Rwanda |
-Ibihaza n'Ubwoko (Rwandan Beans with Mushroom) | Beans with mushrooms | Rwanda |
-Ibijumba n'Ubwoko (Rwandan Sweet Potato and Mushroom Dish) | Sweet potatoes with mushrooms | Rwanda |
-Ikijumba (Rwandan Sweet Potato Stew) | Sweet potato stew | Rwanda |
-Ibirayi n'Ibishyimbo (Rwandan Bean Soup with Fish) | Bean soup with fish | Rwanda |
-Ibirayi n'Ibinyomoro (Rwandan Bean Soup with Smoked Beef) | Bean soup with beef | Rwanda |
-Ikinyomoro n'Ibishyimbo (Rwandan Smoked Fish with Beans) | Smoked fish with beans | Rwanda |
-Ikijumba n'Umutsima (Rwandan Sweet Potato Stew with Corn and Bean Dish) | Sweet potato, corn and beans | Rwanda |
-Ifisashi n'Ubwoko (Rwandan Peanut Spinach Stew with Mushroom) | Spinach in peanut sauce | Rwanda |
-Ifumbe (Rwandan Cassava Fritters) | Cassava fritters | Rwanda |
-Akarange (Rwandan Tomato Sauce) | Tomato sauce | Rwanda |
-Akarubi (Rwandan Grilled Banana) | Grilled banana | Rwanda |
-Akabenz (Rwandan Fried Chicken) | Fried chicken | Rwanda |
-Inyama y'Isugi (Rwandan Grilled Pork) | Grilled pork | Rwanda |
-Beef Muchomo (Ugandan Beef Skewers) | Beef skewers | Uganda | brochette_grill
-Entula (Ugandan Eggplant Stew) | Eggplant stew | Uganda |
-Gonja (Ugandan Fried Plantains) | Fried plantains | Uganda | gonja
-Kabalagala (Ugandan Pancakes) | Banana pancakes | Uganda |
-Katogo (Ugandan Mixed Breakfast Vegetables) | Plantain and beans (katogo) | Uganda | katogo
-Matoke and Beef Stew | Plantain and beef stew | East Africa | matoke
-Muceere (Ugandan Pumpkin Stew) | Pumpkin stew | Uganda |
-Posho and Beans | Posho and beans | Uganda |
-Rolex (Ugandan Flatbread-Rolled Omelet) | Rolex (egg chapati roll) | Uganda | rolex
-Luwombo (Ugandan Steamed Meat and Vegetables) | Steamed meat and vegetables | Uganda |
-Githeri | Githeri (maize and beans) | Kenya | githeri
-Irio (Kenyan Mashed Potatoes with Veggies) | Mashed potatoes with peas | Kenya |
-Kuku Paka | Chicken in coconut sauce | Kenya |
-Scribbled Eggs | Scrambled eggs | Kenya |
-Sukuma Wiki (East African Greens) | Sukuma wiki (greens) | East Africa | sukuma
-Kachumbari | Kachumbari (tomato salad) | East Africa | kachumbari
-Chapati Za Maji (Tanzanian Pancakes) | Soft pancakes | Tanzania |
-Nyama Choma (Tanzanian Barbecue) | Nyama choma (grilled meat) | Tanzania | nyama_choma
-Chipsi mayai | Chips and eggs | Tanzania |
-Mishkaki (East African Meat Skewers) | Spiced meat skewers | East Africa |
-East African Beef Pilaf | Beef pilau | East Africa | pilau
-Mandazi (East African Doughnuts) | Mandazi | East Africa | mandazi
-Chapati | Chapati | East Africa | chapati
-African Cabbage Stew | Cabbage stew | Africa |
-M'batata (Sweet Potato And Peanut Soup) | Sweet potato peanut soup | Africa |
-Maffé (West African Peanut Stew) I | Peanut stew | West Africa | peanut_stew
-Kanda (Peanut Stew) | Meatballs in peanut sauce | Central Africa |
-Dek Ngoo (Pigeon Peas with Peanut Butter) | Peas in peanut sauce | Uganda |
-Mtori (Tanzanian stew) | Plantain and meat soup | Tanzania |
-Ivorian Grilled Chicken | Grilled chicken | West Africa |
+Isombe (Rwandan Cassava Leaves with Eggplant) | Isombe (cassava leaves) | Rwanda
+Isombe na Kariyo (Cassava Leaves with Pumpkin) | Isombe with pumpkin | Rwanda
+Rwandan Goat Brochette | Goat brochettes | Rwanda
+Ugali (Rwandan Cornmeal Porridge) | Ugali (kawunga) | Rwanda
+Ibihaza (Rwandan Beans) | Slow-cooked beans | Rwanda
+Ibisuba (Rwandan Bean Salad) | Fresh bean salad | Rwanda
+Ibihaza n'Ubwoko (Rwandan Beans with Mushroom) | Beans with mushrooms | Rwanda
+Ibijumba n'Ubwoko (Rwandan Sweet Potato and Mushroom Dish) | Sweet potatoes with mushrooms | Rwanda
+Ikijumba (Rwandan Sweet Potato Stew) | Sweet potato stew | Rwanda
+Ibirayi n'Ibishyimbo (Rwandan Bean Soup with Fish) | Bean soup with fish | Rwanda
+Ibirayi n'Ibinyomoro (Rwandan Bean Soup with Smoked Beef) | Bean soup with beef | Rwanda
+Ikinyomoro n'Ibishyimbo (Rwandan Smoked Fish with Beans) | Smoked fish with beans | Rwanda
+Ikijumba n'Umutsima (Rwandan Sweet Potato Stew with Corn and Bean Dish) | Sweet potato, corn and beans | Rwanda
+Ifisashi n'Ubwoko (Rwandan Peanut Spinach Stew with Mushroom) | Spinach in peanut sauce | Rwanda
+Ifumbe (Rwandan Cassava Fritters) | Cassava fritters | Rwanda
+Akarange (Rwandan Tomato Sauce) | Tomato sauce | Rwanda
+Akarubi (Rwandan Grilled Banana) | Grilled banana | Rwanda
+Akabenz (Rwandan Fried Chicken) | Fried chicken | Rwanda
+Inyama y'Isugi (Rwandan Grilled Pork) | Grilled pork | Rwanda
+Beef Muchomo (Ugandan Beef Skewers) | Beef skewers | Uganda
+Entula (Ugandan Eggplant Stew) | Eggplant stew | Uganda
+Gonja (Ugandan Fried Plantains) | Fried plantains | Uganda
+Kabalagala (Ugandan Pancakes) | Banana pancakes | Uganda
+Katogo (Ugandan Mixed Breakfast Vegetables) | Plantain and beans (katogo) | Uganda
+Matoke and Beef Stew | Plantain and beef stew | East Africa
+Muceere (Ugandan Pumpkin Stew) | Pumpkin stew | Uganda
+Posho and Beans | Posho and beans | Uganda
+Rolex (Ugandan Flatbread-Rolled Omelet) | Rolex (egg chapati roll) | Uganda
+Luwombo (Ugandan Steamed Meat and Vegetables) | Steamed meat and vegetables | Uganda
+Githeri | Githeri (maize and beans) | Kenya
+Irio (Kenyan Mashed Potatoes with Veggies) | Mashed potatoes with peas | Kenya
+Kuku Paka | Chicken in coconut sauce | Kenya
+Scribbled Eggs | Scrambled eggs | Kenya
+Sukuma Wiki (East African Greens) | Sukuma wiki (greens) | East Africa
+Kachumbari | Kachumbari (tomato salad) | East Africa
+Chapati Za Maji (Tanzanian Pancakes) | Soft pancakes | Tanzania
+Nyama Choma (Tanzanian Barbecue) | Nyama choma (grilled meat) | Tanzania
+Chipsi mayai | Chips and eggs | Tanzania
+Mishkaki (East African Meat Skewers) | Spiced meat skewers | East Africa
+East African Beef Pilaf | Beef pilau | East Africa
+Mandazi (East African Doughnuts) | Mandazi | East Africa
+Chapati | Chapati | East Africa
+African Cabbage Stew | Cabbage stew | Africa
+M'batata (Sweet Potato And Peanut Soup) | Sweet potato peanut soup | Africa
+Maffé (West African Peanut Stew) I | Peanut stew | West Africa
+Kanda (Peanut Stew) | Meatballs in peanut sauce | Central Africa
+Dek Ngoo (Pigeon Peas with Peanut Butter) | Peas in peanut sauce | Uganda
+Mtori (Tanzanian stew) | Plantain and meat soup | Tanzania
+Ivorian Grilled Chicken | Grilled chicken | West Africa
 """
 # Accounts that only tidy page formatting; the recipe writers are credited instead.
 TIDIERS = {"Kittycataclysm", "MathXplore", "SHB", "Koavf", "Xania", "MarcGarver", "Atcovi"}
@@ -172,7 +172,8 @@ def main() -> None:
     pages = json.loads((RAW / "wikibooks.json").read_text(encoding="utf8"))
     out, skipped = [], []
     for row in PICK.strip().splitlines():
-        page, name, origin, photo = [c.strip() for c in row.split("|")]
+        page, name, origin = [c.strip() for c in row.split("|")]
+        photo = f"ai-{slug(name)}"
         p = pages.get("Cookbook:" + page)
         if not p:
             skipped.append(page)
@@ -193,7 +194,7 @@ def main() -> None:
         items = [{"text": x, "food": find_food(x), "grams": grams(x, find_food(x))} for x in ing]
         flags = sorted({f for x in ing for f in line_flags(x)} - {"basic"})
         writers = [c for c in p["contributors"] if c not in TIDIERS][:4] or p["contributors"][:2]
-        out.append({"id": slug(name), "name": name, "origin": origin, "photo": photo or None,
+        out.append({"id": slug(name), "name": name, "origin": origin, "photo": photo if (ROOT / "api" / "static" / "photos" / f"{photo}.jpg").exists() else None,
                     "about": intro[0] if intro else "", "serves": int(serves[0]) if serves else None,
                     "minutes": minutes(text), "ingredients": items, "steps": steps, "tips": tips[:3], "flags": flags,
                     "credit": {"title": page, "url": p["url"], "license": "CC BY-SA 4.0", "writers": writers}})

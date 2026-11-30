@@ -39,7 +39,7 @@ Ready to be asked? Try `avocado.jpg`: the AI is only 9% sure and picks nothing f
 
 | Comment | What we did |
 |---|---|
-| 1. Real names, no fake data | Five real cooks, each with a source link. Real recipes (Wikibooks), real prices (World Food Programme), licensed photos. No invented users, ratings or reviews. |
+| 1. Real names, no fake data | Five real cooks, each with a source link. Real recipes (Wikibooks), real prices (World Food Programme). Dish pictures are made by AI and say so; cooks have no pictures, because drawing real people would be fake. No invented users, ratings or reviews. |
 | 2. Common words | Plain English. Wrong or unclear dish names were replaced by simple ones. |
 | 3. Easy to use | Five tabs, big buttons, smooth moves between screens, large text, dark screen, three languages. |
 | 4. AI drives it | Photo, chat, prices, suggestions, week plan and shopping list. |
@@ -65,6 +65,7 @@ Full reports: `api/reports/`. Training code: `ai/`.
 - Mood, time and taste learned from Food.com, whose users are mostly North American. They are not yet measured on Rwandan users. Comfort and low cost are the weakest moods.
 - The time model alone contradicted some recipes (it said 40 minutes for isombe, whose steps simmer for one hour). A rule now stops an estimate from being shorter than the written steps, and shows soaking time.
 - Suggestions combine the mood and taste models with a rule that counts matching ingredients. Allergy filtering is only a rule, on purpose.
+- Dish pictures are AI-made. They are not photos of these recipes, and a dish may look different.
 - Costs say "at least" because surveys do not cover most vegetables. The main Kigali markets have not been surveyed since 2015, so the markets shown are in other districts.
 
 ## Not real yet
@@ -103,4 +104,4 @@ Then double-click `run-demo.bat`. Bring `demo-photos/` by USB: it is not in Git 
 ## Credits
 
 Recipes: Wikibooks writers, CC BY-SA 4.0 (each recipe links to its page). Prices: WFP via HDX, CC BY-IGO.
-Photos: Wikimedia Commons, credited on the page. Photo data: Klasson et al., WACV 2019.
+Dish pictures: made by AI (FLUX.1 schnell and Stable Diffusion, through the AI Horde) and marked as AI. Photo data: Klasson et al., WACV 2019.
