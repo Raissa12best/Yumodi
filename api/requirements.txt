@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+numpy
+onnxruntime
+pillow
+python-multipart
+pyjwt
+psycopg[binary,pool]

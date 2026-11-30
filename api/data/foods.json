@@ -1,0 +1,1259 @@
+[
+ {
+  "id": "tomato",
+  "en": [
+   "tomato",
+   "tomatoes"
+  ],
+  "rw": [
+   "inyanya",
+   "urunyanya"
+  ],
+  "fr": [
+   "tomate",
+   "tomates"
+  ],
+  "price": null,
+  "grams": 100.0,
+  "flags": []
+ },
+ {
+  "id": "onion",
+  "en": [
+   "onion",
+   "onions",
+   "scallion",
+   "scallions",
+   "spring onion"
+  ],
+  "rw": [
+   "igitunguru",
+   "ibitunguru"
+  ],
+  "fr": [
+   "oignon",
+   "oignons"
+  ],
+  "price": null,
+  "grams": 110.0,
+  "flags": []
+ },
+ {
+  "id": "garlic",
+  "en": [
+   "garlic"
+  ],
+  "rw": [
+   "tungurusumu",
+   "tungurusumo"
+  ],
+  "fr": [
+   "ail"
+  ],
+  "price": null,
+  "grams": 5.0,
+  "flags": []
+ },
+ {
+  "id": "ginger",
+  "en": [
+   "ginger"
+  ],
+  "rw": [
+   "tangawizi"
+  ],
+  "fr": [
+   "gingembre"
+  ],
+  "price": null,
+  "grams": 15.0,
+  "flags": []
+ },
+ {
+  "id": "bell_pepper",
+  "en": [
+   "bell pepper",
+   "bell peppers",
+   "green pepper",
+   "red pepper",
+   "green peppers"
+  ],
+  "rw": [
+   "puwavuro"
+  ],
+  "fr": [
+   "poivron",
+   "poivrons"
+  ],
+  "price": null,
+  "grams": 120.0,
+  "flags": []
+ },
+ {
+  "id": "chili",
+  "en": [
+   "chili",
+   "chilies",
+   "chile",
+   "chiles",
+   "chillies",
+   "pili pili",
+   "hot pepper",
+   "cayenne"
+  ],
+  "rw": [
+   "urusenda"
+  ],
+  "fr": [
+   "piment",
+   "piments"
+  ],
+  "price": null,
+  "grams": 10.0,
+  "flags": []
+ },
+ {
+  "id": "carrot",
+  "en": [
+   "carrot",
+   "carrots"
+  ],
+  "rw": [
+   "karoti"
+  ],
+  "fr": [
+   "carotte",
+   "carottes"
+  ],
+  "price": null,
+  "grams": 70.0,
+  "flags": []
+ },
+ {
+  "id": "cabbage",
+  "en": [
+   "cabbage",
+   "cabbages"
+  ],
+  "rw": [
+   "ishu",
+   "amashu"
+  ],
+  "fr": [
+   "chou",
+   "choux"
+  ],
+  "price": "Cabbage",
+  "grams": 900.0,
+  "flags": []
+ },
+ {
+  "id": "eggplant",
+  "en": [
+   "eggplant",
+   "eggplants",
+   "aubergine",
+   "aubergines"
+  ],
+  "rw": [
+   "intoryi",
+   "urutoryi"
+  ],
+  "fr": [
+   "aubergine",
+   "aubergines"
+  ],
+  "price": null,
+  "grams": 300.0,
+  "flags": []
+ },
+ {
+  "id": "spinach",
+  "en": [
+   "spinach"
+  ],
+  "rw": [
+   "epinari"
+  ],
+  "fr": [
+   "épinards",
+   "epinards"
+  ],
+  "price": null,
+  "grams": 30.0,
+  "flags": []
+ },
+ {
+  "id": "greens",
+  "en": [
+   "kale",
+   "collard",
+   "collards",
+   "collard greens",
+   "sukuma wiki",
+   "amaranth"
+  ],
+  "rw": [
+   "imboga",
+   "dodo",
+   "imbogeri"
+  ],
+  "fr": [
+   "légumes verts",
+   "legumes verts"
+  ],
+  "price": null,
+  "grams": 60.0,
+  "flags": []
+ },
+ {
+  "id": "cassava_leaves",
+  "en": [
+   "cassava leaves",
+   "cassava leaf"
+  ],
+  "rw": [
+   "isombe"
+  ],
+  "fr": [
+   "feuilles de manioc"
+  ],
+  "price": "Cassava leaves",
+  "grams": 300.0,
+  "flags": []
+ },
+ {
+  "id": "cassava",
+  "en": [
+   "cassava",
+   "manioc"
+  ],
+  "rw": [
+   "umwumbati",
+   "imyumbati"
+  ],
+  "fr": [
+   "manioc"
+  ],
+  "price": "Cassava",
+  "grams": 400.0,
+  "flags": []
+ },
+ {
+  "id": "cassava_flour",
+  "en": [
+   "cassava flour"
+  ],
+  "rw": [
+   "ifu y'imyumbati",
+   "ubugari"
+  ],
+  "fr": [
+   "farine de manioc"
+  ],
+  "price": "Cassava flour",
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "potato",
+  "en": [
+   "potato",
+   "potatoes",
+   "irish potatoes"
+  ],
+  "rw": [
+   "ikirayi",
+   "ibirayi"
+  ],
+  "fr": [
+   "pomme de terre",
+   "pommes de terre"
+  ],
+  "price": "Potatoes (Irish)",
+  "grams": 150.0,
+  "flags": []
+ },
+ {
+  "id": "sweet_potato",
+  "en": [
+   "sweet potato",
+   "sweet potatoes"
+  ],
+  "rw": [
+   "ikijumba",
+   "ibijumba"
+  ],
+  "fr": [
+   "patate douce",
+   "patates douces"
+  ],
+  "price": null,
+  "grams": 180.0,
+  "flags": []
+ },
+ {
+  "id": "plantain",
+  "en": [
+   "plantain",
+   "plantains",
+   "matoke",
+   "matooke",
+   "green banana",
+   "green bananas",
+   "cooking banana"
+  ],
+  "rw": [
+   "igitoki",
+   "ibitoki"
+  ],
+  "fr": [
+   "banane plantain",
+   "bananes plantains"
+  ],
+  "price": "Bananas",
+  "grams": 180.0,
+  "flags": []
+ },
+ {
+  "id": "banana",
+  "en": [
+   "banana",
+   "bananas",
+   "ripe bananas"
+  ],
+  "rw": [
+   "umuneke",
+   "imineke"
+  ],
+  "fr": [
+   "banane",
+   "bananes"
+  ],
+  "price": null,
+  "grams": 120.0,
+  "flags": []
+ },
+ {
+  "id": "beans",
+  "en": [
+   "beans",
+   "bean",
+   "kidney beans",
+   "black-eyed peas",
+   "pulses"
+  ],
+  "rw": [
+   "ibishyimbo",
+   "igishyimbo"
+  ],
+  "fr": [
+   "haricots",
+   "haricot"
+  ],
+  "price": "Beans (dry)",
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "peas",
+  "en": [
+   "peas",
+   "green peas",
+   "pigeon peas"
+  ],
+  "rw": [
+   "amashaza"
+  ],
+  "fr": [
+   "petits pois",
+   "pois"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "maize",
+  "en": [
+   "maize",
+   "corn",
+   "sweetcorn"
+  ],
+  "rw": [
+   "ikigori",
+   "ibigori"
+  ],
+  "fr": [
+   "maïs",
+   "mais"
+  ],
+  "price": "Maize",
+  "grams": 150.0,
+  "flags": []
+ },
+ {
+  "id": "maize_flour",
+  "en": [
+   "cornmeal",
+   "maize flour",
+   "corn flour",
+   "posho flour"
+  ],
+  "rw": [
+   "ifu y'ibigori",
+   "kawunga"
+  ],
+  "fr": [
+   "farine de maïs",
+   "farine de mais"
+  ],
+  "price": "Maize flour",
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "rice",
+  "en": [
+   "rice"
+  ],
+  "rw": [
+   "umuceri"
+  ],
+  "fr": [
+   "riz"
+  ],
+  "price": "Rice (local)",
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "wheat_flour",
+  "en": [
+   "flour",
+   "all-purpose flour",
+   "wheat flour"
+  ],
+  "rw": [
+   "ifu y'ingano",
+   "ifarini"
+  ],
+  "fr": [
+   "farine",
+   "farine de blé"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "gluten"
+  ]
+ },
+ {
+  "id": "bread",
+  "en": [
+   "bread",
+   "baguette",
+   "chapati",
+   "chapatis"
+  ],
+  "rw": [
+   "umugati",
+   "imigati",
+   "capati"
+  ],
+  "fr": [
+   "pain",
+   "pains"
+  ],
+  "price": null,
+  "grams": 60.0,
+  "flags": [
+   "gluten"
+  ]
+ },
+ {
+  "id": "pasta",
+  "en": [
+   "spaghetti",
+   "pasta",
+   "noodles"
+  ],
+  "rw": [
+   "amakaroni",
+   "makaroni"
+  ],
+  "fr": [
+   "pâtes",
+   "pates",
+   "spaghettis"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "gluten"
+  ]
+ },
+ {
+  "id": "pumpkin",
+  "en": [
+   "pumpkin",
+   "squash"
+  ],
+  "rw": [
+   "igihaza",
+   "ibihaza"
+  ],
+  "fr": [
+   "citrouille",
+   "courge",
+   "potiron"
+  ],
+  "price": null,
+  "grams": 1500.0,
+  "flags": []
+ },
+ {
+  "id": "mushroom",
+  "en": [
+   "mushroom",
+   "mushrooms"
+  ],
+  "rw": [
+   "ibihumyo",
+   "igihumyo"
+  ],
+  "fr": [
+   "champignon",
+   "champignons"
+  ],
+  "price": null,
+  "grams": 15.0,
+  "flags": []
+ },
+ {
+  "id": "cucumber",
+  "en": [
+   "cucumber",
+   "cucumbers"
+  ],
+  "rw": [
+   "kokombure"
+  ],
+  "fr": [
+   "concombre",
+   "concombres"
+  ],
+  "price": null,
+  "grams": 250.0,
+  "flags": []
+ },
+ {
+  "id": "leek",
+  "en": [
+   "leek",
+   "leeks"
+  ],
+  "rw": [
+   "puwaro"
+  ],
+  "fr": [
+   "poireau",
+   "poireaux"
+  ],
+  "price": null,
+  "grams": 120.0,
+  "flags": []
+ },
+ {
+  "id": "okra",
+  "en": [
+   "okra"
+  ],
+  "rw": [
+   "gombo"
+  ],
+  "fr": [
+   "gombo"
+  ],
+  "price": null,
+  "grams": 12.0,
+  "flags": []
+ },
+ {
+  "id": "zucchini",
+  "en": [
+   "zucchini",
+   "courgette"
+  ],
+  "rw": [
+   "kurujeti"
+  ],
+  "fr": [
+   "courgette",
+   "courgettes"
+  ],
+  "price": null,
+  "grams": 200.0,
+  "flags": []
+ },
+ {
+  "id": "beetroot",
+  "en": [
+   "beet",
+   "beets",
+   "beetroot"
+  ],
+  "rw": [
+   "betirave"
+  ],
+  "fr": [
+   "betterave",
+   "betteraves"
+  ],
+  "price": null,
+  "grams": 120.0,
+  "flags": []
+ },
+ {
+  "id": "avocado",
+  "en": [
+   "avocado",
+   "avocados"
+  ],
+  "rw": [
+   "avoka"
+  ],
+  "fr": [
+   "avocat",
+   "avocats"
+  ],
+  "price": null,
+  "grams": 200.0,
+  "flags": []
+ },
+ {
+  "id": "lemon",
+  "en": [
+   "lemon",
+   "lime",
+   "lemons",
+   "limes",
+   "lemon juice"
+  ],
+  "rw": [
+   "indimu"
+  ],
+  "fr": [
+   "citron",
+   "citrons"
+  ],
+  "price": null,
+  "grams": 70.0,
+  "flags": []
+ },
+ {
+  "id": "orange",
+  "en": [
+   "orange",
+   "oranges"
+  ],
+  "rw": [
+   "icunga",
+   "amacunga"
+  ],
+  "fr": [
+   "orange",
+   "oranges"
+  ],
+  "price": null,
+  "grams": 150.0,
+  "flags": []
+ },
+ {
+  "id": "mango",
+  "en": [
+   "mango",
+   "mangoes"
+  ],
+  "rw": [
+   "umwembe",
+   "imyembe"
+  ],
+  "fr": [
+   "mangue",
+   "mangues"
+  ],
+  "price": null,
+  "grams": 250.0,
+  "flags": []
+ },
+ {
+  "id": "pineapple",
+  "en": [
+   "pineapple"
+  ],
+  "rw": [
+   "inanasi"
+  ],
+  "fr": [
+   "ananas"
+  ],
+  "price": null,
+  "grams": 1000.0,
+  "flags": []
+ },
+ {
+  "id": "papaya",
+  "en": [
+   "papaya"
+  ],
+  "rw": [
+   "ipapayi"
+  ],
+  "fr": [
+   "papaye"
+  ],
+  "price": null,
+  "grams": 500.0,
+  "flags": []
+ },
+ {
+  "id": "apple",
+  "en": [
+   "apple",
+   "apples"
+  ],
+  "rw": [
+   "pome"
+  ],
+  "fr": [
+   "pomme",
+   "pommes"
+  ],
+  "price": null,
+  "grams": 150.0,
+  "flags": []
+ },
+ {
+  "id": "coriander",
+  "en": [
+   "coriander",
+   "cilantro",
+   "parsley"
+  ],
+  "rw": [
+   "koriyanderi",
+   "perisili"
+  ],
+  "fr": [
+   "coriandre",
+   "persil"
+  ],
+  "price": null,
+  "grams": 15.0,
+  "flags": []
+ },
+ {
+  "id": "peanut",
+  "en": [
+   "peanut",
+   "peanuts",
+   "groundnut",
+   "groundnuts",
+   "peanut butter",
+   "groundnut paste"
+  ],
+  "rw": [
+   "ubunyobwa",
+   "ikinyiga"
+  ],
+  "fr": [
+   "arachide",
+   "arachides",
+   "cacahuète",
+   "pâte d'arachide"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "nuts"
+  ]
+ },
+ {
+  "id": "coconut",
+  "en": [
+   "coconut",
+   "coconut milk"
+  ],
+  "rw": [
+   "kokonati"
+  ],
+  "fr": [
+   "coco",
+   "noix de coco",
+   "lait de coco"
+  ],
+  "price": null,
+  "grams": 400.0,
+  "flags": []
+ },
+ {
+  "id": "beef",
+  "en": [
+   "beef",
+   "steak",
+   "meat"
+  ],
+  "rw": [
+   "inyama",
+   "inyama z'inka"
+  ],
+  "fr": [
+   "boeuf",
+   "bœuf",
+   "viande"
+  ],
+  "price": "Meat (beef)",
+  "grams": null,
+  "flags": [
+   "meat"
+  ]
+ },
+ {
+  "id": "goat",
+  "en": [
+   "goat",
+   "goat meat",
+   "mutton",
+   "lamb"
+  ],
+  "rw": [
+   "ihene",
+   "inyama z'ihene"
+  ],
+  "fr": [
+   "chèvre",
+   "chevre"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "meat"
+  ]
+ },
+ {
+  "id": "chicken",
+  "en": [
+   "chicken"
+  ],
+  "rw": [
+   "inkoko",
+   "inyama z'inkoko"
+  ],
+  "fr": [
+   "poulet"
+  ],
+  "price": null,
+  "grams": 1200.0,
+  "flags": [
+   "meat"
+  ]
+ },
+ {
+  "id": "pork",
+  "en": [
+   "pork",
+   "bacon",
+   "ham"
+  ],
+  "rw": [
+   "ingurube",
+   "akabenz",
+   "inyama z'ingurube"
+  ],
+  "fr": [
+   "porc"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "meat",
+   "pork"
+  ]
+ },
+ {
+  "id": "fish",
+  "en": [
+   "fish",
+   "tilapia"
+  ],
+  "rw": [
+   "ifi",
+   "amafi",
+   "isamake"
+  ],
+  "fr": [
+   "poisson",
+   "poissons"
+  ],
+  "price": null,
+  "grams": 300.0,
+  "flags": [
+   "fish"
+  ]
+ },
+ {
+  "id": "dried_fish",
+  "en": [
+   "dried fish",
+   "smoked fish",
+   "crayfish",
+   "shrimp",
+   "prawns",
+   "sardines",
+   "sambaza",
+   "dagaa"
+  ],
+  "rw": [
+   "isambaza",
+   "indagara"
+  ],
+  "fr": [
+   "poisson fumé",
+   "poisson séché"
+  ],
+  "price": "Fish (dry)",
+  "grams": 50.0,
+  "flags": [
+   "fish"
+  ]
+ },
+ {
+  "id": "egg",
+  "en": [
+   "egg",
+   "eggs"
+  ],
+  "rw": [
+   "igi",
+   "amagi"
+  ],
+  "fr": [
+   "oeuf",
+   "oeufs",
+   "œuf",
+   "œufs"
+  ],
+  "price": null,
+  "grams": 55.0,
+  "flags": [
+   "egg"
+  ]
+ },
+ {
+  "id": "milk",
+  "en": [
+   "milk",
+   "cream",
+   "yogurt",
+   "yoghurt"
+  ],
+  "rw": [
+   "amata",
+   "ikivuguto"
+  ],
+  "fr": [
+   "lait",
+   "crème",
+   "yaourt"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "milk"
+  ]
+ },
+ {
+  "id": "butter",
+  "en": [
+   "butter",
+   "ghee",
+   "margarine"
+  ],
+  "rw": [
+   "amavuta y'inka"
+  ],
+  "fr": [
+   "beurre"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "milk"
+  ]
+ },
+ {
+  "id": "cheese",
+  "en": [
+   "cheese"
+  ],
+  "rw": [
+   "foromaje"
+  ],
+  "fr": [
+   "fromage"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "milk"
+  ]
+ },
+ {
+  "id": "oil",
+  "en": [
+   "oil",
+   "vegetable oil",
+   "cooking oil",
+   "olive oil"
+  ],
+  "rw": [
+   "amavuta",
+   "amavuta yo guteka"
+  ],
+  "fr": [
+   "huile"
+  ],
+  "price": "Oil",
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "sugar",
+  "en": [
+   "sugar",
+   "honey"
+  ],
+  "rw": [
+   "isukari",
+   "ubuki"
+  ],
+  "fr": [
+   "sucre",
+   "miel"
+  ],
+  "price": "Sugar",
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "salt",
+  "en": [
+   "salt"
+  ],
+  "rw": [
+   "umunyu"
+  ],
+  "fr": [
+   "sel"
+  ],
+  "price": "Salt",
+  "grams": null,
+  "flags": [
+   "basic"
+  ]
+ },
+ {
+  "id": "water",
+  "en": [
+   "water"
+  ],
+  "rw": [
+   "amazi"
+  ],
+  "fr": [
+   "eau"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "basic"
+  ]
+ },
+ {
+  "id": "black_pepper",
+  "en": [
+   "black pepper",
+   "ground pepper",
+   "white pepper",
+   "pepper"
+  ],
+  "rw": [
+   "urusenda rw'umukara"
+  ],
+  "fr": [
+   "poivre"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "basic"
+  ]
+ },
+ {
+  "id": "spices",
+  "en": [
+   "cumin",
+   "paprika",
+   "curry",
+   "curry powder",
+   "turmeric",
+   "thyme",
+   "bay leaf",
+   "bay leaves",
+   "cinnamon",
+   "cardamom",
+   "cloves",
+   "spices",
+   "nutmeg",
+   "oregano",
+   "rosemary",
+   "seasoning",
+   "garam masala",
+   "allspice",
+   "vanilla",
+   "mustard",
+   "celery"
+  ],
+  "rw": [
+   "ibirungo"
+  ],
+  "fr": [
+   "épices",
+   "epices"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "broth",
+  "en": [
+   "broth",
+   "stock",
+   "bouillon"
+  ],
+  "rw": [
+   "sosi"
+  ],
+  "fr": [
+   "bouillon"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "tomato_paste",
+  "en": [
+   "tomato paste",
+   "tomato sauce",
+   "tomatoes paste"
+  ],
+  "rw": [
+   "sosi y'inyanya"
+  ],
+  "fr": [
+   "concentré de tomate",
+   "purée de tomate"
+  ],
+  "price": null,
+  "grams": 70.0,
+  "flags": []
+ },
+ {
+  "id": "vinegar",
+  "en": [
+   "vinegar"
+  ],
+  "rw": [
+   "vinegere"
+  ],
+  "fr": [
+   "vinaigre"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "soy_sauce",
+  "en": [
+   "soy sauce"
+  ],
+  "rw": [
+   "soya sosi"
+  ],
+  "fr": [
+   "sauce soja"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "gluten"
+  ]
+ },
+ {
+  "id": "yeast",
+  "en": [
+   "yeast",
+   "baking powder",
+   "baking soda"
+  ],
+  "rw": [
+   "umusemburo"
+  ],
+  "fr": [
+   "levure"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": []
+ },
+ {
+  "id": "beer",
+  "en": [
+   "beer",
+   "wine"
+  ],
+  "rw": [
+   "inzoga",
+   "byeri"
+  ],
+  "fr": [
+   "bière",
+   "vin"
+  ],
+  "price": null,
+  "grams": null,
+  "flags": [
+   "alcohol"
+  ]
+ },
+ {
+  "id": "sorghum",
+  "en": [
+   "sorghum",
+   "sorghum flour"
+  ],
+  "rw": [
+   "amasaka"
+  ],
+  "fr": [
+   "sorgho"
+  ],
+  "price": "Sorghum",
+  "grams": null,
+  "flags": []
+ }
+]

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yumodi: food that matches your mood</title>
+<meta name="description" content="Take a photo of your food or ask. Yumodi finds a meal you can cook, plans your week and shows real Rwandan market prices.">
+<link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css">
+<style>
+.w{max-width:1152px;margin:auto;padding:0 24px}
+header{position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:20px;height:80px}
+nav{display:flex;gap:32px}nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}nav a:hover{color:var(--brand)}
+.act{display:flex;gap:12px;align-items:center}
+.hero{display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:center;padding-block:72px 96px}
+.hero h1{font-size:clamp(42px,5.6vw,68px);margin:22px 0 18px}.hero h1 b{display:block;color:var(--brand);width:fit-content;border-bottom:4px solid;line-height:1.05}
+.lead{font-size:18px;color:var(--mute);margin:16px 0 28px;max-width:32em}
+.trust{border-top:1px solid var(--line);margin-top:36px;padding-top:20px;max-width:560px}
+.ph{width:300px;max-width:100%;border:9px solid #1c1714;border-radius:44px;overflow:hidden;background:var(--soft);margin:auto}
+.ph .notch{width:86px;height:20px;background:#1c1714;border-radius:99px;margin:8px auto}
+.stage{position:relative;width:350px;max-width:100%;margin:auto;filter:drop-shadow(0 30px 50px rgb(200 100 30/.2))}
+.stage .ph{width:100%;height:524px}
+.float{position:absolute;background:var(--card);border-radius:16px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgb(0 0 0/.14)}
+section{padding:96px 0}section.soft{background:var(--soft)}
+.head{text-align:center;max-width:720px;margin:0 auto 48px}.head h2{font-size:clamp(30px,4vw,46px);margin:16px 0 14px}.head p{color:var(--mute);font-size:18px}
+.g3,.g4{display:grid;gap:24px;grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.two{display:grid;gap:32px;grid-template-columns:1fr 1fr;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}.pad{padding:26px}
+.soft .card{border-color:transparent}
+.modes{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:36px}
+.mode{min-height:52px;padding:0 20px;border-radius:18px;background:var(--card);border:2px solid transparent;font-weight:700;box-shadow:var(--shadow);transition:transform .15s}.mode:hover{transform:translateY(-2px)}
+.mode[aria-pressed=true]{background:var(--tint);border-color:var(--brand);color:var(--brand)}
+.dish .pic{width:100%;height:220px;object-fit:cover}.dish h3{font-size:19px;margin:6px 0 8px}.dish .foot{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.num{font-size:40px;font-weight:800;color:var(--brand);letter-spacing:-.04em}
+.step{text-align:center}.step .ph{height:400px;margin-bottom:22px;position:relative}.step .ph img{width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;background:var(--green);color:#fff;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700}[data-theme=dark] .tag{color:#06200f}
+.ava{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:26px;color:#fff;margin:0 auto 14px}
+.banner{display:flex;gap:24px;align-items:center;justify-content:space-between;background:var(--tint);border-radius:24px;padding:33px;margin-top:40px}
+.check{display:flex;gap:14px;padding:18px 20px;align-items:flex-start}.check+.check{margin-top:14px}.check svg{background:var(--green);color:var(--bg);border-radius:50%;padding:4px;stroke-width:3;margin-top:2px}
+#report .big{font-size:27px;margin:6px 0}.hero .btn{margin:0 8px 10px 0}.big{font-size:38px;font-weight:800;letter-spacing:-.04em}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}td,th{padding:11px 6px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}
+.price.main{border:2px solid var(--brand)}.price{position:relative;overflow:visible;display:flex;flex-direction:column}.price ul{margin:18px 0 26px;flex:1}.price li{padding:6px 0 6px 26px;position:relative}.price li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+.price .top{position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:var(--brand);color:var(--onbrand)}
+.band{background:linear-gradient(115deg,#c9611c,#da762b 55%,#f5b36b);color:#fff;overflow:hidden;padding:80px 0}[data-theme=dark] .band{background:linear-gradient(115deg,#1d0f06,#7a360c 55%,#e27f35)}
+.band .two{align-items:center;grid-template-columns:7fr 5fr}.band h2{font-size:clamp(34px,4.6vw,54px);margin:14px 0}.band .btn{background:#fff;color:#8a3d0d}
+.pair{display:flex;justify-content:center}.pair .ph{width:210px;height:340px;background:#151310}.pair .ph img{width:100%;height:100%;object-fit:cover}.pair .ph:first-child{transform:rotate(-6deg) translateX(18px)}.pair .ph:last-child{transform:rotate(5deg) translateX(-18px)}
+details.q{border:1px solid var(--line);border-radius:20px;padding:22px 26px;margin-bottom:16px;background:var(--card)}details.q[open]{background:var(--soft)}details.q summary{font-weight:700;font-size:18px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px}details.q summary:after{content:"+";color:var(--brand);font-size:24px;line-height:1}details.q[open] summary:after{content:"−"}details.q p{margin-top:12px;color:var(--mute)}
+footer{background:#693e14;color:#f7e6d6;padding:64px 0 32px;font-size:15px}[data-theme=dark] footer{background:#0b0a09;border-top:1px solid var(--line)}footer a{color:#ffc593;text-decoration:none}footer a:hover{text-decoration:underline}footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}footer h3{font-size:13px;letter-spacing:.06em;color:#ffc593;margin-bottom:12px}footer li{padding:5px 0}
+#map{width:100%;border-radius:18px;background:var(--soft);display:block}
+@media(max-width:900px){nav{display:none}.hero,.two,.band .two{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}section{padding:64px 0}.banner{flex-direction:column;align-items:flex-start}footer .cols{grid-template-columns:1fr}}
+@media(max-width:600px){.g3,.g4{grid-template-columns:1fr}.hero{padding-block:36px 64px}.w{padding:0 18px}.act .line{display:none}.float{display:none}.act .btn{padding:0 16px}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="logo" href="#top" aria-label="Yumodi home">yum<i></i>di</a>
+<nav aria-label="Main"><a href="#how">How it works</a><a href="#cook">Try it</a><a href="#snap">Photo AI</a><a href="#cooks">Cooks</a><a href="#ai">AI tests</a></nav>
+<div class="act"><button class="btn small line" id="theme">Dark</button><a class="btn small" href="/app">Open the app</a></div></div></header>
+<main id="top">
+<div class="w hero"><div><span class="pill">Made for kitchens in Rwanda</span>
+<h1>Food that matches your <b>mood.</b></h1><span class="pill">Photo · Budget · Week plan · Market prices</span>
+<p class="lead">Take a photo of your food or tell us your budget. <b style="color:var(--ink)">Yumodi</b> suggests meals, gives you clear recipes, and shows real market prices.</p>
+<a class="btn" href="/app">Open the app</a> <a class="btn line" href="#snap">Try the photo AI</a>
+<div class="trust"><p class="b brand" id="facts"></p><p class="small mute">Real recipes, real cooks and real prices, each with its source.</p></div></div>
+<div class="stage"><div class="ph"><div class="notch"></div><div style="padding:6px 16px;display:flex;justify-content:space-between;align-items:center"><span class="logo" style="font-size:20px">yum<i></i>di</span><span class="pill">Ask AI</span></div>
+<img src="/photos/matoke.jpg" alt="Plantain stew with chicken" style="height:250px;width:calc(100% - 28px);object-fit:cover;border-radius:22px;margin:60px 14px 12px"><p style="padding:0 18px" class="b">Plantain stew</p><p style="padding:0 18px" class="small mute">A dish from East Africa</p></div>
+<div class="float" style="left:-34px;top:96px" id="fl1"></div><div class="float" style="right:-30px;bottom:34px">Week plan with your<br><span class="green">budget in mind</span></div></div></div>
+
+<section class="soft" id="cook"><div class="w"><div class="head"><span class="pill">TRY IT NOW</span><h2 id="modeh"></h2><p id="modep"></p></div><div class="modes" id="modes"></div><div class="g3" id="dishes" aria-live="polite"></div></div></section>
+
+<section id="snap"><div class="w"><div class="head"><span class="pill">PHOTO AI</span><h2>Snap your food. Get meals in seconds.</h2><p>No typing. Point your phone at your vegetables and fruit. Try it here with your own photo: it is not saved.</p></div>
+<div class="g3"><div class="step"><div class="ph" id="s1"><img src="/photos/market.jpg" alt="Vegetables at Kimironko market"></div><h3>1. Take a photo</h3><p class="mute">One food at a time, close and clear.</p><br><label class="btn small">Choose a photo<input type="file" accept="image/*" id="file" hidden></label></div>
+<div class="step"><div class="ph" id="s2"><div class="nopic" style="height:100%">Our AI names the food here</div></div><h3>2. The AI names it</h3><p class="mute">It shows its best guesses. You say which is right.</p></div>
+<div class="step"><div class="ph" id="s3"><div class="nopic" style="height:100%">Meals you can cook appear here</div></div><h3>3. Cook</h3><p class="mute">Pick a meal and follow clear steps.</p></div></div></div></section>
+
+<section class="soft" id="how"><div class="w"><div class="head"><span class="pill">HOW IT WORKS</span><h2>How Yumodi works in your kitchen</h2><p>From “what shall we eat?” to a meal on the table, in four steps.</p></div><div class="g4">
+<div class="card pad"><div class="num">01</div><h3>Tell us about you</h3><br><p class="mute">People at home, weekly budget, and food you must avoid.</p></div><div class="card pad"><div class="num">02</div><h3>Snap or ask the AI</h3><br><p class="mute">Take a photo, or write in Kinyarwanda, English or French.</p></div>
+<div class="card pad"><div class="num">03</div><h3>Cook step by step</h3><br><p class="mute">Large text, timers, and a voice that reads each step.</p></div><div class="card pad"><div class="num">04</div><h3>Shop with real prices</h3><br><p class="mute">A shopping list with market prices from the World Food Programme.</p></div></div></div></section>
+
+<section id="cooks"><div class="w"><div class="head"><span class="pill">REAL COOKS</span><h2>Rwandan cooks to know</h2><p id="cooknote"></p></div><div class="g4" id="cooklist"></div><div class="banner"><div><h3 style="font-size:24px" id="bt"></h3><p class="mute" id="ba"></p></div><a class="btn" target="_blank" rel="noopener" id="bl">Get the free book</a></div></div></section>
+
+<section class="soft" id="ai"><div class="w"><div class="head"><span class="pill">AI, TRAINED AND TESTED</span><h2>Our AI is tested</h2><p>We trained our own models and tested them on data they had never seen. Each result is next to the simplest rule we could use instead.</p></div><div class="g4" id="report"></div>
+<div class="two" style="margin-top:56px"><div id="checks"></div><div class="card"><img src="/photos/isombe.jpg" alt="Isombe with avocado" style="height:260px;width:100%;object-fit:cover"><div class="pad"><h3>Isombe (cassava leaves)</h3><p class="mute small" style="margin:8px 0 14px">Every recipe page shows who wrote it, where it comes from, who took the photo, and which prices we know.</p><span class="pill g">Source shown</span> <span class="pill g">Allergy words checked</span></div></div></div></div></section>
+
+<section id="prices"><div class="w"><div class="head"><span class="pill">SMART PRICES</span><h2>Shop smart with real market prices</h2><p id="pricenote"></p></div><div class="two"><div class="card pad"><h3>Surveyed markets</h3><br><svg id="map" viewBox="0 0 520 430" role="img" aria-label="Map of surveyed markets in Rwanda"></svg><p class="small mute" style="margin-top:12px" id="mapt">Point at a market to see its name.</p></div><div class="card pad" style="overflow-x:auto"><h3>Prices today and our estimate</h3><br><table id="pt"></table></div></div></div></section>
+
+<section class="soft" id="plans"><div class="w"><div class="head"><span class="pill">SIMPLE PRICES</span><h2>Cook on your terms. No hidden subscriptions.</h2><p>Start free. Pay only when you want guided cooking.</p></div><div class="g3">
+<div class="card pad price"><p class="tiny b mute">START</p><h3>Free</h3><div class="big">0 RWF</div><ul><li>Photo AI and chat</li><li>Week plan and shopping list</li><li>Market prices</li><li>10 welcome credits</li></ul><a class="btn line wide" href="/app">Start free</a></div>
+<div class="card pad price main"><span class="pill top">Everything open</span><p class="tiny b brand">ALL RECIPES</p><h3>Weekly pass</h3><div class="big brand">2,500 RWF</div><ul><li>Every guided recipe for 7 days</li><li>Timers and read aloud</li><li>All tips</li><li>Does not renew by itself</li></ul><a class="btn wide" href="/app#wallet">Get the pass</a></div>
+<div class="card pad price"><p class="tiny b mute">PAY AS YOU COOK</p><h3>Credits</h3><div class="big">From 1,000 RWF</div><ul><li>10 credits for 1,000 RWF</li><li>30 credits for 2,500 RWF</li><li>One guided recipe is 5 credits</li><li>Yours forever once opened</li></ul><a class="btn line wide" href="/app#wallet">See credits</a></div></div><p class="small mute" style="text-align:center;margin-top:32px">Payments are in test mode today: no money is taken. Mobile Money comes later.</p></div></section>
+
+<div class="band"><div class="w two"><div><span class="logo" style="color:#fff;font-size:34px">yum<i></i>di</span><h2>Ready to find your yum?</h2><p style="font-size:18px;margin-bottom:26px">Turn the food you have into your next good meal.</p><a class="btn" href="/app">Open the app</a></div><div class="pair"><div class="ph"><img src="/photos/brochette.jpg" alt="Brochettes"></div><div class="ph"><img src="/photos/githeri.jpg" alt="Githeri with avocado"></div></div></div></div>
+
+<section id="faq"><div class="w" style="max-width:860px"><div class="head"><span class="pill">QUESTIONS</span><h2>Frequently asked questions</h2></div>
+<details class="q" open><summary>What are Yumodi credits?</summary><p>Credits open guided cooking for one recipe. One recipe costs 5 credits, and you get 10 free when you join. The recipe text itself is open: each page links to its source.</p></details>
+<details class="q"><summary>Is Yumodi free to use?</summary><p>Yes. The photo AI, chat, week plan, shopping list and market prices are free.</p></details>
+<details class="q"><summary>Where do the recipes come from?</summary><p>From Wikibooks, where people share recipes openly (CC BY-SA 4.0). Every recipe names its writers and links to the original page.</p></details>
+<details class="q"><summary>How do you know the market prices?</summary><p>From surveys by the World Food Programme. Surveys do not cover every food, so we say “at least” when some prices are missing.</p></details>
+<details class="q"><summary>Which languages can I use?</summary><p>Kinyarwanda, English and French. Recipes are in English for now.</p></details></div></section>
+</main>
+<footer><div class="w"><div class="cols"><div><span class="logo">yum<i></i>di</span><p style="margin-top:14px;max-width:30em">Helps people in Rwanda decide what to cook, with AI trained on open data.</p></div><div><h3>PRODUCT</h3><ul><li><a href="/app">Open the app</a></li><li><a href="#snap">Photo AI</a></li><li><a href="#prices">Market prices</a></li><li><a href="#plans">Plans</a></li></ul></div><div><h3>SOURCES</h3><ul><li><a href="https://en.wikibooks.org/wiki/Cookbook:Cuisine_of_Rwanda">Recipes: Wikibooks</a></li><li><a href="https://data.humdata.org/dataset/wfp-food-prices-for-rwanda">Prices: WFP via HDX</a></li><li><details><summary style="cursor:pointer">Photo credits</summary><div id="credits" class="small"></div></details></li></ul></div></div></div></footer>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rwf = n => Math.round(n).toLocaleString("en") + " RWF", tick = '<svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+let C, P, R; const food = id => C.foods.find(f => f.id === id)?.en[0] ?? id;
+const get = async (u, o) => { const r = await fetch(u, o), d = await r.json(); if (!r.ok) throw Error(typeof d.detail === "string" ? d.detail : "Something went wrong."); return d; };
+const post = (u, b) => get(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)});
+const pic = r => r.photo ? `<img class="pic" src="/photos/${r.photo}.jpg" alt="${esc(r.name)}" loading="lazy">` : `<div class="nopic pic">${esc(r.name)}</div>`;
+const cost = c => c.main ? `at least ${rwf(c.rwf)}` : "main price not known";
+const MOOD = {comfort:"Comfort", quick:"Quick", budget:"Low cost", fresh:"Fresh & light", strong:"High protein", family:"Family", festive:"Party"};
+const dish = r => `<a class="card dish" href="/app#recipe/${r.id}" style="color:inherit;text-decoration:none">${pic(r)}<div class="pad"><p class="tiny b mute">${esc(r.origin)}${r.minutes ? " · " + r.minutes + " min" + (r.minutes_ai ? " (AI estimate)" : "") + (r.waits ? " + soaking or resting" : "") : ""}</p><h3>${esc(r.name)}</h3>${r.have.length ? `<p class="small green b">Uses ${r.have.map(food).map(esc).join(", ")}</p>` : ""}<p class="small mute foot">${cost(r.cost)}</p></div></a>`;
+async function dishes(q) { try { const r = (await post("/try/match", q)).filter(x => !q.have || x.have.length); $("#dishes").innerHTML = r.slice(0, 3).map(dish).join("") || "<p>No match. Choose another food.</p>"; } catch (e) { $("#dishes").textContent = e.message; } }
+function modes() {
+  const moods = C.moods.length > 0, items = moods ? C.moods.map(m => [m, MOOD[m]]) : ["tomato", "onion", "beans", "potato", "egg", "plantain", "cabbage", "rice", "cassava_leaves"].map(f => [f, food(f)]);
+  $("#modeh").textContent = moods ? "What mode are you in today?" : "What do you have at home today?";
+  $("#modep").textContent = moods ? "Choose a mood. Our trained model picks meals that fit it." : "Choose a few foods. Yumodi finds meals that use them.";
+  const on = new Set(moods ? ["comfort"] : ["beans", "onion"]);
+  const draw = () => { $("#modes").innerHTML = items.map(([k, t]) => `<button class="mode" data-k="${k}" aria-pressed="${on.has(k)}">${esc(t)}</button>`).join(""); dishes(moods ? {mood: [...on][0]} : {have: [...on]}); };
+  $("#modes").onclick = e => { const k = e.target.closest("button")?.dataset.k; if (!k) return; if (moods) { on.clear(); on.add(k); } else if (!on.delete(k)) on.add(k); if (!on.size) on.add(k); draw(); }; draw();
+}
+$("#file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f), img = `<img src="${u}" alt="Your photo">`; $("#s1").innerHTML = img; $("#s2").innerHTML = img;
+  try {
+    const fd = new FormData(); fd.append("photo", f); const {foods} = await get("/snap", {method: "POST", body: fd});
+    $("#s2").innerHTML = img + (foods.map((x, n) => `<span class="tag" style="left:12px;top:${18 + n * 40}px">${esc(food(x.food))} ${Math.round(x.sure * 100)}%</span>`).join("") || '<span class="tag" style="left:12px;top:18px">Not a food we know yet</span>');
+    const r = foods.length ? (await post("/try/match", {have: [foods[0].food]})).filter(x => x.have.length).slice(0, 4) : [];
+    $("#s3").innerHTML = `<div style="padding:16px;text-align:left">${r.map(x => `<a href="/app#recipe/${x.id}" class="card pad small" style="display:block;padding:12px;margin-bottom:10px;color:inherit;text-decoration:none"><b>${esc(x.name)}</b><br><span class="green">Uses ${x.have.map(food).map(esc).join(", ")}</span></a>`).join("") || "<p>No meal found for this photo.</p>"}</div>`;
+  } catch (x) { $("#s2").innerHTML = `<div class="nopic" style="height:100%">${esc(x.message)}</div>`; }
+};
+function report() {
+  const pc = x => Math.round(x * 100) + "%", c = (t, b, s, l) => `<div class="card pad"><p class="b">${t}</p><div class="big brand">${b}</div><p class="small">${s}</p><details class="small mute" style="margin-top:10px"><summary style="cursor:pointer">Limits</summary>${esc(l)}</details></div>`, o = [];
+  const v = R.vision, p = R.prices, h = R.chat, m = R.taste;
+  if (v) o.push(c("Food photo", pc(v.results.accuracy) + " right", `${pc(v.results.right_answer_in_top_3)} in its top 3. Guessing gives ${pc(v.results.guess_most_common)}. ${v.test_photos.toLocaleString("en")} unseen photos.`, v.limits));
+  if (h) o.push(c("Chat", pc(h.results.intent_accuracy) + " meaning", `${pc(h.results.language_accuracy)} for language. Guessing gives ${pc(h.results.intent_guess_most_common)} and ${pc(h.results.language_guess)}. ${h.phrases} team-written phrases, 5-fold test.`, h.limits));
+  if (p) o.push(c("Price forecast", p.results.model.average_error_percent + "% error", `“Same as last month” gives ${p.results.same_as_last_month.average_error_percent}%: a small gain. ${p.test_rows.toLocaleString("en")} later prices.`, p.note));
+  if (m) o.push(c("Mood and taste", (Object.values(m.moods).reduce((a, x) => a + x.auc, 0) / 7).toFixed(2) + " score", `0.50 is guessing, 1.00 is perfect. Taste finds the liked dish in its top 10 of 100 for ${pc(m.taste.hit_rate_top_10_of_100.both_together)} of people; guessing gives 10%.`, m.limits));
+  else o.push('<div class="card pad"><p class="b">Mood and taste</p><div class="big brand">Next</div><p class="small">The code is written. Training comes next, so it is not used yet.</p></div>');
+  $("#report").innerHTML = o.join("");
+  $("#checks").innerHTML = [["Real source", "Every recipe links to the page it comes from."], ["Writers named", "The people who wrote it are credited."], ["Allergy words checked", "A fixed rule, tested automatically, not left to AI."], ["Real prices only", "From surveys. Missing prices are never made up."], ["Estimates are marked", "When the AI guesses, the page says so."], ["Licensed photos", "Every photo names its author and licence."]].map(([a, b]) => `<div class="card check">${tick}<div><b>${a}</b><p class="small mute">${b}</p></div></div>`).join("");
+}
+function prices() {
+  const mid = a => { a = [...a].sort((x, y) => x - y); const h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; }, by = {};
+  P.prices.forEach(p => (by[p.food] ??= []).push(p));
+  $("#pricenote").textContent = `The World Food Programme surveys ${P.markets.length} markets we can use. Latest survey: ${P.latest}. The main Kigali markets are not in the current surveys.`;
+  $("#pt").innerHTML = "<tr><th>Food</th><th>Price</th><th>AI estimate, next</th></tr>" + ["Beans (dry)", "Rice (local)", "Potatoes (Irish)", "Maize flour", "Cassava leaves", "Bananas", "Cabbage", "Oil", "Meat (beef)", "Fish (dry)"].filter(f => by[f]).map(f => `<tr><td><b>${esc(f)}</b><br><span class="small mute">${by[f].length} markets</span></td><td>${rwf(mid(by[f].map(x => x.price)))}/${by[f][0].unit.toLowerCase()}</td><td>${rwf(mid(by[f].map(x => x.forecast)))}</td></tr>`).join("");
+  const lo = P.markets.map(m => m.lon), la = P.markets.map(m => m.lat), X = v => 40 + 440 * (v - Math.min(...lo)) / (Math.max(...lo) - Math.min(...lo)), Y = v => 390 - 350 * (v - Math.min(...la)) / (Math.max(...la) - Math.min(...la));
+  $("#map").innerHTML = P.markets.map(m => `<circle cx="${X(m.lon)}" cy="${Y(m.lat)}" r="9" fill="var(--brand)" stroke="var(--card)" stroke-width="3" tabindex="0" data-n="${esc(m.name)}, ${esc(m.district)}"><title>${esc(m.name)}, ${esc(m.district)}</title></circle>`).join("");
+  for (const ev of ["mouseover", "focusin", "click"]) $("#map").addEventListener(ev, e => { if (e.target.dataset.n) $("#mapt").textContent = e.target.dataset.n; });
+}
+$("#theme").onclick = e => { const d = document.documentElement, on = d.dataset.theme !== "dark"; d.dataset.theme = on ? "dark" : "light"; e.target.textContent = on ? "Light" : "Dark"; };
+(async () => {
+  try { [C, P, R] = await Promise.all(["/catalog", "/prices", "/ai/report"].map(u => get(u))); } catch { $("#facts").textContent = "Cannot reach Yumodi. Is the server running?"; return; }
+  $("#facts").textContent = `${C.recipes.length} open recipes · ${P.markets.length} markets · ${P.prices.length} real prices`;
+  $("#fl1").innerHTML = `Photo AI: ${Math.round(100 * R.vision.results.right_answer_in_top_3)}% in top 3<br><span class="green">${R.vision.test_photos.toLocaleString("en")} test photos</span>`;
+  $("#cooknote").textContent = C.cooks.notice; const col = ["#b5561a", "#a87400", "#23784a", "#5a3a1c", "#8a3d0d"];
+  $("#cooklist").innerHTML = C.cooks.cooks.slice(0, 4).map((k, n) => `<div class="card pad" style="text-align:center"><div class="ava" style="background:${col[n]}" aria-hidden="true">${k.name.slice(0, 2)}</div><h3 style="font-size:18px">${esc(k.name)}</h3><p class="small mute" style="margin:6px 0 12px">${esc(k.role)}</p><a class="small b" href="${esc(k.source)}" target="_blank" rel="noopener">Source: ${esc(k.source_name)}</a></div>`).join("");
+  $("#bt").textContent = C.cooks.book.title; $("#ba").textContent = C.cooks.book.about; $("#bl").href = C.cooks.book.url;
+  $("#credits").innerHTML = Object.entries(C.photos).map(([k, p]) => `<a href="${esc(p.source)}">${esc(k)}</a>: ${esc(p.author)}, ${esc(p.license)}`).join("<br>");
+  modes(); report(); prices();
+})();
+</script>
+</body>
+</html>

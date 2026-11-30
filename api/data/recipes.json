@@ -1,0 +1,4376 @@
+[
+ {
+  "id": "isombe",
+  "name": "Isombe (cassava leaves)",
+  "origin": "Rwanda",
+  "photo": "isombe",
+  "about": "Isombe is a flavorful and nutritious dish from Rwanda. Made with tender cassava leaves and eggplant, this dish is often enjoyed as a main course and is typically served with Rwandan staple foods like ugali or steamed rice.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 bunches of cassava leaves",
+    "food": "cassava_leaves",
+    "grams": 600.0
+   },
+   {
+    "text": "1 medium eggplant, diced",
+    "food": "eggplant",
+    "grams": 300.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 tomato, diced",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 cup water",
+    "food": "water",
+    "grams": 150.0
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Remove the tough stems from the cassava leaves, and wash them thoroughly under running water. Chop the leaves into smaller pieces.",
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the diced eggplant to the pot and cook for about 5 minutes, until slightly softened.",
+   "Add the chopped cassava leaves and diced tomato to the pot. Stir well to combine all the ingredients.",
+   "Pour in the water and season with salt to taste. Stir again to ensure even distribution of the ingredients.",
+   "Reduce the heat to low, cover the pot, and let the mixture simmer for about 1 hour, or until the cassava leaves are tender and cooked through.",
+   "Stir occasionally during cooking, and add more water if necessary to prevent sticking and to achieve the desired consistency.",
+   "Taste and adjust the seasoning if needed, adding more salt or other spices according to your preference.",
+   "Remove the pot from the heat and let the isombe rest for a few minutes before serving."
+  ],
+  "tips": [
+   "If cassava leaves are not available, you can substitute with spinach or collard greens for a similar taste and texture.",
+   "It is important to thoroughly wash the cassava leaves to remove any dirt or impurities.",
+   "Leftover isombe can be stored in an airtight container in the refrigerator for up to 3 days. Reheat gently before serving."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Isombe (Rwandan Cassava Leaves with Eggplant)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Isombe_(Rwandan_Cassava_Leaves_with_Eggplant)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "B.Korlah",
+    "Sylvesterchukwu04",
+    "Halilu Liman"
+   ]
+  }
+ },
+ {
+  "id": "isombe-with-pumpkin",
+  "name": "Isombe with pumpkin",
+  "origin": "Rwanda",
+  "photo": "isombe_plate",
+  "about": "Isombe na kariyo is a delightful Rwandan dish that combines tender cassava leaves with pumpkin. This flavorful and nutritious dish is a popular choice in Rwandan cuisine. The cassava leaves are cooked until tender and mixed with sautéed pumpkin, creating a delicious harmony of flavors.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 bunches of cassava leaves",
+    "food": "cassava_leaves",
+    "grams": 600.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 small pumpkin, peeled and diced",
+    "food": "pumpkin",
+    "grams": 1500.0
+   },
+   {
+    "text": "1 cup water",
+    "food": "water",
+    "grams": 150.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Remove the tough stems from the cassava leaves, and wash them thoroughly under running water. Chop the leaves into smaller pieces.",
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the diced pumpkin to the pot and cook for about 5 minutes, until it begins to soften.",
+   "Add the chopped cassava leaves to the pot and stir well to combine with the pumpkin and onion mixture.",
+   "Pour in the water and season with salt and black pepper to taste. Stir again to distribute the ingredients evenly.",
+   "Cover the pot and let the mixture simmer for about 30–40 minutes, or until the cassava leaves are tender.",
+   "Stir occasionally during cooking, and add more water if needed to prevent sticking and to achieve the desired consistency.",
+   "Taste and adjust the seasoning if needed.",
+   "Remove from heat and transfer to a serving dish.",
+   "Serve hot as a main course or as a side dish with Rwandan staples like ugali or steamed rice."
+  ],
+  "tips": [
+   "If cassava leaves are not available, you can substitute with other leafy greens like spinach or collard greens.",
+   "You can add other vegetables like bell peppers or carrots to enhance the dish's flavor and nutritional value.",
+   "Adjust the seasoning according to your taste preference. Feel free to add spices like curry powder or chili flakes for an extra kick."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Isombe na Kariyo (Cassava Leaves with Pumpkin)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Isombe_na_Kariyo_(Cassava_Leaves_with_Pumpkin)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "goat-brochettes",
+  "name": "Goat brochettes",
+  "origin": "Rwanda",
+  "photo": "brochette",
+  "about": "Rwandan goat brochette, also known as Brochettes de Chèvre, is a popular street food in Rwanda consisting of tender grilled goat meat skewers. This flavorful dish is often enjoyed with a side of vegetables and served with a spicy sauce.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 pounds goat meat, cut into 1-inch cubes",
+    "food": "goat",
+    "grams": 908.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "4 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 20.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon cayenne pepper",
+    "food": "chili",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon black pepper",
+    "food": "black_pepper",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon salt",
+    "food": "salt",
+    "grams": 5.0
+   },
+   {
+    "text": "Juice of 1 lemon",
+    "food": "lemon",
+    "grams": 70.0
+   }
+  ],
+  "steps": [
+   "In a mixing bowl, combine the chopped onion, minced garlic, vegetable oil, paprika, cayenne pepper, black pepper, salt, and lemon juice. Stir well to create a marinade.",
+   "Add the goat meat cubes to the marinade and mix until the meat is thoroughly coated. Cover the bowl and let it marinate in the refrigerator for at least 2 hours, or overnight for best results.",
+   "Preheat your grill or barbecue to medium-high heat.",
+   "Thread the marinated goat meat cubes onto the skewers, leaving a little space between each cube.",
+   "Place the skewers on the preheated grill and cook for about 15–20 minutes, turning occasionally, until the meat is cooked to your desired level of doneness and nicely charred.",
+   "Remove the skewers from the grill and let them rest for a few minutes before serving."
+  ],
+  "tips": [
+   "If you prefer less heat, you can adjust the amount of cayenne pepper in the marinade.",
+   "It's important to cut the goat meat into evenly sized cubes to ensure even cooking.",
+   "Soaking wooden skewers in water for about 30 minutes before threading the meat can prevent them from burning on the grill."
+  ],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Rwandan Goat Brochette",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Rwandan_Goat_Brochette",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "ugali",
+  "name": "Ugali (kawunga)",
+  "origin": "Rwanda",
+  "photo": "ugali",
+  "about": "Ugali is a staple food in Rwanda and many other African countries. It is a simple and versatile dish made from cornmeal and water, cooked to a thick and smooth consistency. Ugali is often enjoyed alongside various stews, curries, or sautéed vegetables. Follow this detailed recipe to create a delicious and comforting bowl of Ugali in your own kitchen.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "4 cups water",
+    "food": "water",
+    "grams": 600.0
+   },
+   {
+    "text": "2 cups cornmeal",
+    "food": "maize_flour",
+    "grams": 250.0
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, bring the water to a boil.",
+   "Reduce the heat to low and gradually add the cornmeal to the boiling water, stirring continuously with a wooden spoon to prevent any lumps from forming.",
+   "Continue stirring the mixture over low heat for about 15–20 minutes until it thickens and the cornmeal is cooked through. The porridge should have a smooth and thick consistency.",
+   "Season with salt, to taste. Adjust the amount of salt according to your preference.",
+   "Remove the pot from the heat and let the ugali rest for a few minutes before serving."
+  ],
+  "tips": [
+   "Stir the ugali continuously while cooking to prevent any lumps from forming and to ensure a smooth texture.",
+   "Adjust the consistency of the porridge by adding more water or cornmeal, depending on your preference. The amount of water can vary slightly depending on the type of cornmeal used.",
+   "To prevent the cornmeal from clumping, you can mix it with a small amount of cold water before adding it to the boiling water."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ugali (Rwandan Cornmeal Porridge)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ugali_(Rwandan_Cornmeal_Porridge)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "slow-cooked-beans",
+  "name": "Slow-cooked beans",
+  "origin": "Rwanda",
+  "photo": "beans",
+  "about": "Ibihaza is a traditional dish from Rwanda that features flavorful and hearty beans cooked to perfection. This simple yet delicious recipe is a staple in Rwandan cuisine and can be enjoyed as a main course or as a side dish.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 cups dried beans (such as red kidney beans or black-eyed peas)",
+    "food": "beans",
+    "grams": 370.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 teaspoon cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon coriander",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 bay leaf",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Water, for cooking",
+    "food": "water",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Rinse the dried beans thoroughly under running water. Place them in a large bowl and cover with water. Allow the beans to soak overnight or for at least 8 hours. Drain and rinse the beans before cooking.",
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the soaked and rinsed beans to the pot, along with enough water to cover the beans by about an inch. Bring the mixture to a boil.",
+   "Reduce the heat to low and add the cumin, paprika, coriander, thyme, and bay leaf to the pot. Stir well to combine.",
+   "Cover the pot partially with a lid and simmer the beans for about 1–1½ hours, or until they are tender and cooked through. Stir occasionally and add more water if necessary to maintain the desired consistency.",
+   "Season the beans with salt, to taste, and continue cooking for another 5–10 minutes to allow the flavors to meld.",
+   "Remove the pot from the heat and let the beans rest for a few minutes before serving."
+  ],
+  "tips": [
+   "If using dried beans, it's important to soak them before cooking to help reduce cooking time and improve digestibility.",
+   "Be sure to discard any discolored or shriveled beans before cooking.",
+   "Adding a pinch of baking soda to the soaking water can help soften the beans more quickly."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ibihaza (Rwandan Beans)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ibihaza_(Rwandan_Beans)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Whj900",
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "fresh-bean-salad",
+  "name": "Fresh bean salad",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ibisuba is a refreshing and nutritious bean salad from Rwanda. Made with cooked beans, fresh vegetables, and a tangy dressing, this salad is a popular side dish that complements a variety of main courses.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 cups cooked beans (such as red beans, white beans, or black-eyed peas)",
+    "food": "beans",
+    "grams": 370.0
+   },
+   {
+    "text": "1 medium onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 large tomato, diced",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 medium cucumber, diced",
+    "food": "cucumber",
+    "grams": 250.0
+   },
+   {
+    "text": "1 green bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 carrot, grated",
+    "food": "carrot",
+    "grams": 70.0
+   },
+   {
+    "text": "Fresh cilantro, chopped",
+    "food": "coriander",
+    "grams": null
+   },
+   {
+    "text": "Juice of 1 lemon",
+    "food": "lemon",
+    "grams": 70.0
+   },
+   {
+    "text": "2 tablespoons olive oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a mixing bowl, combine the cooked beans, chopped onion, diced tomato, diced cucumber, diced green bell pepper, grated carrot, and chopped parsley or cilantro.",
+   "In a separate small bowl, whisk together the lemon juice, olive oil, salt, and black pepper to create the dressing.",
+   "Pour the dressing over the bean and vegetable mixture, and gently toss to combine, ensuring all the ingredients are evenly coated.",
+   "Adjust the seasoning with additional salt and black pepper, if needed.",
+   "Let the salad marinate in the refrigerator for at least 30 minutes to allow the flavors to meld together.",
+   "Before serving, give the salad a final toss and transfer it to a serving dish.",
+   "Garnish with additional chopped parsley or cilantro, if desired.",
+   "Serve chilled as a side dish with grilled meats, fish, or other Rwandan dishes."
+  ],
+  "tips": [
+   "You can use any type of cooked beans for this salad, such as kidney beans, navy beans, or black-eyed peas. Canned beans can also be used as a time-saving option, just be sure to rinse them thoroughly before using.",
+   "Feel free to customize the salad by adding other vegetables like diced avocado, sliced radishes, or chopped bell peppers of different colors.",
+   "For added flavor, you can incorporate herbs like mint or basil into the salad."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ibisuba (Rwandan Bean Salad)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ibisuba_(Rwandan_Bean_Salad)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "B.Korlah",
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "beans-with-mushrooms",
+  "name": "Beans with mushrooms",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ibihaza n'ubwoko is a flavorful and nutritious dish from Rwanda that combines tender beans with savory mushrooms. It is a popular vegetarian option that is rich in flavors and textures. This dish is often enjoyed as a main course and pairs well with Rwandan staple foods like steamed rice or ugali.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 cup beans (preferably white beans), soaked overnight",
+    "food": "beans",
+    "grams": 185.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "200 grams (7 ounces) mushrooms, sliced",
+    "food": "mushroom",
+    "grams": 200.0
+   },
+   {
+    "text": "1 tomato, diced",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 teaspoon thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon cayenne pepper (optional, for heat)",
+    "food": "chili",
+    "grams": 5.0
+   },
+   {
+    "text": "Salt",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Pepper, to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh cilantro or parsley, for garnish",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Drain and rinse the soaked beans. In a large pot, add the beans and enough water to cover them. Bring to a boil over medium heat and cook until the beans are tender, usually for about 1–2 hours. Drain the cooked beans and set them aside.",
+   "In the same pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the sliced mushrooms to the pot and cook for about 5 minutes, or until they release their moisture and start to brown.",
+   "Add the diced tomato, thyme, paprika, and cayenne pepper (if using) to the pot. Stir well to combine.",
+   "Return the cooked beans to the pot and season with salt and pepper to taste. Stir again to ensure all the ingredients are well incorporated.",
+   "Reduce the heat to low, cover the pot, and let the beans and mushrooms simmer together for about 15–20 minutes, allowing the flavors to meld.",
+   "Taste and adjust the seasoning if needed, adding more salt, pepper, or spices according to your preference.",
+   "Remove the pot from the heat and let the ibihaza n'ubwoko rest for a few minutes before serving.",
+   "Serve the dish hot, garnished with fresh cilantro or parsley."
+  ],
+  "tips": [
+   "You can use any type of mushrooms available, such as button mushrooms, cremini mushrooms, or portobello mushrooms.",
+   "Feel free to add other vegetables like diced bell peppers or carrots for additional flavor and texture.",
+   "Adjust the level of spiciness by adding more or less cayenne pepper according to your preference."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ibihaza n'Ubwoko (Rwandan Beans with Mushroom)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ibihaza_n%27Ubwoko_(Rwandan_Beans_with_Mushroom)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "sweet-potatoes-with-mushrooms",
+  "name": "Sweet potatoes with mushrooms",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ibijumba n'ubwoko is a delicious and hearty dish from Rwanda that combines sweet potatoes and mushrooms. This flavorful and nutritious dish is a popular choice for a satisfying meal. The sweet potatoes are cooked until tender and paired with sautéed mushrooms, creating a delightful combination of flavors and textures.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 large sweet potatoes, peeled and cubed",
+    "food": "sweet_potato",
+    "grams": 360.0
+   },
+   {
+    "text": "200 g mushrooms of your choice, sliced",
+    "food": "mushroom",
+    "grams": 200.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon turmeric",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh cilantro or parsley, chopped (for garnish)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, bring water to a boil. Add the cubed sweet potatoes and cook until they are tender but not mushy, about 10–15 minutes. Drain and set aside.",
+   "Heat the vegetable oil in a pan over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the sliced mushrooms to the pan and cook for about 5 minutes, or until they are softened and slightly browned.",
+   "Sprinkle the paprika, cumin, turmeric, salt, and black pepper over the mushrooms. Stir well to coat the mushrooms with the spices.",
+   "Add the cooked sweet potatoes to the pan and gently stir to combine all the ingredients.",
+   "Cook for another 2–3 minutes to allow the flavors to meld together.",
+   "Taste and adjust the seasoning if needed.",
+   "Remove from heat and transfer to a serving dish. Garnish with fresh chopped cilantro or parsley.",
+   "Serve hot as a main dish or as a side with your favorite Rwandan accompaniments."
+  ],
+  "tips": [
+   "You can add other vegetables like bell peppers, carrots, or green beans to enhance the dish's nutritional value and variety.",
+   "Adjust the spices according to your taste preference. You can add more or less paprika, cumin, or turmeric to suit your flavor profile.",
+   "This dish can be served with Rwandan staple foods such as ugali, rice, or chapati."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ibijumba n'Ubwoko (Rwandan Sweet Potato and Mushroom Dish)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ibijumba_n%27Ubwoko_(Rwandan_Sweet_Potato_and_Mushroom_Dish)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "sweet-potato-stew",
+  "name": "Sweet potato stew",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ikijumba is a comforting and flavorful sweet potato stew from Rwanda. Made with tender sweet potatoes, vegetables, and aromatic spices, this stew is a hearty and nutritious dish that is perfect for colder days.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 tablespoon vegetable oil",
+    "food": "oil",
+    "grams": 14.0
+   },
+   {
+    "text": "1 medium onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "4 cups diced sweet potatoes",
+    "food": "sweet_potato",
+    "grams": 600.0
+   },
+   {
+    "text": "1 carrot, diced",
+    "food": "carrot",
+    "grams": 70.0
+   },
+   {
+    "text": "1 green bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 teaspoon curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon cayenne pepper (optional, adjust to taste)",
+    "food": "chili",
+    "grams": 2.5
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper, to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "1 cup diced fresh tomatoes",
+    "food": "tomato",
+    "grams": 150.0
+   },
+   {
+    "text": "2 cups vegetable broth or water",
+    "food": "water",
+    "grams": 300.0
+   },
+   {
+    "text": "Fresh parsley or cilantro, chopped, for garnish",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is soft and translucent.",
+   "Add the diced sweet potatoes, carrot, and green bell pepper to the pot. Stir well to combine with the onions and garlic.",
+   "Sprinkle the curry powder and cayenne pepper (if using) over the vegetables, and season with salt and black pepper to taste. Stir again to coat the vegetables with the spices.",
+   "Pour in the vegetable broth or water, and bring the mixture to a boil.",
+   "Reduce the heat to low, cover the pot, and let the stew simmer for about 15–20 minutes, or until the sweet potatoes are tender and cooked through.",
+   "Stir occasionally during cooking to prevent sticking and to ensure even cooking of the vegetables.",
+   "Once the sweet potatoes are cooked, add the diced tomatoes to the stew. Stir well and let it simmer for an additional 5 minutes to allow the flavors to meld together.",
+   "Taste and adjust the seasoning as needed, adding more salt or spices according to your preference.",
+   "Remove the pot from the heat, and let the ikijumba rest for a few minutes before serving.",
+   "Garnish with chopped fresh parsley or cilantro before serving."
+  ],
+  "tips": [
+   "Feel free to customize the stew with other vegetables like peas, green beans, or spinach.",
+   "For a creamier texture, you can mash some of the cooked sweet potatoes with the back of a spoon before adding the diced tomatoes.",
+   "Adjust the spiciness of the stew by adding more or less cayenne pepper."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ikijumba (Rwandan Sweet Potato Stew)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ikijumba_(Rwandan_Sweet_Potato_Stew)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "bean-soup-with-fish",
+  "name": "Bean soup with fish",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ibirayi n'ibishyimbo is a delicious and hearty Rwandan bean soup that features a combination of tender beans and fish. It is a popular dish in Rwanda, often enjoyed as a nutritious and comforting meal. This soup is packed with flavors from aromatic spices and herbs, making it a satisfying and flavorful option.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 cup beans (preferably white beans), soaked overnight",
+    "food": "beans",
+    "grams": 185.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 tomato, diced",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 carrot, diced",
+    "food": "carrot",
+    "grams": 70.0
+   },
+   {
+    "text": "1 potato, diced",
+    "food": "potato",
+    "grams": 150.0
+   },
+   {
+    "text": "1 green bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 bay leaf",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "1 teaspoon cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 fish stock cube (optional)",
+    "food": "broth",
+    "grams": null
+   },
+   {
+    "text": "1 pound (450 grams) fresh fish fillets (such as tilapia or catfish)",
+    "food": "fish",
+    "grams": 454.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh parsley or cilantro, for garnish",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Drain and rinse the soaked beans. In a large pot, add the beans and enough water to cover them. Bring to a boil over medium heat and cook until the beans are tender, usually for about 1–2 hours. Drain the cooked beans and set them aside.",
+   "In the same pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the diced tomato, carrot, potato, and green bell pepper to the pot. Stir well to combine.",
+   "Add the cooked beans back to the pot and pour in enough water to cover the ingredients. Add the bay leaf, cumin, thyme, and fish stock cube (if using). Season with salt and pepper to taste.",
+   "Bring the soup to a simmer and cook for about 20–30 minutes, or until the vegetables are tender and the flavors have melded together.",
+   "While the soup is simmering, prepare the fish fillets by seasoning them with salt and pepper. Grill or pan-fry the fish until cooked through. Once cooked, flake the fish into smaller pieces using a fork.",
+   "Add the flaked fish to the soup and simmer for an additional 5 minutes to allow the flavors to combine.",
+   "Remove the bay leaf from the soup and adjust the seasoning if needed.",
+   "Serve hot, garnished with fresh parsley or cilantro."
+  ],
+  "tips": [
+   "You can use any type of fresh fish fillets that are readily available in your area. Tilapia or catfish are commonly used in Rwandan cuisine.",
+   "Feel free to add additional vegetables such as cabbage or spinach to the soup for extra nutritional value and flavor.",
+   "To enhance the richness of the soup, you can use homemade fish stock or substitute it with vegetable stock."
+  ],
+  "flags": [
+   "fish"
+  ],
+  "credit": {
+   "title": "Ibirayi n'Ibishyimbo (Rwandan Bean Soup with Fish)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ibirayi_n%27Ibishyimbo_(Rwandan_Bean_Soup_with_Fish)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "bean-soup-with-beef",
+  "name": "Bean soup with beef",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ibirayi n'ibinyomoro is a hearty and flavorful Rwandan soup that combines beans and smoked beef. This comforting dish is a popular choice during cold seasons and is enjoyed for its rich and savory flavors.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 medium onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tomatoes, diced",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "2 cups dried beans, soaked overnight and drained",
+    "food": "beans",
+    "grams": 370.0
+   },
+   {
+    "text": "1 pound smoked beef, cut into bite-sized pieces",
+    "food": "beef",
+    "grams": 454.0
+   },
+   {
+    "text": "1 teaspoon thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh parsley or cilantro leaves, for garnish (optional)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the diced tomatoes to the pot and cook for a few minutes until they soften and release their juices.",
+   "Add the smoked beef to the pot and cook for about 5 minutes, allowing it to brown slightly.",
+   "Add the soaked beans to the pot and stir well to coat them with the onion, tomato, and beef mixture.",
+   "Pour enough water into the pot to cover the beans and beef. Bring the mixture to a boil, then reduce the heat to low and let it simmer for about 1–1.5 hours, or until the beans are tender.",
+   "Stir occasionally during cooking and skim off any foam that forms on the surface.",
+   "Season the soup with thyme, paprika, salt, and black pepper. Adjust the seasoning according to your preference.",
+   "Continue to simmer the soup for another 15–20 minutes to allow the flavors to meld together.",
+   "Remove from heat and transfer to serving bowls. Garnish with fresh parsley or cilantro leaves, if desired, before serving."
+  ],
+  "tips": [
+   "You can add additional vegetables like carrots or potatoes to the soup for extra flavor and texture.",
+   "For a spicier version, you can include a chopped chili pepper or a pinch of ground cayenne pepper.",
+   "Leftover ibirayi n'ibinyomoro can be stored in an airtight container in the refrigerator for up to 3 days. Reheat gently before serving."
+  ],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Ibirayi n'Ibinyomoro (Rwandan Bean Soup with Smoked Beef)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ibirayi_n%27Ibinyomoro_(Rwandan_Bean_Soup_with_Smoked_Beef)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "smoked-fish-with-beans",
+  "name": "Smoked fish with beans",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ikinyomoro n'ibishyimbo is a traditional Rwandan dish that combines the smoky flavors of fish with hearty beans. This flavorful and nutritious dish is a staple in Rwandan cuisine and is often enjoyed as a main course.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tomatoes, diced",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "2 cups cooked beans",
+    "food": "beans",
+    "grams": 370.0
+   },
+   {
+    "text": "2 smoked fish fillets",
+    "food": "dried_fish",
+    "grams": 100.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper, to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh cilantro leaves, for garnish (optional)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the diced tomatoes to the pot and cook for a few minutes until they soften and release their juices.",
+   "Add the cooked beans to the pot and stir well to combine with the onion and tomato mixture.",
+   "Gently place the smoked fish fillets on top of the beans. Cover the pot and let it simmer for about 10–15 minutes, allowing the flavors to meld together.",
+   "Season with salt and black pepper to taste. Be mindful of the saltiness of the smoked fish.",
+   "Carefully remove the fish fillets from the pot and set them aside.",
+   "Using a wooden spoon, gently stir the beans to incorporate the flavors.",
+   "Flake the smoked fish into smaller pieces and return them to the pot. Stir gently to distribute the fish throughout the beans.",
+   "Taste and adjust the seasoning if needed.",
+   "Remove from heat and transfer to a serving dish. Garnish with fresh cilantro leaves, if desired, before serving."
+  ],
+  "tips": [
+   "You can use any type of smoked fish available, such as tilapia, mackerel, or catfish, based on your preference.",
+   "Feel free to add other vegetables like bell peppers or carrots for added flavor and nutrition.",
+   "Leftover ikinyomoro n'ibishyimbo can be stored in an airtight container in the refrigerator for up to 3 days. Reheat gently before serving."
+  ],
+  "flags": [
+   "fish"
+  ],
+  "credit": {
+   "title": "Ikinyomoro n'Ibishyimbo (Rwandan Smoked Fish with Beans)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ikinyomoro_n%27Ibishyimbo_(Rwandan_Smoked_Fish_with_Beans)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "sweet-potato-corn-and-beans",
+  "name": "Sweet potato, corn and beans",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ikijumba n'umutsima is a comforting and flavorful Rwandan dish that combines sweet potatoes, corn, and beans. This hearty stew is packed with nutritious ingredients and is a popular dish in Rwandan cuisine.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "2 large sweet potatoes, peeled and diced",
+    "food": "sweet_potato",
+    "grams": 360.0
+   },
+   {
+    "text": "1 cup cooked corn",
+    "food": "maize",
+    "grams": 165.0
+   },
+   {
+    "text": "1 cup cooked beans",
+    "food": "beans",
+    "grams": 185.0
+   },
+   {
+    "text": "1 medium onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tomatoes, diced",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "Salt and black pepper, to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh cilantro leaves, for garnish (optional)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the diced tomatoes to the pot and cook for a few minutes until they soften and release their juices.",
+   "Add the diced sweet potatoes to the pot and stir well to coat them with the onion and tomato mixture.",
+   "Pour enough water into the pot to cover the sweet potatoes. Bring the mixture to a boil, then reduce the heat to low and let it simmer for about 15–20 minutes, or until the sweet potatoes are tender.",
+   "Add the cooked corn and beans to the pot. Stir gently to incorporate them into the stew.",
+   "Season with salt and black pepper to taste. Adjust the seasoning according to your preference.",
+   "Continue to simmer the stew for another 5–10 minutes to allow the flavors to meld together.",
+   "Remove from heat and transfer to a serving dish. Garnish with fresh cilantro leaves, if desired, before serving."
+  ],
+  "tips": [
+   "Feel free to add other vegetables like bell peppers or carrots for additional flavor and texture.",
+   "You can adjust the thickness of the stew by adding more or less water, depending on your preference.",
+   "Leftover ikijumba n'umutsima can be stored in an airtight container in the refrigerator for up to 3 days. Reheat gently before serving."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Ikijumba n'Umutsima (Rwandan Sweet Potato Stew with Corn and Bean Dish)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ikijumba_n%27Umutsima_(Rwandan_Sweet_Potato_Stew_with_Corn_and_Bean_Dish)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "spinach-in-peanut-sauce",
+  "name": "Spinach in peanut sauce",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ifisashi n'ubwoko is a delicious and nutritious Rwandan dish that combines the earthy flavors of spinach and mushrooms with the rich creaminess of peanut sauce. This hearty stew is a popular choice in Rwandan cuisine and is often served with steamed rice or ugali.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 cup sliced mushrooms",
+    "food": "mushroom",
+    "grams": 150.0
+   },
+   {
+    "text": "2 bunches of spinach, washed and chopped",
+    "food": "spinach",
+    "grams": 600.0
+   },
+   {
+    "text": "1 cup peanut butter",
+    "food": "peanut",
+    "grams": 150.0
+   },
+   {
+    "text": "2 cups water",
+    "food": "water",
+    "grams": 300.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper, to taste",
+    "food": "black_pepper",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot, heat the vegetable oil over medium heat. Add the chopped onion and minced garlic, and sauté until the onion is translucent and fragrant.",
+   "Add the sliced mushrooms to the pot and cook for a few minutes until they begin to soften.",
+   "Add the chopped spinach to the pot and stir well to combine with the mushrooms and onion mixture.",
+   "In a separate bowl, whisk together the peanut butter and water until smooth. Pour the peanut sauce mixture into the pot.",
+   "Stir the ingredients together, ensuring that the peanut sauce coats the spinach and mushrooms evenly.",
+   "Season with salt and black pepper to taste. Stir well to incorporate the seasoning.",
+   "Reduce the heat to low and let the stew simmer for about 15–20 minutes, allowing the flavors to meld together and the spinach to wilt.",
+   "Taste and adjust the seasoning if needed.",
+   "Remove from heat and transfer to a serving dish.",
+   "Serve hot with steamed rice or ugali."
+  ],
+  "tips": [
+   "Feel free to add other vegetables like bell peppers, carrots, or tomatoes to enhance the flavor and texture of the stew.",
+   "For a spicier version, you can add chili flakes or fresh chili peppers according to your taste preference.",
+   "Leftover ifisashi n'ubwoko can be stored in an airtight container in the refrigerator for up to 3 days. Reheat gently before serving."
+  ],
+  "flags": [
+   "nuts"
+  ],
+  "credit": {
+   "title": "Ifisashi n'Ubwoko (Rwandan Peanut Spinach Stew with Mushroom)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ifisashi_n%27Ubwoko_(Rwandan_Peanut_Spinach_Stew_with_Mushroom)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "cassava-fritters",
+  "name": "Cassava fritters",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Ifumbe is a Rwandan snack made from cassava flour and other simple ingredients. These cassava fritters are crispy on the outside and soft on the inside, making them a perfect treat for any time of the day.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 cups cassava flour",
+    "food": "cassava_flour",
+    "grams": 250.0
+   },
+   {
+    "text": "1 teaspoon baking powder",
+    "food": "yeast",
+    "grams": 5.0
+   },
+   {
+    "text": "¼ teaspoon salt",
+    "food": "salt",
+    "grams": 1.2
+   },
+   {
+    "text": "¼ cup sugar",
+    "food": "sugar",
+    "grams": 50.0
+   },
+   {
+    "text": "½ teaspoon ground cinnamon (optional)",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "1 cup milk",
+    "food": "milk",
+    "grams": 150.0
+   },
+   {
+    "text": "¼ cup water",
+    "food": "water",
+    "grams": 37.5
+   },
+   {
+    "text": "1 egg, beaten",
+    "food": "egg",
+    "grams": 55.0
+   },
+   {
+    "text": "Vegetable oil, for frying",
+    "food": "oil",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a mixing bowl, combine the cassava flour, baking powder, salt, sugar, and ground cinnamon (if using). Mix well to evenly distribute the dry ingredients.",
+   "Add the milk, water, and beaten egg to the dry ingredients. Stir until a smooth batter forms. The batter should have a slightly thick consistency.",
+   "In a frying pan, heat enough vegetable oil over medium heat for frying.",
+   "Once the oil is hot, drop spoonfuls of the batter into the hot oil, making small fritters. Be careful not to overcrowd the pan; fry in batches if needed.",
+   "Fry the fritters for about 2–3 minutes on each side, or until they turn golden brown and crispy.",
+   "Use a slotted spoon to remove the fried fritters from the oil and place them on a plate lined with paper towels to drain excess oil.",
+   "Serve the ifumbe warm as a tasty snack or dessert."
+  ],
+  "tips": [
+   "You can add a touch of vanilla extract or grated citrus zest to the batter for additional flavor.",
+   "If you prefer a sweeter version, you can increase the amount of sugar in the batter.",
+   "Ifumbe can be served with a dusting of powdered sugar or a drizzle of honey for extra sweetness."
+  ],
+  "flags": [
+   "egg",
+   "milk"
+  ],
+  "credit": {
+   "title": "Ifumbe (Rwandan Cassava Fritters)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ifumbe_(Rwandan_Cassava_Fritters)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "tomato-sauce",
+  "name": "Tomato sauce",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Akarange is a flavorful and versatile Rwandan tomato sauce that can be used as a base for many dishes. Made with ripe tomatoes and aromatic spices, this sauce adds a burst of flavor to various meals.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 green bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 red bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "6 large ripe tomatoes, diced",
+    "food": "tomato",
+    "grams": 600.0
+   },
+   {
+    "text": "1 teaspoon ground paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon ground cumin",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "½ teaspoon ground coriander",
+    "food": "coriander",
+    "grams": 2.5
+   },
+   {
+    "text": "¼ teaspoon ground black pepper",
+    "food": "black_pepper",
+    "grams": 1.2
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "1 cup water",
+    "food": "water",
+    "grams": 150.0
+   }
+  ],
+  "steps": [
+   "Heat the vegetable oil in a large saucepan over medium heat.",
+   "Add the chopped onion and minced garlic to the pan. Sauté until the onion becomes translucent and fragrant.",
+   "Stir in the diced green and red bell peppers. Cook for a few minutes until they begin to soften.",
+   "Add the diced tomatoes to the pan, along with the ground paprika, ground cumin, ground coriander, and ground black pepper. Stir well to combine the ingredients.",
+   "Pour in the water and season with salt to taste. Stir again to ensure the spices are evenly distributed.",
+   "Bring the mixture to a simmer, then reduce the heat to low. Cover the saucepan and let the akarange cook for about 15–20 minutes, or until the tomatoes have softened and the flavors have melded together.",
+   "Taste the sauce and adjust the seasoning if needed, adding more salt or spices according to your preference.",
+   "Once the akarange is cooked to your liking, remove the saucepan from the heat."
+  ],
+  "tips": [
+   "For a spicier version, you can add a pinch of cayenne pepper or a finely chopped Scotch bonnet pepper to the sauce.",
+   "Akarange can be used as a base for various dishes such as stews, soups, and curries. It also pairs well with grilled meats and vegetables."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Akarange (Rwandan Tomato Sauce)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Akarange_(Rwandan_Tomato_Sauce)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04",
+    "A Sulaiman Z"
+   ]
+  }
+ },
+ {
+  "id": "grilled-banana",
+  "name": "Grilled banana",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Akarubi is a popular Rwandan dessert made with grilled bananas. This simple yet delicious dish is a favorite among Rwandans and visitors alike. Grilled bananas are caramelized to perfection, resulting in a sweet and smoky flavor that is irresistible.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "Ripe bananas, peeled",
+    "food": "banana",
+    "grams": null
+   },
+   {
+    "text": "Butter or vegetable oil, for grilling",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "Cinnamon (optional, for sprinkling)",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "Honey, for drizzling (optional)",
+    "food": "sugar",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Preheat your grill or grill pan to medium-high heat.",
+   "Place the peeled bananas directly on the grill grates or grill pan.",
+   "Grill the bananas for 2–3 minutes on each side, or until they are lightly charred and softened.",
+   "Remove the grilled bananas from the heat and transfer them to a serving plate.",
+   "Optionally, sprinkle the grilled bananas with cinnamon for added flavor.",
+   "Serve hot as a dessert or snack. If desired, drizzle the grilled bananas with honey or maple syrup for additional sweetness."
+  ],
+  "tips": [
+   "Use ripe bananas for the best results. They should be yellow with some brown spots on the skin, indicating they are sweet and flavorful.",
+   "You can brush the bananas with melted butter or vegetable oil before grilling to prevent sticking and enhance the caramelization.",
+   "Add a squeeze of fresh lemon juice or lime juice over the grilled bananas for a tangy contrast to the sweetness."
+  ],
+  "flags": [
+   "milk"
+  ],
+  "credit": {
+   "title": "Akarubi (Rwandan Grilled Banana)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Akarubi_(Rwandan_Grilled_Banana)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04",
+    "ValWinter",
+    "AdoniTzedek"
+   ]
+  }
+ },
+ {
+  "id": "fried-chicken",
+  "name": "Fried chicken",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Akabenz is a popular Rwandan dish consisting of crispy and flavorful fried chicken. This dish is loved for its juicy and tender meat, paired with a crispy outer coating. It is often served as a main course with various side dishes or enjoyed on its own as a snack.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 cup all-purpose flour",
+    "food": "wheat_flour",
+    "grams": 125.0
+   },
+   {
+    "text": "1 teaspoon salt",
+    "food": "salt",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon black pepper",
+    "food": "black_pepper",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon garlic powder",
+    "food": "garlic",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon onion powder",
+    "food": "onion",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon dried thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon dried oregano",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "2 pounds (900 grams) chicken pieces",
+    "food": "chicken",
+    "grams": 908.0
+   },
+   {
+    "text": "Vegetable oil, for frying",
+    "food": "oil",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large bowl, combine the flour, salt, black pepper, paprika, garlic powder, onion powder, dried thyme, and dried oregano. Mix well to ensure the spices are evenly distributed.",
+   "Coat each piece of chicken with the seasoned flour mixture, making sure to shake off any excess.",
+   "Heat vegetable oil in a large frying pan over medium-high heat. The oil should be hot but not smoking.",
+   "Carefully place the coated chicken pieces into the hot oil, ensuring they are not overcrowded in the pan. Fry in batches if necessary.",
+   "Fry the chicken for about 6–8 minutes per side or until golden brown and cooked through. The internal temperature should reach 165°F (74°C) for the chicken to be fully cooked.",
+   "Once cooked, transfer the fried chicken to a plate lined with paper towels to absorb any excess oil.",
+   "Serve immediately while still hot and crispy."
+  ],
+  "tips": [
+   "For extra flavor, marinate the chicken pieces in a mixture of buttermilk, garlic, and spices for a few hours before coating them in the seasoned flour.",
+   "Feel free to adjust the seasoning according to your taste preferences. You can add more or less of each spice to suit your preference for spiciness and flavor.",
+   "Serve with traditional Rwandan side dishes like isombe (cassava leaves with eggplant) or mizuzu (fried plantains) for a complete meal."
+  ],
+  "flags": [
+   "gluten",
+   "meat"
+  ],
+  "credit": {
+   "title": "Akabenz (Rwandan Fried Chicken)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Akabenz_(Rwandan_Fried_Chicken)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "grilled-pork",
+  "name": "Grilled pork",
+  "origin": "Rwanda",
+  "photo": null,
+  "about": "Inyama y'isugi is a traditional Rwandan dish of succulent grilled pork. The pork is marinated in a flavorful blend of spices and grilled to perfection, resulting in tender and juicy meat with a smoky flavor. It is a popular dish enjoyed at special occasions, gatherings, and barbecues.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 tablespoon vegetable oil",
+    "food": "oil",
+    "grams": 14.0
+   },
+   {
+    "text": "2 cloves garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 teaspoon ginger",
+    "food": "ginger",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon cayenne pepper",
+    "food": "chili",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon coriander",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon salt",
+    "food": "salt",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon black pepper",
+    "food": "black_pepper",
+    "grams": 2.5
+   },
+   {
+    "text": "2 pounds (900 grams) pork loin or pork chops",
+    "food": "pork",
+    "grams": 908.0
+   },
+   {
+    "text": "Fresh lemon juice, for garnish (optional)",
+    "food": "lemon",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Preheat the grill to medium-high heat.",
+   "In a small bowl, combine the vegetable oil, minced garlic, grated ginger, paprika, cayenne pepper, cumin, coriander, salt, and black pepper. Mix well to form a paste.",
+   "Rub the spice paste all over the pork loin or pork chops, ensuring they are well coated.",
+   "Place the marinated pork on the preheated grill and cook for about 4–5 minutes per side, or until the internal temperature reaches 145°F (63°C) for medium doneness.",
+   "While grilling, baste the pork with any remaining spice paste using a basting brush to enhance the flavor and keep it moist.",
+   "Once cooked, remove the pork from the grill and let it rest for a few minutes before slicing.",
+   "Slice the grilled pork into thin strips and serve hot. If desired, drizzle fresh lemon juice over the grilled pork slices for a tangy twist."
+  ],
+  "tips": [
+   "For a more intense flavor, marinate the pork in the spice paste for at least 2 hours, or overnight in the refrigerator.",
+   "Adjust the amount of cayenne pepper according to your preferred level of spiciness.",
+   "Inyama y'isugi pairs well with traditional Rwandan sides like isombe (cassava leaves with eggplant) or ibijumba (grilled plantains)."
+  ],
+  "flags": [
+   "meat",
+   "pork"
+  ],
+  "credit": {
+   "title": "Inyama y'Isugi (Rwandan Grilled Pork)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Inyama_y%27Isugi_(Rwandan_Grilled_Pork)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "beef-skewers",
+  "name": "Beef skewers",
+  "origin": "Uganda",
+  "photo": "brochette_grill",
+  "about": "Beef muchomo is a Ugandan street food, but it can be made at home for any backyard get-together. The inside is very tender and it tastes delicious when eaten with skewered onions.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "Oil",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "1 medium-size lemon, juiced",
+    "food": "lemon",
+    "grams": 70.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "½ teaspoon ground cumin",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "½ teaspoon garlic powder",
+    "food": "garlic",
+    "grams": 2.5
+   },
+   {
+    "text": "¼ teaspoon ground cardamom",
+    "food": "spices",
+    "grams": 1.2
+   },
+   {
+    "text": "¼ teaspoon cayenne pepper",
+    "food": "chili",
+    "grams": 1.2
+   },
+   {
+    "text": "2 pounds cubed stew beef",
+    "food": "beef",
+    "grams": 908.0
+   },
+   {
+    "text": "1 big onion, quartered and sectioned",
+    "food": "onion",
+    "grams": 110.0
+   }
+  ],
+  "steps": [
+   "In a mixing bowl, whisk together the oil, lemon juice, salt, ground cumin, garlic powder, ground cardamom, and cayenne powder.",
+   "Add the beef and onions, and stir to combine. Cover and refrigerate for about 9–10 hours and up to overnight.",
+   "Preheat the grill to high heat and the oven to 200°F.",
+   "Remove the beef and onions from the marinade, and thread alternately on metal skewers.",
+   "Grill the skewers until a crust forms (about 2 minutes on each sides).",
+   "Transfer the skewers to a baking sheet, and roast in the preheated oven until cooked through and tender (about 45 minutes).",
+   "Serve the beef muchomo with peri peri sauce for dipping."
+  ],
+  "tips": [],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Beef Muchomo (Ugandan Beef Skewers)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Beef_Muchomo_(Ugandan_Beef_Skewers)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "eggplant-stew",
+  "name": "Eggplant stew",
+  "origin": "Uganda",
+  "photo": null,
+  "about": "Entula is a flavorful and hearty stew that showcases the earthy flavors of eggplants and a delightful combination of vegetables and spices. This vegetarian stew is a popular and wholesome choice in Ugandan cuisine.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 large eggplants, diced",
+    "food": "eggplant",
+    "grams": 600.0
+   },
+   {
+    "text": "1 cup diced tomatoes",
+    "food": "tomato",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced onions",
+    "food": "onion",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced bell peppers (any color)",
+    "food": "bell_pepper",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced carrots",
+    "food": "carrot",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced zucchini or squash",
+    "food": "zucchini",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced potatoes",
+    "food": "potato",
+    "grams": 150.0
+   },
+   {
+    "text": "3 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 15.0
+   },
+   {
+    "text": "1-inch piece of ginger, grated",
+    "food": "ginger",
+    "grams": 15.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 tablespoon curry powder",
+    "food": "spices",
+    "grams": 14.0
+   },
+   {
+    "text": "1 teaspoon ground cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon ground coriander",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon ground turmeric",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "½ teaspoon chile powder (optional, for heat)",
+    "food": "chili",
+    "grams": 2.5
+   },
+   {
+    "text": "2 cups vegetable broth or water",
+    "food": "water",
+    "grams": 300.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh cilantro or parsley, chopped (for garnish)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large pot or Dutch oven, heat the vegetable oil over medium heat. Add the diced onions and sauté until they become translucent.",
+   "Stir in the minced garlic and grated ginger, and sauté for another minute until the mixture becomes aromatic.",
+   "Add the diced eggplants, tomatoes, bell peppers, carrots, zucchini, and potatoes to the pot. Mix well to combine all the vegetables.",
+   "Sprinkle the curry powder, ground cumin, ground coriander, ground turmeric, and chili powder (if using) over the vegetables. Season with salt and pepper to taste.",
+   "Pour the vegetable broth or water into the pot, covering the vegetables. Bring the mixture to a boil, then reduce the heat to a simmer.",
+   "Cover the pot and let the stew cook for about 20–25 minutes or until the vegetables are tender and the flavors have melded together.",
+   "Once the stew is ready, adjust the seasoning if needed.",
+   "Serve hot, garnished with fresh chopped cilantro or parsley for an extra burst of flavor."
+  ],
+  "tips": [
+   "You can customize the stew by adding other vegetables of your choice, such as green beans, peas, or sweet potatoes.",
+   "For a creamier texture, you can add a splash of coconut milk or yogurt to the stew before serving.",
+   "If you prefer a spicier stew, increase the amount of chili powder or add chopped fresh chili peppers."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Entula (Ugandan Eggplant Stew)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Entula_(Ugandan_Eggplant_Stew)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04",
+    "Aluja"
+   ]
+  }
+ },
+ {
+  "id": "fried-plantains",
+  "name": "Fried plantains",
+  "origin": "Uganda",
+  "photo": "gonja",
+  "about": "Gonja is a delightful and popular snack loved by many in Ugandan cuisine. These sweet and savory fried plantains are a staple street food, enjoyed as a quick treat or a side dish to accompany main meals.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 ripe plantains",
+    "food": "plantain",
+    "grams": 360.0
+   },
+   {
+    "text": "Vegetable oil, for frying",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Begin by peeling the ripe plantains and cutting them into diagonal slices about ½ inch thick. You can choose to slice them straight or at an angle for a different presentation.",
+   "In a deep frying pan or pot, heat vegetable oil over medium-high heat. The oil should be deep enough to submerge the plantain slices.",
+   "Carefully add the plantain slices to the hot oil in batches, making sure not to overcrowd the pan. Fry the plantains for about 2–3 minutes on each side until they turn golden brown and crispy.",
+   "Use a slotted spoon to remove the fried plantains from the oil and place them on paper towels to drain excess oil.",
+   "While the plantains are still hot, sprinkle them with a pinch of salt to enhance their flavor.",
+   "Serve the gonja while warm as a delightful and irresistible snack or side dish."
+  ],
+  "tips": [
+   "Ripe plantains with black spots on the skin are ideal for making gonja, as they are sweeter and softer when fried.",
+   "For a sweeter version, you can dust the fried plantains with a sprinkle of powdered sugar or drizzle them with honey.",
+   "Gonja can also be served as a side dish to accompany savory main dishes, adding a touch of sweetness to the meal."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Gonja (Ugandan Fried Plantains)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Gonja_(Ugandan_Fried_Plantains)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "banana-pancakes",
+  "name": "Banana pancakes",
+  "origin": "Uganda",
+  "photo": null,
+  "about": "Kabalagala, also known as Ugandan pancakes, are delicious and popular street food in Uganda. These deep-fried pancakes are crispy on the outside and soft on the inside, making them a delightful treat for both kids and adults.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 ripe bananas, mashed",
+    "food": "banana",
+    "grams": 240.0
+   },
+   {
+    "text": "1 cup all-purpose flour",
+    "food": "wheat_flour",
+    "grams": 125.0
+   },
+   {
+    "text": "¼ cup sugar",
+    "food": "sugar",
+    "grams": 50.0
+   },
+   {
+    "text": "½ teaspoon baking powder",
+    "food": "yeast",
+    "grams": 2.5
+   },
+   {
+    "text": "1 pinch of salt",
+    "food": "salt",
+    "grams": 1.0
+   },
+   {
+    "text": "½ cup milk",
+    "food": "milk",
+    "grams": 75.0
+   },
+   {
+    "text": "Vegetable oil, for deep-frying",
+    "food": "oil",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a bowl, combine the mashed bananas with the all-purpose flour, sugar, baking powder, and salt.",
+   "Gradually add the milk to the banana-flour mixture, stirring continuously with a whisk or spoon until a smooth and thick batter forms. The consistency should be similar to that of regular pancake batter.",
+   "Heat vegetable oil in a deep frying pan or pot over medium-high heat. The oil should be deep enough to fully submerge the Kabalagala.",
+   "Carefully drop spoonfuls of the batter into the hot oil, working in batches to avoid overcrowding the pan. Each pancake should be about 3–4 inches in diameter.",
+   "Fry the pancakes until they turn golden brown and become crispy on both sides. This usually takes about 2–3 minutes per side.",
+   "Use a slotted spoon or spider strainer to remove the fried kabalagala from the oil and transfer them onto a plate lined with paper towels to drain excess oil.",
+   "Serve the kabalagala while still warm. They can be enjoyed on their own as a tasty snack or paired with a cup of tea or coffee."
+  ],
+  "tips": [
+   "Ripe bananas with black spots or fully yellow with black tips are ideal for making kabalagala, as they are sweeter and easier to mash.",
+   "For a twist, you can add a pinch of ground cinnamon or nutmeg to the batter for extra flavor.",
+   "Traditionally, kabalagala is deep-fried, but you can try pan-frying them with a small amount of oil."
+  ],
+  "flags": [
+   "gluten",
+   "milk"
+  ],
+  "credit": {
+   "title": "Kabalagala (Ugandan Pancakes)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Kabalagala_(Ugandan_Pancakes)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "plantain-and-beans",
+  "name": "Plantain and beans (katogo)",
+  "origin": "Uganda",
+  "photo": "katogo",
+  "about": "Katogo is a traditional Ugandan dish usually eaten for breakfast. It was mostly regarded to as a poor man's food, but with time and creativity, even the rich love to eat it too.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "500 g peeled green bananas (matooke)",
+    "food": "plantain",
+    "grams": 500.0
+   },
+   {
+    "text": "Cooking oil",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "1 medium-size onion, neatly chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 medium-size green pepper, neatly chopped",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "3 medium-size grated tomatoes",
+    "food": "tomato",
+    "grams": 300.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "2 cups water",
+    "food": "water",
+    "grams": 300.0
+   },
+   {
+    "text": "1 teaspoon black pepper",
+    "food": "black_pepper",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "250 g boiled beans",
+    "food": "beans",
+    "grams": 250.0
+   }
+  ],
+  "steps": [
+   "Chop the green bananas and set aside.",
+   "Sauté the onions in a pot of cooking oil until lightly browned.",
+   "Add the pepper and tomatoes, then season to taste with salt. Cook, stirring, for 1 minute.",
+   "Add the banana, and stir for another minute.",
+   "Add the water and cook for 10 minutes over medium heat.",
+   "Stir in the cumin, curry powder, and black pepper. Make sure all the spices are well-incorporated. Simmer for 2 minutes, and adjust the spices to taste.",
+   "Rinse the cooked beans with clean water, then drain them well. Stir into the pot, and simmer for another 10 minutes.",
+   "Serve hot, garnished with coriander."
+  ],
+  "tips": [],
+  "flags": [],
+  "credit": {
+   "title": "Katogo (Ugandan Mixed Breakfast Vegetables)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Katogo_(Ugandan_Mixed_Breakfast_Vegetables)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "B.Korlah",
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "plantain-and-beef-stew",
+  "name": "Plantain and beef stew",
+  "origin": "East Africa",
+  "photo": "matoke",
+  "about": "Matoke refers to a variety of East African plantain or banana, and it is a staple crop. This dish incorporates plantains into a stew. It can be made with or without meat depending on your preference.",
+  "serves": 4,
+  "minutes": 90,
+  "ingredients": [
+   {
+    "text": "8–10 medium-size plantains",
+    "food": "plantain",
+    "grams": 1620.0
+   },
+   {
+    "text": "1 lemon (optional), juiced",
+    "food": "lemon",
+    "grams": 70.0
+   },
+   {
+    "text": "Vegetable oil for frying",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "2–3 tomatoes, chopped",
+    "food": "tomato",
+    "grams": 250.0
+   },
+   {
+    "text": "1 onion, chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 green bell pepper, chopped",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 chile pepper, chopped",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "2–3 garlic cloves, crushed",
+    "food": "garlic",
+    "grams": 12.5
+   },
+   {
+    "text": "Curry spices to taste",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "Beef stew meat (optional), cut in bite-size pieces",
+    "food": "beef",
+    "grams": null
+   },
+   {
+    "text": "1 cup beef stock (optional)",
+    "food": "broth",
+    "grams": 150.0
+   },
+   {
+    "text": "Salt",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Red chile powder",
+    "food": "chili",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Peel the plantains and cut into cubes. Toss with lemon juice and set aside.",
+   "Heat the oil in a large pan. Add the tomatoes, onions, peppers, and garlic. Fry together.",
+   "Stir in the curry spice to taste, then the meat and stock. Cook, stirring, until the meat is nearly done or the mixture is boiling.",
+   "Stir in the plantains. Cover and simmer over low heat until until the plantains are tender and the meat is fully cooked.",
+   "Season with salt and chili pepper to taste.",
+   "Serve and enjoy your delicious meal."
+  ],
+  "tips": [],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Matoke and Beef Stew",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Matoke_and_Beef_Stew",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "A Sulaiman Z",
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "pumpkin-stew",
+  "name": "Pumpkin stew",
+  "origin": "Uganda",
+  "photo": null,
+  "about": "Muceere is a hearty and flavorful dish that celebrates the natural sweetness and richness of pumpkin. This traditional stew is made with tender chunks of pumpkin cooked in a flavorful sauce, making it a comforting and nutritious meal.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 cups pumpkin, peeled and cubed",
+    "food": "pumpkin",
+    "grams": 300.0
+   },
+   {
+    "text": "1 cup coconut milk",
+    "food": "coconut",
+    "grams": 150.0
+   },
+   {
+    "text": "1 onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 cloves of garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 red bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 green bell pepper, diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 tomato, chopped",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 tablespoon vegetable oil",
+    "food": "oil",
+    "grams": 14.0
+   },
+   {
+    "text": "1 teaspoon curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon ground cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon ground coriander",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon ground turmeric",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "½ teaspoon ground paprika",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "1 pinch of salt",
+    "food": "salt",
+    "grams": 1.0
+   },
+   {
+    "text": "1 pinch of ground black pepper",
+    "food": "black_pepper",
+    "grams": 1.0
+   },
+   {
+    "text": "Fresh cilantro or parsley, chopped (for garnish)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a pot, heat the vegetable oil over medium heat.",
+   "Add the finely chopped onion and minced garlic to the hot oil. Sauté until the onions become translucent and aromatic.",
+   "Toss in the diced red and green bell peppers, and the chopped tomato. Cook for a few minutes until the vegetables soften and release their flavors.",
+   "Add the curry powder, ground cumin, ground coriander, ground turmeric, and ground paprika to the pot. Stir well to coat the vegetables with the spices.",
+   "Carefully pour in the coconut milk, and stir the mixture until the spices are well combined with the coconut milk.",
+   "Add the cubed pumpkin to the pot, and gently mix it with the coconut milk and spice mixture.",
+   "Season the stew with a pinch of salt and ground black pepper, to taste.",
+   "Cover the pot and let the stew simmer over low heat for about 15–20 minutes, or until the pumpkin becomes tender and fully cooked. Stir occasionally to prevent the stew from sticking to the bottom of the pot.",
+   "Once the pumpkin is soft and the flavors have melded together, remove the pot from the heat.",
+   "Serve hot, garnished with freshly chopped cilantro or parsley for added freshness and color."
+  ],
+  "tips": [
+   "You can add other vegetables like carrots or green beans to the stew for added texture and flavor.",
+   "For a creamier version of muceere, you can use coconut cream instead of coconut milk. The coconut milk adds a creamy and indulgent touch.",
+   "Adjust the level of spiciness by adding more or less ground paprika or chili flakes, depending on your preference."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Muceere (Ugandan Pumpkin Stew)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Muceere_(Ugandan_Pumpkin_Stew)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04"
+   ]
+  }
+ },
+ {
+  "id": "posho-and-beans",
+  "name": "Posho and beans",
+  "origin": "Uganda",
+  "photo": null,
+  "about": "Posho and beans is a Ugandan dish, mostly eaten as lunchtime meal.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "Water",
+    "food": "water",
+    "grams": null
+   },
+   {
+    "text": "400 grams dried common beans",
+    "food": "beans",
+    "grams": 400.0
+   },
+   {
+    "text": "2 medium-size onions, finely chopped",
+    "food": "onion",
+    "grams": 220.0
+   },
+   {
+    "text": "2 medium-size tomatoes, finely chopped",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "1 teaspoon curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon dried ginger",
+    "food": "ginger",
+    "grams": 2.5
+   },
+   {
+    "text": "½ teaspoon cumin powder",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "1 ½ litres water",
+    "food": "water",
+    "grams": 1500.0
+   },
+   {
+    "text": "1 kg maize flour",
+    "food": "maize_flour",
+    "grams": 1000.0
+   },
+   {
+    "text": "Vegetable oil",
+    "food": "oil",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Place the beans in a large bowl, and add enough cold water to cover the beans by a few inches. Soak for 7–12 hours.",
+   "Drain the beans and transfer them to a pot. Add enough fresh water to cover the beans again. Leave to boil for about 1½ hours, adding some of the tomatoes and some of the onions partway through the cooking process. Remove from the heat and set aside.",
+   "Heat a good amount of oil in a fresh saucepan over high heat. Add the remaining onions, and cook until starting to brown.",
+   "Add the tomatoes, curry powder, dried ginger, and cumin. Continue to cook for about 2 minutes.",
+   "Add the entire contents of the pot of beans. Adjust the seasoning to taste, and cook for about 10 minutes over low heat, stirring to prevent the beans from sticking.",
+   "Remove from the heat and set aside.",
+   "Bring the water to a boil in a saucepan.",
+   "Gradually stir in the maize until the mixture has thickened to your desire. It might be hard to mix, but keep going. You can squash any lump that forms with the back of your wooden spoon.",
+   "Cook for 5 minutes, still stirring.",
+   "Serve immediately with the beans."
+  ],
+  "tips": [],
+  "flags": [],
+  "credit": {
+   "title": "Posho and Beans",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Posho_and_Beans",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Edriiic",
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "rolex",
+  "name": "Rolex (egg chapati roll)",
+  "origin": "Uganda",
+  "photo": "rolex",
+  "about": "Rolex (\"rolled eggs\") is a vegetable-filled omelet wrapped in a chapati flatbread. It is a nourishing and finger licking food item. It is best enjoyed when hot and can be eaten for almost any meal.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 standard eggs",
+    "food": "egg",
+    "grams": 110.0
+   },
+   {
+    "text": "1 medium-sized tomato, finely chopped",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 medium-sized onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 medium-sized cabbage, finely chopped or grated",
+    "food": "cabbage",
+    "grams": 900.0
+   },
+   {
+    "text": "2 tablespoons chopped cilantro (optional but recommended)",
+    "food": "coriander",
+    "grams": 28.0
+   },
+   {
+    "text": "½ tablespoon black pepper powder",
+    "food": "black_pepper",
+    "grams": 7.0
+   },
+   {
+    "text": "½ tablespoon salt or to taste",
+    "food": "salt",
+    "grams": 7.0
+   },
+   {
+    "text": "2 East African chapati (homemade or purchased)",
+    "food": "bread",
+    "grams": 120.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   }
+  ],
+  "steps": [
+   "Heat a pan over medium heat.",
+   "Crack the eggs in a medium sized bowl. Whisk in the onions, tomato, cabbage, coriander, salt, and pepper.",
+   "Add 1 tablespoon of the oil to the hot pan, and pour in half the egg mixture. Allow it to cook for about 3 minutes.",
+   "When the top is only a little wet, place a chapati over it.",
+   "Flip the omelette and chapati over so the chapati is at the bottom. Allow the chapati to warm for 2 minutes.",
+   "Roll the omelet up with the chapati on the outside.",
+   "Wrap in foil and serve it immediately.",
+   "Repeat the steps above with the remaining egg mixture and chapati."
+  ],
+  "tips": [
+   "Red onions are a popular choice.",
+   "You can add any vegetables of your choice. You can also add chopped ginger.",
+   "If you can't make the chapati at home and it's otherwise unavailable, you can use ready-made flaky paratha."
+  ],
+  "flags": [
+   "egg",
+   "gluten"
+  ],
+  "credit": {
+   "title": "Rolex (Ugandan Flatbread-Rolled Omelet)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Rolex_(Ugandan_Flatbread-Rolled_Omelet)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "steamed-meat-and-vegetables",
+  "name": "Steamed meat and vegetables",
+  "origin": "Uganda",
+  "photo": null,
+  "about": "Luwombo, a quintessential Ugandan dish, showcases the rich flavors and vibrant culinary traditions of the country. This unique cooking method involves steaming meat, vegetables, and a delightful blend of local spices in banana leaves, infusing the dish with an unmistakably authentic aroma and taste.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 lb (450 g) beef or chicken, cut into chunks",
+    "food": "chicken",
+    "grams": 454.0
+   },
+   {
+    "text": "1 cup diced red onions",
+    "food": "onion",
+    "grams": 150.0
+   },
+   {
+    "text": "1 tablespoon minced garlic",
+    "food": "garlic",
+    "grams": 14.0
+   },
+   {
+    "text": "1 tablespoon minced ginger",
+    "food": "ginger",
+    "grams": 14.0
+   },
+   {
+    "text": "Cayenne pepper",
+    "food": "chili",
+    "grams": null
+   },
+   {
+    "text": "2 tablespoons groundnut paste (or peanut butter)",
+    "food": "peanut",
+    "grams": 28.0
+   },
+   {
+    "text": "1 tablespoon groundnut powder (or peanut powder)",
+    "food": "peanut",
+    "grams": 14.0
+   },
+   {
+    "text": "2 tablespoons palm oil or groundnut oil",
+    "food": "peanut",
+    "grams": 28.0
+   },
+   {
+    "text": "1 cup diced sweet potatoes",
+    "food": "sweet_potato",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced cassava",
+    "food": "cassava",
+    "grams": 200.0
+   },
+   {
+    "text": "1 cup diced green bananas (matooke)",
+    "food": "plantain",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup diced eggplant",
+    "food": "eggplant",
+    "grams": 150.0
+   },
+   {
+    "text": "2 tablespoons ground crayfish (optional, for added flavor)",
+    "food": "dried_fish",
+    "grams": 28.0
+   },
+   {
+    "text": "1 cup fresh or canned coconut milk",
+    "food": "coconut",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup homemade chicken or vegetable broth",
+    "food": "chicken",
+    "grams": 150.0
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Banana leaves, for wrapping",
+    "food": "banana",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a large bowl, marinate the meat chunks with minced garlic, minced ginger, groundnut paste, groundnut powder, ground crayfish (if using), salt, and cayenne pepper. Allow the meat to marinate for at least 30 minutes to absorb the flavorful blend.",
+   "Heat palm oil or groundnut oil in a large pot or skillet over medium-high heat. Add the marinated meat and cook until beautifully browned on all sides, releasing an enticing aroma.",
+   "Stir in the diced onions and cook until they soften and become fragrant.",
+   "Add the diced sweet potatoes, cassava, green bananas, and eggplant to the pot.",
+   "Pour in the fresh coconut milk and homemade chicken or vegetable broth, ensuring all the ingredients are immersed in the rich and creamy goodness. Bring the mixture to a gentle simmer.",
+   "Reduce the heat to low, cover the pot with a lid, and let the ingredients steam for about 1–2 hours until the meat is tender.",
+   "Meanwhile, prepare the banana leaves by briefly holding them over an open flame to soften and make them pliable for wrapping.",
+   "Take a portion of the steamed mixture and place it in the center of a banana leaf, folding the leaf around the mixture to create a packet. Repeat with the remaining mixture and banana leaves.",
+   "Once all the packets are prepared, return them to the steamer or large pot with a steaming rack.",
+   "Steam the luwombo packets for an additional 30 minutes.",
+   "Serve the luwombo packets on individual plates."
+  ],
+  "tips": [
+   "Luwombo is often enjoyed with steamed rice or matooke, a dish made from green bananas, to complete the authentic Ugandan dining experience.",
+   "Luwombo offers a well-rounded nutritional profile, boasting proteins from the meat and an array of vitamins and minerals from the diverse vegetables used."
+  ],
+  "flags": [
+   "fish",
+   "meat",
+   "nuts"
+  ],
+  "credit": {
+   "title": "Luwombo (Ugandan Steamed Meat and Vegetables)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Luwombo_(Ugandan_Steamed_Meat_and_Vegetables)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Sylvesterchukwu04",
+    "Halilu Liman"
+   ]
+  }
+ },
+ {
+  "id": "githeri",
+  "name": "Githeri (maize and beans)",
+  "origin": "Kenya",
+  "photo": "githeri",
+  "about": "Githeri (also spelled githere, mutheri, or muthere) is a traditional Kenyan dish made by boiling maize and beans together until tender. It is especially associated with the Kikuyu, Meru, Embu, and other communities in Kenya, although it is enjoyed throughout the country. The dish is valued for being filling, nutritious, affordable, and easy to prepare.",
+  "serves": 4,
+  "minutes": 120,
+  "ingredients": [
+   {
+    "text": "2 cups dried maize kernels or fresh maize",
+    "food": "maize",
+    "grams": 330.0
+   },
+   {
+    "text": "2 cups dried beans (kidney beans, red beans, or mixed beans)",
+    "food": "beans",
+    "grams": 370.0
+   },
+   {
+    "text": "1 medium onion, chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 tomatoes, chopped",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "2 cloves garlic, minced (optional)",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 carrot, diced (optional)",
+    "food": "carrot",
+    "grams": 70.0
+   },
+   {
+    "text": "1 green bell pepper, chopped (optional)",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 teaspoon curry powder or turmeric (optional)",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Water as needed",
+    "food": "water",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Wash the maize and beans thoroughly. If using dried maize and beans, soak them overnight in separate bowls of water.",
+   "Drain the soaked maize and beans and place them in a large pot.",
+   "Add enough water to cover the mixture and boil until both the maize and beans become soft. This may take 1–2 hours depending on the type used.",
+   "In another pan, heat the vegetable oil over medium heat.",
+   "Add the chopped onions and cook until soft and lightly golden.",
+   "Stir in the garlic, tomatoes, carrot, and bell pepper. Cook for several minutes until the tomatoes soften.",
+   "Add curry powder or turmeric if desired.",
+   "Add the cooked maize and beans to the vegetable mixture and stir well.",
+   "Season with salt and simmer for 10–15 minutes, adding a little water if necessary.",
+   "Serve hot."
+  ],
+  "tips": [],
+  "flags": [],
+  "credit": {
+   "title": "Githeri",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Githeri",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "A Sulaiman Z",
+    "Zainab118"
+   ]
+  }
+ },
+ {
+  "id": "mashed-potatoes-with-peas",
+  "name": "Mashed potatoes with peas",
+  "origin": "Kenya",
+  "photo": null,
+  "about": "Irio is a Kenyan staple food of peas, corn, and potatoes. It’s mostly found among East African nations.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "Potatoes, quartered",
+    "food": "potato",
+    "grams": null
+   },
+   {
+    "text": "Fresh green peas",
+    "food": "peas",
+    "grams": null
+   },
+   {
+    "text": "Corn",
+    "food": "maize",
+    "grams": null
+   },
+   {
+    "text": "Water",
+    "food": "water",
+    "grams": null
+   },
+   {
+    "text": "Salt",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper",
+    "food": "black_pepper",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Combine the potatoes, peas, and corn in a pot. Add enough water to cover the potatoes but not completely drown them.",
+   "Simmer, covered, for about 15–20 minutes until fork-tender but not mushy. The water should be nearly empty by the time the potatoes are fork-tender, but if there is still a significant amount, it is advisable to drain it and leave only a small amount left so that the potatoes will be simple to mash.",
+   "Mash everything together, and season with salt and black pepper to taste.",
+   "Serve."
+  ],
+  "tips": [],
+  "flags": [],
+  "credit": {
+   "title": "Irio (Kenyan Mashed Potatoes with Veggies)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Irio_(Kenyan_Mashed_Potatoes_with_Veggies)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "chicken-in-coconut-sauce",
+  "name": "Chicken in coconut sauce",
+  "origin": "Kenya",
+  "photo": null,
+  "about": "Kuku Paka is a traditional East African chicken dish made with grilled or roasted chicken cooked in a rich coconut curry sauce. It is especially popular along the Swahili coast of Kenya and Tanzania, where it is commonly served with pilau rice, chapati, ugali, fresh salad, or lime wedges.",
+  "serves": 4,
+  "minutes": 45,
+  "ingredients": [
+   {
+    "text": "1 whole chicken, cut into pieces",
+    "food": "chicken",
+    "grams": 1200.0
+   },
+   {
+    "text": "2 tablespoons lemon or lime juice",
+    "food": "lemon",
+    "grams": 28.0
+   },
+   {
+    "text": "2 cloves garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 teaspoon grated ginger",
+    "food": "ginger",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon turmeric",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "2 tablespoons oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 large onion, chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 tomatoes, chopped",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "2 cloves garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "1 teaspoon grated ginger",
+    "food": "ginger",
+    "grams": 5.0
+   },
+   {
+    "text": "1–2 green chilies, chopped",
+    "food": "chili",
+    "grams": 15.0
+   },
+   {
+    "text": "1 teaspoon curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon ground cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon ground coriander",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "400 ml coconut milk",
+    "food": "coconut",
+    "grams": 400.0
+   },
+   {
+    "text": "2 tablespoons tomato paste",
+    "food": "tomato_paste",
+    "grams": 28.0
+   },
+   {
+    "text": "Fresh coriander leaves for garnish",
+    "food": "coriander",
+    "grams": null
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "In a bowl, combine the chicken with lemon juice, garlic, ginger, curry powder, turmeric, salt, black pepper, and oil.",
+   "Marinate for at least 30 minutes.",
+   "Grill the chicken over charcoal or roast in an oven until lightly charred and partly cooked.",
+   "Heat oil in a large pan over medium heat.",
+   "Add the onions and cook until soft.",
+   "Stir in the garlic, ginger, chilies, tomatoes, tomato paste, curry powder, cumin, and coriander.",
+   "Cook until the tomatoes soften and the mixture becomes fragrant.",
+   "Pour in the coconut milk and stir well.",
+   "Add the grilled chicken pieces to the sauce.",
+   "Simmer gently for 20–30 minutes until the chicken is fully cooked and the sauce thickens.",
+   "Garnish with fresh coriander leaves and serve hot."
+  ],
+  "tips": [
+   "Charcoal grilling gives the dish its traditional smoky flavour.",
+   "Coconut cream creates a richer sauce than coconut milk.",
+   "Fresh ginger and garlic improve the aroma."
+  ],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Kuku Paka",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Kuku_Paka",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "A Sulaiman Z",
+    "Zainab118"
+   ]
+  }
+ },
+ {
+  "id": "scrambled-eggs",
+  "name": "Scrambled eggs",
+  "origin": "Kenya",
+  "photo": null,
+  "about": "This recipe was found in Githima, a small town outside the city of Nakuru in Kenya. If you ask for fried eggs in the West of Kenya, you'll probably have the eggs scribbled.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "Oil",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "Tomatoes (optional), chopped",
+    "food": "tomato",
+    "grams": null
+   },
+   {
+    "text": "Scallion (optional), sliced",
+    "food": "onion",
+    "grams": null
+   },
+   {
+    "text": "2 eggs",
+    "food": "egg",
+    "grams": 110.0
+   }
+  ],
+  "steps": [
+   "Heat a small amount of oil in a skillet over medium heat.",
+   "If using tomatoes, add them to the pan. Fry for a minute.",
+   "If using scallion, add to tomatoes. Cook for another minute.",
+   "Beat the eggs well, and pour into the pan.",
+   "Start stirring the eggs—Kenyans call this scribbling. Cook like this until the egg is done."
+  ],
+  "tips": [],
+  "flags": [
+   "egg"
+  ],
+  "credit": {
+   "title": "Scribbled Eggs",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Scribbled_Eggs",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Thenub314",
+    "Jmsfwk",
+    "GenevièveAthena"
+   ]
+  }
+ },
+ {
+  "id": "sukuma-wiki",
+  "name": "Sukuma wiki (greens)",
+  "origin": "East Africa",
+  "photo": "sukuma",
+  "about": "Sukuma wiki is a Swahili dish of cooked kale or collard greens, popular throughout several East African nations like Kenya and Tanzania. It is often served with ugali, a corn-based swallow.",
+  "serves": null,
+  "minutes": 28,
+  "ingredients": [
+   {
+    "text": "2 tablespoons canola or cooking oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "Onion, chopped (optional)",
+    "food": "onion",
+    "grams": null
+   },
+   {
+    "text": "1–2 teaspoons minced garlic (optional)",
+    "food": "garlic",
+    "grams": 7.5
+   },
+   {
+    "text": "Diced tomatoes (optional)",
+    "food": "tomato",
+    "grams": null
+   },
+   {
+    "text": "½ teaspoon ground coriander (optional)",
+    "food": "coriander",
+    "grams": 2.5
+   },
+   {
+    "text": "1 tablespoon smoked paprika (optional)",
+    "food": "spices",
+    "grams": 14.0
+   },
+   {
+    "text": "½ teaspoon curry powder (optional)",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "1–2 cups minced/ground beef or chicken (optional)",
+    "food": "chicken",
+    "grams": 225.0
+   },
+   {
+    "text": "1 tablespoon bouillon powder or cube (optional)",
+    "food": "broth",
+    "grams": 14.0
+   },
+   {
+    "text": "1 bunch kale or collard greens (optional)",
+    "food": "greens",
+    "grams": 300.0
+   },
+   {
+    "text": "½ teaspoon or more ground cayenne pepper (optional)",
+    "food": "chili",
+    "grams": 2.5
+   },
+   {
+    "text": "½ lemon, juiced (optional)",
+    "food": "lemon",
+    "grams": 35.0
+   }
+  ],
+  "steps": [
+   "Heat oil in a medium-sized pot. Add onions and garlic, and stir fry for about 2–3 minutes. Don't let burn.",
+   "Stir in the tomato, coriander, curry powder, and paprika. Cook for about 2 minutes.",
+   "Stir in the meat and bouillon powder until well-mixed. Cook for at least 5 minutes.",
+   "Add the greens, cayenne, and lemon juice. Cook, stirring, for 5–10 minutes until the greens are done.",
+   "Season with salt and pepper to taste."
+  ],
+  "tips": [],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Sukuma Wiki (East African Greens)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Sukuma_Wiki_(East_African_Greens)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "kachumbari",
+  "name": "Kachumbari (tomato salad)",
+  "origin": "East Africa",
+  "photo": "kachumbari",
+  "about": "Kachumbari is a fresh East African salad made from tomatoes, onions, and chile peppers, often served as a side dish with grilled meats, rice dishes, bread, or stews. The dish is similar to pico de gallo and Indian kachumber, although regional ingredients and preparation methods vary.",
+  "serves": 4,
+  "minutes": 15,
+  "ingredients": [
+   {
+    "text": "4 large ripe tomatoes, diced",
+    "food": "tomato",
+    "grams": 400.0
+   },
+   {
+    "text": "1 large red onion, thinly sliced",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 cucumber (optional), peeled and diced",
+    "food": "cucumber",
+    "grams": 250.0
+   },
+   {
+    "text": "1–2 fresh green chiles (optional), finely chopped",
+    "food": "chili",
+    "grams": 15.0
+   },
+   {
+    "text": "2 tablespoons chopped fresh coriander (cilantro)",
+    "food": "coriander",
+    "grams": 28.0
+   },
+   {
+    "text": "Juice of 1 lemon or lime",
+    "food": "lemon",
+    "grams": 70.0
+   },
+   {
+    "text": "½ tablespoons salt",
+    "food": "salt",
+    "grams": 7.0
+   },
+   {
+    "text": "¼ tablespoons black pepper (optional)",
+    "food": "black_pepper",
+    "grams": 3.5
+   }
+  ],
+  "steps": [
+   "Gently toss together all the ingredients in a mixing bowl until well-distributed.",
+   "Allow the salad to rest for 5–10 minutes.",
+   "Taste the salad and adjust the seasoning as needed.",
+   "Serve fresh."
+  ],
+  "tips": [
+   "If desired, additional ingredients such as avocado, mango, or bell pepper can be added.",
+   "The quantity of chiles can be adjusted to taste, depending on spice preference. Fresh lemon or lime juice gives a brighter flavor than bottled juice.",
+   "Select tomatoes that are fully ripe but still firm."
+  ],
+  "flags": [],
+  "credit": {
+   "title": "Kachumbari",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Kachumbari",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Bembety"
+   ]
+  }
+ },
+ {
+  "id": "soft-pancakes",
+  "name": "Soft pancakes",
+  "origin": "Tanzania",
+  "photo": null,
+  "about": "Chapati za maji (literally \"water bread/pancakes\") are thin Tanzanian pancakes very similar to crêpes.",
+  "serves": null,
+  "minutes": 30,
+  "ingredients": [
+   {
+    "text": "1 cup milk",
+    "food": "milk",
+    "grams": 150.0
+   },
+   {
+    "text": "2 eggs",
+    "food": "egg",
+    "grams": 110.0
+   },
+   {
+    "text": "½ cup water",
+    "food": "water",
+    "grams": 75.0
+   },
+   {
+    "text": "1 cup all-purpose flour",
+    "food": "wheat_flour",
+    "grams": 125.0
+   },
+   {
+    "text": "⅓ cup white sugar",
+    "food": "sugar",
+    "grams": 66.7
+   },
+   {
+    "text": "1 tsp salt",
+    "food": "salt",
+    "grams": 5.0
+   },
+   {
+    "text": "Canola oil",
+    "food": "oil",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Combine the milk, eggs, and water.",
+   "Combine the flour, sugar, and salt.",
+   "Gradually whisk the wet mixture into the dry mixture until you get a thin batter similar to crêpe batter. If it feels too thick, add some additional water.",
+   "Cover the batter and let rest for 30–60 minutes.",
+   "Preheat a frying pan over medium heat.",
+   "Grease the pan with a small amount of canola oil, swirling the pan to coat the entire surface.",
+   "Scoop or pour a small amount of batter into the pan. Immediately tilt the pan in all directions to coat the whole surface with a thin film of batter.",
+   "Cook the pancake for about 1 minute. Then, carefully raise the edge with a spatula, flip it over, and cook for another minute. The pancake should be faintly browned on both sides.",
+   "Remove the pancake and set aside.",
+   "Repeat the greasing and frying process until all the batter is used up.",
+   "Serve hot."
+  ],
+  "tips": [
+   "You can sprinkle the pancakes with cinnamon and honey and roll them up to eat them."
+  ],
+  "flags": [
+   "egg",
+   "gluten",
+   "milk"
+  ],
+  "credit": {
+   "title": "Chapati Za Maji (Tanzanian Pancakes)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Chapati_Za_Maji_(Tanzanian_Pancakes)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "nyama-choma",
+  "name": "Nyama choma (grilled meat)",
+  "origin": "Tanzania",
+  "photo": "nyama_choma",
+  "about": "Nyama Choma is a popular grilled meat recipe in Tanzania, though it is also loved among other African countries like Kenya. It can be served with fries or ugali, some kachumbari and some hot spicy peri peri sauce. You can use any meat of your choice to prepare this recipe.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 kg goat/lamb/beef/chicken meat, cut into thick chunks",
+    "food": "chicken",
+    "grams": 1000.0
+   },
+   {
+    "text": "¼ cup oil",
+    "food": "oil",
+    "grams": 54.5
+   },
+   {
+    "text": "1 onion, chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 heaped tbsp crushed fresh ginger",
+    "food": "ginger",
+    "grams": 14.0
+   },
+   {
+    "text": "1 heaped tbsp crushed garlic",
+    "food": "garlic",
+    "grams": 14.0
+   },
+   {
+    "text": "1 heaped tbsp grated raw papaya for tenderness",
+    "food": "papaya",
+    "grams": 14.0
+   },
+   {
+    "text": "¼ cup light soy sauce",
+    "food": "soy_sauce",
+    "grams": 37.5
+   },
+   {
+    "text": "Juice of 2 limes",
+    "food": "lemon",
+    "grams": 140.0
+   },
+   {
+    "text": "2 tsp freshly crushed black pepper",
+    "food": "black_pepper",
+    "grams": 10.0
+   },
+   {
+    "text": "½ cup fresh chopped parsley",
+    "food": "coriander",
+    "grams": 75.0
+   },
+   {
+    "text": "1 tsp paprika powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ tsp turmeric powder",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "1 tsp curry powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ tsp salt",
+    "food": "salt",
+    "grams": 2.5
+   }
+  ],
+  "steps": [
+   "To keep the meat juicy and tender, clean it and preserve any extra fat on it. Place the meat in a glass or plastic dish.",
+   "Blend the remaining ingredients, then pour the resulting mixture over the meat.",
+   "Allow mixture to settle into the meat, then thoroughly massage it into the meat. Cover and marinate in the refrigerator for at least 4–5 hours.",
+   "To bring the meat to room temperature for cooking, remove it from the refrigerator approximately an hour beforehand.",
+   "Light a charcoal grill and let it burn until the coals are completely covered with white ash.",
+   "Place a wire rack over the coals, add the meat, and cook until it has a little singe and color. To ensure equal cooking on all sides, turn meat frequently. Use a fresh brush and some oil or marinade to flavor the meat and keep it from drying out while it cooks.",
+   "To allow the inside of the meat to cook slowly and effectively, wrap it in a packet of foil. Or, keep grilling until the food is done to your liking.",
+   "Once the meat is done, use a sharp knife to cut it into bite-sized pieces.",
+   "Serve."
+  ],
+  "tips": [],
+  "flags": [
+   "gluten",
+   "meat"
+  ],
+  "credit": {
+   "title": "Nyama Choma (Tanzanian Barbecue)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Nyama_Choma_(Tanzanian_Barbecue)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "chips-and-eggs",
+  "name": "Chips and eggs",
+  "origin": "Tanzania",
+  "photo": null,
+  "about": "Chipsi Mayai (Swahili for \"chips and eggs\"), also known as zege, is the most popular street food found all over Tanzania. The dish was invented in the streets of Dar es Salaam. In its most basic form, chipsi mayai is a simple potato-egg omelette. It is available in all regions of Tanzania, from the most remote villages to large towns. Food stands both indoors and on streets make them to order. It is the unofficial national dish of the country.",
+  "serves": 2,
+  "minutes": 20,
+  "ingredients": [
+   {
+    "text": "4 medium potatoes, peeled and cut into fries",
+    "food": "potato",
+    "grams": 600.0
+   },
+   {
+    "text": "4 large eggs",
+    "food": "egg",
+    "grams": 220.0
+   },
+   {
+    "text": "2 tbsp vegetable oil (plus extra for frying)",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 small onion, finely chopped (optional)",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 small tomato, diced (optional)",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 green chili, finely chopped (optional)",
+    "food": "chili",
+    "grams": 10.0
+   },
+   {
+    "text": "½ tsp salt",
+    "food": "salt",
+    "grams": 2.5
+   },
+   {
+    "text": "¼ tsp black pepper",
+    "food": "black_pepper",
+    "grams": 1.2
+   },
+   {
+    "text": "Fresh coriander (cilantro), chopped, for garnish",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Peel the potatoes and cut them into thin fries.",
+   "Heat oil in a deep frying pan or pot.",
+   "Fry the potatoes until golden brown and crispy.",
+   "Remove the fries and drain on paper towels.",
+   "In a bowl, beat the eggs until well combined.",
+   "Add salt and black pepper.",
+   "Stir in the onion, tomato, and chili if using.",
+   "Add the fried chips to the beaten eggs and mix gently.",
+   "Heat 2 tablespoons of oil in a frying pan over medium heat.",
+   "Pour the egg and chips mixture into the pan.",
+   "Cook for 3–5 minutes until the bottom is golden brown.",
+   "Carefully flip the omelette using a plate or lid.",
+   "Cook the other side for another 3–4 minutes.",
+   "Remove from the heat when fully cooked.",
+   "Garnish with fresh coriander.",
+   "Cut into wedges and serve hot."
+  ],
+  "tips": [
+   "Chipsi Mayai is one of Tanzania's most famous street foods.",
+   "The dish is often eaten as breakfast, lunch, dinner, or a quick snack.",
+   "It is similar to a Spanish tortilla but uses French fries instead of sliced potatoes."
+  ],
+  "flags": [
+   "egg"
+  ],
+  "credit": {
+   "title": "Chipsi mayai",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Chipsi_mayai",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Bembety"
+   ]
+  }
+ },
+ {
+  "id": "spiced-meat-skewers",
+  "name": "Spiced meat skewers",
+  "origin": "East Africa",
+  "photo": null,
+  "about": "",
+  "serves": null,
+  "minutes": 45,
+  "ingredients": [
+   {
+    "text": "2 tbsp white vinegar",
+    "food": "vinegar",
+    "grams": 28.0
+   },
+   {
+    "text": "50 ml (¼ cup) vegetable oil",
+    "food": "oil",
+    "grams": 50.0
+   },
+   {
+    "text": "2 tbsp water",
+    "food": "water",
+    "grams": 28.0
+   },
+   {
+    "text": "1 tsp dried thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 tsp garlic powder",
+    "food": "garlic",
+    "grams": 5.0
+   },
+   {
+    "text": "1 tsp coriander powder",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "1 tsp cumin powder",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "½ tsp cayenne pepper",
+    "food": "chili",
+    "grams": 2.5
+   },
+   {
+    "text": "½ tsp paprika powder",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "1 tsp onion powder",
+    "food": "onion",
+    "grams": 5.0
+   },
+   {
+    "text": "1 tsp ground black pepper",
+    "food": "black_pepper",
+    "grams": 5.0
+   },
+   {
+    "text": "¼ tsp ground allspice",
+    "food": "spices",
+    "grams": 1.2
+   },
+   {
+    "text": "1 tsp garlic paste",
+    "food": "garlic",
+    "grams": 5.0
+   },
+   {
+    "text": "1 tsp ginger paste",
+    "food": "ginger",
+    "grams": 5.0
+   },
+   {
+    "text": "Beef sirloin steak, in 1-inch cubes",
+    "food": "beef",
+    "grams": null
+   },
+   {
+    "text": "80 g fresh coriander, finely chopped",
+    "food": "coriander",
+    "grams": 80.0
+   }
+  ],
+  "steps": [
+   "Whisk together the vinegar, oil, water, thyme, spices, ginger paste, and garlic paste to make a marinade.",
+   "Add the meat and toss well, then transfer everything to a large ziplock bag. Seal the bag and marinate in the refrigerator for 24–48 hours.",
+   "Take the meat out of the refrigerator, and give it at least an hour to come to room temperature.",
+   "Thread the meat on the skewers.",
+   "Preheat a charcoal grill for some time.",
+   "Grease the grill grate, and place the skewers on the grate. Cook until medium-done (internal temperature of 65°C / 145°F).",
+   "Serve hot with fresh coriander."
+  ],
+  "tips": [
+   "If you would like to use wood skewers, soak them in water for an hour before using. This prevents them from burning.",
+   "You could also broil the skewers in the oven instead of grilling."
+  ],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Mishkaki (East African Meat Skewers)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Mishkaki_(East_African_Meat_Skewers)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "beef-pilau",
+  "name": "Beef pilau",
+  "origin": "East Africa",
+  "photo": "pilau",
+  "about": "This beef pilaf is a fragrant East African rice dish made by cooking the rice with meat or vegetables, ginger, garlic, and spices. It is usually served with kachumbari, which is a mixture of tomatoes, onions, and lettuce.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "250 g beef, cubed and rinsed",
+    "food": "beef",
+    "grams": 250.0
+   },
+   {
+    "text": "1 tbsp ginger-garlic paste",
+    "food": "garlic",
+    "grams": 14.0
+   },
+   {
+    "text": "1 tbsp salt",
+    "food": "salt",
+    "grams": 14.0
+   },
+   {
+    "text": "1 tomato, grated",
+    "food": "tomato",
+    "grams": 100.0
+   },
+   {
+    "text": "1 onion, grated",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "Vegetable oil",
+    "food": "oil",
+    "grams": null
+   },
+   {
+    "text": "1 tbsp cumin powder",
+    "food": "spices",
+    "grams": 14.0
+   },
+   {
+    "text": "2 pods cardamom, seeds removed",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "1½ tsp whole powdered pepper",
+    "food": "black_pepper",
+    "grams": 7.5
+   },
+   {
+    "text": "2 cinnamon sticks",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "Cloves",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "2 onions, finely chopped",
+    "food": "onion",
+    "grams": 220.0
+   },
+   {
+    "text": "1½ tsp turmeric powder",
+    "food": "spices",
+    "grams": 7.5
+   },
+   {
+    "text": "1½ tsp coriander powder",
+    "food": "coriander",
+    "grams": 7.5
+   },
+   {
+    "text": "½ tsp garlic paste",
+    "food": "garlic",
+    "grams": 2.5
+   },
+   {
+    "text": "Chopped fresh coriander",
+    "food": "coriander",
+    "grams": null
+   },
+   {
+    "text": "Salt",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "400 g rice, washed and soaked for 10 minutes",
+    "food": "rice",
+    "grams": 400.0
+   }
+  ],
+  "steps": [
+   "Place beef in a pot with water, ginger-garlic paste, salt, grated tomato, and grated onion. Bring to a boil, and cook until the meat is tender.",
+   "Remove the meat and set aside. Save the resulting broth for cooking the rice.",
+   "Heat a layer of cooking oil in a saucepan over medium heat. Add the cumin, cardamom seeds, pepper, cinnamon, and cloves; then, cook until the spices splutter.",
+   "Add the chopped onion. Cook, stirring, until translucent. If you want a darker pilaf, fry the onions until they are caramelized.",
+   "Stir in the turmeric and coriander powder. Let fry for a few minutes.",
+   "Stir in the garlic paste and a bit of chopped fresh coriander.",
+   "Add the cooked meat, and stir together for 2 minutes.",
+   "Add the broth, and bring to a simmer. Adjust the seasoning with salt to taste—make sure to add enough salt because you still need to add the rice.",
+   "Stir in the rice and a little coriander. Cook on high heat for about 3 minutes.",
+   "Reduce the heat to medium, and cover the pot. Cook, stirring periodically, until the rice has absorbed the water.",
+   "Reduce the heat to low, and let the rice finish steaming for 5 minutes.",
+   "Remove from the heat and serve with kachumbari."
+  ],
+  "tips": [],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "East African Beef Pilaf",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:East_African_Beef_Pilaf",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "mandazi",
+  "name": "Mandazi",
+  "origin": "East Africa",
+  "photo": "mandazi",
+  "about": "Mandazi are East African doughnuts that originated from places like Uganda, Kenya, and Tanzania. They are popular as a street food.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "4 milk cups all-purpose flour, plus extra for working the dough",
+    "food": "wheat_flour",
+    "grams": null
+   },
+   {
+    "text": "1 tsp baking powder",
+    "food": "yeast",
+    "grams": 5.0
+   },
+   {
+    "text": "1 pinch salt",
+    "food": "salt",
+    "grams": 1.0
+   },
+   {
+    "text": "1 tsp lemon zest",
+    "food": "lemon",
+    "grams": 5.0
+   },
+   {
+    "text": "½ cup white granulated sugar",
+    "food": "sugar",
+    "grams": 100.0
+   },
+   {
+    "text": "½ tsp ground cloves (optional)",
+    "food": "spices",
+    "grams": 2.5
+   },
+   {
+    "text": "2 tbsp margarine or butter, at room temperature",
+    "food": "butter",
+    "grams": 28.0
+   },
+   {
+    "text": "2 cups water",
+    "food": "water",
+    "grams": 300.0
+   },
+   {
+    "text": "1 tsp vanilla essence",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "Vegetable oil for frying",
+    "food": "oil",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Sift together the flour and baking powder in a bowl.",
+   "Mix in the salt, lemon zest, sugar, and cloves.",
+   "Rub in the butter until the flour becomes coarse.",
+   "Combine the vanilla and water, then mix this into the flour mixture to get a firm dough.",
+   "Knead the dough for about 2 minutes until it no longer sticks to your hands. Set aside to rest for 10 minutes.",
+   "Flour a work surface, and roll out the dough to about 1-inch thickness.",
+   "Cut the dough into 10 equal squares, then roll each square into a ball.",
+   "Heat a pan of oil over medium heat. Deep fry the mandazi in batches of 5 for about 10 minutes or until they are puffed, brown all over, and cooked through.",
+   "Remove when it is fully done and enjoy your delicious East African Doughnuts."
+  ],
+  "tips": [],
+  "flags": [
+   "gluten",
+   "milk"
+  ],
+  "credit": {
+   "title": "Mandazi (East African Doughnuts)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Mandazi_(East_African_Doughnuts)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "chapati",
+  "name": "Chapati",
+  "origin": "East Africa",
+  "photo": "chapati",
+  "about": "The chapati, also known as a roti, is the staple flat bread of Northern India and Pakistan. It can be made from many types of grain, but is most commonly made with finely-ground whole wheat flour. Sometimes it is cooked in a little oil.",
+  "serves": 8,
+  "minutes": 60,
+  "ingredients": [
+   {
+    "text": "3 cups whole wheat flour",
+    "food": "wheat_flour",
+    "grams": 375.0
+   },
+   {
+    "text": "Salt to taste (about 1 teaspoon)",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Warm water as required (about 1 ½ cups)",
+    "food": "water",
+    "grams": null
+   },
+   {
+    "text": "Ghee (clarified butter; optional)",
+    "food": "butter",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Knead together the flour and water, starting with only a slight dribble of water and adding more as you go until the dough becomes smooth but not too sticky.",
+   "Cover dough, and let rest for at least 5 minutes.",
+   "Divide dough into balls and roll out into disks, slightly thicker than denim material; sprinkle with flour as you roll.",
+   "Place a non-oiled pan over moderately high heat and test its surface temperature by holding your hand over it.",
+   "When very hot, put a chapati on the pan and press it flat with a spatula or dry cloth to make it rise up.",
+   "Flip and repeat so it becomes lightly browned on both sides.",
+   "If desired, brush with ghee."
+  ],
+  "tips": [
+   "Regional variations abound in the detail of preparing and cooking roti. In most Indian cooking, for example, the roti is finished by toasting it in the open flame of the cooker. The aim of this process is to encourage the roti to puff up. The hot air which builds inside because the water inside the roti begins to turn into steam and cooks the roti inside out. This may also be achieved under a grill, or by using a microwave (try 30 seconds on high power). Universally, however, the aim in rolling is to get the roti to a perfectly round shape (for aesthetics) and to create uniform thickness, which is vital for successful cooking.",
+   "There are Caribbean-specific variations of roti, one of which uses boiled and ground yellow split peas in its preparation.",
+   "Chapatis are usually eaten with cooked dal (lentil soup) or vegetable dishes like Indian curry. Pieces of the chapati are used to wrap and lift bites of the other dishes."
+  ],
+  "flags": [
+   "gluten",
+   "milk"
+  ],
+  "credit": {
+   "title": "Chapati",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Chapati",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Gentgeen",
+    "Paulcox",
+    "Redlentil",
+    "Kellen"
+   ]
+  }
+ },
+ {
+  "id": "cabbage-stew",
+  "name": "Cabbage stew",
+  "origin": "Africa",
+  "photo": null,
+  "about": "This is a delicious and nutritious stew. It is very easy to prepare and does not require any special skills, although preparing it can take a lot of time.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons avocado oil",
+    "food": "avocado",
+    "grams": 28.0
+   },
+   {
+    "text": "2 medium-size onions, neatly chopped",
+    "food": "onion",
+    "grams": 220.0
+   },
+   {
+    "text": "4 medium-size garlic, minced",
+    "food": "garlic",
+    "grams": 20.0
+   },
+   {
+    "text": "3 medium-size stalks celery, minced",
+    "food": "spices",
+    "grams": null
+   },
+   {
+    "text": "1 medium-size cabbage, neatly cut",
+    "food": "cabbage",
+    "grams": 900.0
+   },
+   {
+    "text": "2 medium-size potatoes, neatly cut",
+    "food": "potato",
+    "grams": 300.0
+   },
+   {
+    "text": "3 medium-size carrots, neatly chopped",
+    "food": "carrot",
+    "grams": 210.0
+   },
+   {
+    "text": "2 teaspoons dried Italian seasoning",
+    "food": "spices",
+    "grams": 10.0
+   },
+   {
+    "text": "2 teaspoons onion powder",
+    "food": "onion",
+    "grams": 10.0
+   },
+   {
+    "text": "2 teaspoons garlic powder",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "3 tablespoons chicken bouillon cube",
+    "food": "broth",
+    "grams": 42.0
+   },
+   {
+    "text": "1 teaspoon smoked paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1–2 cups water",
+    "food": "water",
+    "grams": 225.0
+   }
+  ],
+  "steps": [
+   "Heat the avocado oil in a large saucepan over a medium heat. Add the neatly chopped onions and cook until tender for about 2 minutes.",
+   "Stir in the garlic and celery and cook until fragrant.",
+   "Add the cabbage, potatoes, carrots, Italian seasonings, onion powder, garlic powder, bouillon cubes, smoked paprika, and water. Cover the saucepan and bring to a boil.",
+   "Reduce the heat and let simmer for about 20 minutes.",
+   "Check the seasonings and adjust where necessary.",
+   "Remove and serve warm with any complimentary dish of your choice."
+  ],
+  "tips": [
+   "For this recipe, you can purchase any type of cabbage, but the red cabbage is preferred because it adds a nice colour to the dish and pairs well with other vegetables.",
+   "Make sure that the cabbage is fresh and free from any brown leaves or holes.",
+   "Leftovers can be stored in an airtight container in the refrigerator for up to 3 days. If you would prefer to reheat, simply put the leftover in a saucepan over low heat and cook until warmed through. You can also reheat the leftover in the microwave."
+  ],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "African Cabbage Stew",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:African_Cabbage_Stew",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Grace789"
+   ]
+  }
+ },
+ {
+  "id": "sweet-potato-peanut-soup",
+  "name": "Sweet potato peanut soup",
+  "origin": "Africa",
+  "photo": null,
+  "about": "M'batata is a flavorful and creamy soup popular in the Central African Republic. It combines the natural sweetness of sweet potatoes with the richness of peanuts, resulting in a comforting and nourishing dish.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 tablespoon vegetable oil",
+    "food": "oil",
+    "grams": 14.0
+   },
+   {
+    "text": "1 onion, chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "2 garlic cloves, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 large sweet potatoes, peeled and cubed",
+    "food": "sweet_potato",
+    "grams": 360.0
+   },
+   {
+    "text": "4 cups vegetable or chicken broth",
+    "food": "chicken",
+    "grams": 600.0
+   },
+   {
+    "text": "1 cup unsalted peanuts",
+    "food": "peanut",
+    "grams": 150.0
+   },
+   {
+    "text": "1 teaspoon ground cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon ground coriander",
+    "food": "coriander",
+    "grams": 5.0
+   },
+   {
+    "text": "½ teaspoon chile powder (optional, for heat)",
+    "food": "chili",
+    "grams": 2.5
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "1 cup coconut milk (optional)",
+    "food": "coconut",
+    "grams": 150.0
+   },
+   {
+    "text": "Chopped fresh cilantro or parsley for garnish (optional)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Heat the vegetable oil in a large pot over medium heat. Add the chopped onion and minced garlic, and sauté until the onion becomes translucent and fragrant.",
+   "Add the cubed sweet potatoes to the pot and stir them together with the onions and garlic for a couple of minutes, allowing the flavors to blend.",
+   "Pour in the vegetable or chicken broth, ensuring that the sweet potatoes are fully submerged. Bring the mixture to a boil and then reduce the heat to a simmer. Let it cook until the sweet potatoes are tender and easily mashed with a fork, usually around 15–20 minutes.",
+   "While the sweet potatoes are cooking, toast the peanuts in a dry skillet over medium heat until they become fragrant and slightly browned. This step helps to enhance the flavor of the peanuts.",
+   "Transfer the toasted peanuts to a blender or food processor and process them until they form a smooth peanut butter-like consistency. You may need to scrape down the sides of the blender or food processor a few times to ensure everything is well blended.",
+   "Once the sweet potatoes are cooked, remove the pot from the heat and allow it to cool slightly. Use a potato masher or the back of a fork to mash the sweet potatoes until they are smooth and creamy in texture.",
+   "Return the pot to low heat and add the peanut butter to the mashed sweet potatoes, stirring well to combine. The soup will become thick and creamy.",
+   "Add the ground cumin, ground coriander, chili powder (if desired), salt, and pepper to the pot. Stir everything together, allowing the flavors to meld for a few minutes.",
+   "If using coconut milk, pour it into the pot and stir it into the soup, adding an extra layer of creaminess and flavor. Simmer the soup for an additional 5 minutes, stirring occasionally.",
+   "Taste the soup and adjust the seasonings as needed, adding more salt, pepper, or spices to suit your preference.",
+   "Ladle the m'batata into bowls and garnish with chopped fresh cilantro or parsley, if desired."
+  ],
+  "tips": [
+   "M'batata is best served hot, and it pairs well with crusty bread or a side salad. This comforting soup is a wonderful representation of Central African cuisine, combining the earthy sweetness of sweet potatoes with the richness of peanuts to create a truly delicious and satisfying dish."
+  ],
+  "flags": [
+   "meat",
+   "nuts"
+  ],
+  "credit": {
+   "title": "M'batata (Sweet Potato And Peanut Soup)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:M%27batata_(Sweet_Potato_And_Peanut_Soup)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07",
+    "King ChristLike"
+   ]
+  }
+ },
+ {
+  "id": "peanut-stew",
+  "name": "Peanut stew",
+  "origin": "West Africa",
+  "photo": "peanut_stew",
+  "about": "Maffé is a traditional West African dish that is popular in countries such as Senegal, Mali, and Gambia. This rich and hearty stew is made with a peanut sauce base and typically includes a combination of vegetables, meat (such as beef or chicken), and aromatic spices. Maffé is known for its creamy texture, nutty flavor, and the perfect balance of savory and slightly sweet notes. It is traditionally enjoyed with a side of steamed rice or couscous.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 tablespoons vegetable oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "1 pound beef or chicken, cut into cubes",
+    "food": "chicken",
+    "grams": 454.0
+   },
+   {
+    "text": "1 large onion, finely chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "3 garlic cloves, minced",
+    "food": "garlic",
+    "grams": 15.0
+   },
+   {
+    "text": "1 cup smooth peanut butter",
+    "food": "peanut",
+    "grams": 150.0
+   },
+   {
+    "text": "1 teaspoon ground cumin",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon chile powder (adjust to your preferred level of spiciness)",
+    "food": "chili",
+    "grams": 5.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "1 can (14 ounces) diced tomatoes",
+    "food": "tomato",
+    "grams": 28.0
+   },
+   {
+    "text": "4 cups beef or chicken broth",
+    "food": "chicken",
+    "grams": 600.0
+   },
+   {
+    "text": "2 carrots, diced",
+    "food": "carrot",
+    "grams": 140.0
+   },
+   {
+    "text": "2 potatoes, diced",
+    "food": "potato",
+    "grams": 300.0
+   },
+   {
+    "text": "1 bell pepper (any color of your choice), diced",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 cup sliced okra",
+    "food": "okra",
+    "grams": 150.0
+   },
+   {
+    "text": "1 cup chopped leafy greens (such as spinach or kale)",
+    "food": "spinach",
+    "grams": 150.0
+   },
+   {
+    "text": "Fresh cilantro or parsley, chopped (for garnish)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Heat the vegetable oil in a large pot or Dutch oven over medium-high heat. Add the beef or chicken cubes and cook until browned on all sides. Remove the meat from the pot and set it aside.",
+   "In the same pot, add the chopped onions and minced garlic. Sauté until the onions become translucent and the garlic is fragrant.",
+   "Reduce the heat to low and add the peanut butter to the pot. Stir constantly until the peanut butter melts and combines with the onions and garlic.",
+   "Add the ground cumin, paprika, chili powder, salt, and pepper to the pot. Stir well to incorporate the spices into the peanut sauce. Then add the diced tomatoes, including their juices, and mix everything together",
+   "Gradually pour the beef or chicken broth into the pot, stirring continuously to create a smooth sauce. Return the seared meat to the pot and stir to coat it with the sauce.",
+   "Cover the pot with a lid and let the stew simmer over low heat for about 30 minutes, allowing the flavors to meld together and the meat to become tender.",
+   "After 30 minutes, add the diced carrots, potatoes, bell pepper, okra, and chopped leafy greens to the pot. Stir well, ensuring that all the vegetables are submerged in the sauce.",
+   "Cover the pot again and let the stew simmer for an additional 15–20 minutes, or until the vegetables are cooked to your desired tenderness.",
+   "Remove the pot from heat and let it sit for a few minutes. This allows the stew to thicken slightly. Serve hot, garnished with fresh cilantro or parsley."
+  ],
+  "tips": [],
+  "flags": [
+   "meat",
+   "nuts"
+  ],
+  "credit": {
+   "title": "Maffé (West African Peanut Stew) I",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Maff%C3%A9_(West_African_Peanut_Stew)_I",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "meatballs-in-peanut-sauce",
+  "name": "Meatballs in peanut sauce",
+  "origin": "Central Africa",
+  "photo": null,
+  "about": "Kanda is a stew made with chicken or beef, peanuts, vegetables, and spices. It is a popular dish in the Central African Republic and known for its rich and nutty taste.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "2 pounds chicken or beef, cut into pieces (either bone-in or boneless)",
+    "food": "chicken",
+    "grams": 908.0
+   },
+   {
+    "text": "1 cup shelled unsalted peanuts",
+    "food": "peanut",
+    "grams": 150.0
+   },
+   {
+    "text": "2 medium onions, finely chopped",
+    "food": "onion",
+    "grams": 220.0
+   },
+   {
+    "text": "2 tomatoes, diced",
+    "food": "tomato",
+    "grams": 200.0
+   },
+   {
+    "text": "2 bell peppers, diced",
+    "food": "bell_pepper",
+    "grams": 240.0
+   },
+   {
+    "text": "2 cloves garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tablespoons tomato paste",
+    "food": "tomato_paste",
+    "grams": 28.0
+   },
+   {
+    "text": "2 tablespoons peanut butter",
+    "food": "peanut",
+    "grams": 28.0
+   },
+   {
+    "text": "2 tablespoons oil",
+    "food": "oil",
+    "grams": 28.0
+   },
+   {
+    "text": "4 cups chicken or beef broth",
+    "food": "chicken",
+    "grams": 600.0
+   },
+   {
+    "text": "1 teaspoon paprika",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "1 teaspoon thyme",
+    "food": "spices",
+    "grams": 5.0
+   },
+   {
+    "text": "Salt to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Pepper to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh parsley or cilantro for garnish (optional)",
+    "food": "coriander",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "If using peanuts with skins, start by removing the skins. You can do this by roasting the peanuts in the oven for a few minutes until the skins loosen. Rub the peanuts between your hands or use a clean kitchen towel to remove the skins.",
+   "In a blender or food processor, grind the peanuts until they form a fine powder. Set aside.",
+   "Heat oil in a large cooking pot over medium heat. Add the chopped onions and sauté until they become translucent.",
+   "Add the chicken or beef pieces to the pot and cook until they are browned on all sides. If using chicken with bones, this step helps enhance the flavor of the stew.",
+   "Stir in the minced garlic, diced tomatoes, and bell peppers. Cook for a few minutes until the vegetables start to soften.",
+   "Add the tomato paste, peanut butter, ground peanuts, paprika, thyme, salt, and pepper to the pot. Mix well to combine all the ingredients.",
+   "Pour in the chicken or beef broth and stir to incorporate everything. Bring the mixture to a boil.",
+   "Once it boils, reduce the heat to low and cover the pot with a lid. Allow the stew to simmer for about 1–1.5 hours, or until the meat is tender and the flavors have melded together.",
+   "Taste the stew and adjust the seasoning if needed, adding more salt, pepper, or spices according to your preference.",
+   "Serve the kanda hot, garnished with fresh parsley or cilantro if desired. It is commonly served over cooked rice or with fufu."
+  ],
+  "tips": [],
+  "flags": [
+   "meat",
+   "nuts"
+  ],
+  "credit": {
+   "title": "Kanda (Peanut Stew)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Kanda_(Peanut_Stew)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Kingaustin07"
+   ]
+  }
+ },
+ {
+  "id": "peas-in-peanut-sauce",
+  "name": "Peas in peanut sauce",
+  "origin": "Uganda",
+  "photo": null,
+  "about": "Dek ngoo consists of pigeon peas with peanut butter, a delicacy from Gulu. It is best served with posho (ugali), millet bread (kalo), or sweet potatoes (layata). It can be eaten as a dip or a soup. Shear nut oil (moo yaa) can be used to improve its taste.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 cup of split pigeon peas",
+    "food": "peas",
+    "grams": 150.0
+   },
+   {
+    "text": "Peanut butter",
+    "food": "peanut",
+    "grams": null
+   },
+   {
+    "text": "Salt",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Magadi (rock salt)",
+    "food": "salt",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Soak split pigeon peas in 1.5 L of warm water for 1 hour. The peas should be plumped up and soft, and the skins that were on some of them should be coming off.",
+   "Sieve the water into a saucepan (all the flavor is in there), and put the water on the stove to start boiling.",
+   "Wash the peas, and remove all the skins—they will float easily because of the earlier soaking.",
+   "Put the peas in to the water you placed on the stove, then add salt and rock salt. Let it boil until the peas are mushy. There will be a froth foaming at the top while it boils—remove it with a ladle.",
+   "When the peas are mushy, add peanut butter and mix. There is a special contraption called ugwech that you can use, but you can also use a hand blender as it is easier on the muscles and quicker. The peanut butter will make the soup thick, so please add it according to taste and your desired texture.",
+   "If it becomes too thick you can add hot water to loosen the mixture.",
+   "Serve."
+  ],
+  "tips": [],
+  "flags": [
+   "nuts"
+  ],
+  "credit": {
+   "title": "Dek Ngoo (Pigeon Peas with Peanut Butter)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Dek_Ngoo_(Pigeon_Peas_with_Peanut_Butter)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Erinamukuta"
+   ]
+  }
+ },
+ {
+  "id": "plantain-and-meat-soup",
+  "name": "Plantain and meat soup",
+  "origin": "Tanzania",
+  "photo": null,
+  "about": "Mtori is a traditional Tanzanian stew made from green bananas (plantains) and meat, usually beef. It originated among the Chagga people of the Kilimanjaro region in northern Tanzania and has become popular throughout the country. The dish is known for its creamy texture and nourishing qualities. Mtori is commonly served for breakfast, lunch, or dinner and is especially valued as a comforting and energy-rich meal.",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "1 kg beef with bones",
+    "food": "beef",
+    "grams": 1000.0
+   },
+   {
+    "text": "6–8 green cooking bananas (plantains), peeled and sliced",
+    "food": "plantain",
+    "grams": 1260.0
+   },
+   {
+    "text": "1 large onion, chopped",
+    "food": "onion",
+    "grams": 110.0
+   },
+   {
+    "text": "1 carrot, diced",
+    "food": "carrot",
+    "grams": 70.0
+   },
+   {
+    "text": "1 green bell pepper, chopped",
+    "food": "bell_pepper",
+    "grams": 120.0
+   },
+   {
+    "text": "1 potato, peeled and cubed (optional)",
+    "food": "potato",
+    "grams": 150.0
+   },
+   {
+    "text": "1 tbsp grated fresh ginger",
+    "food": "ginger",
+    "grams": 14.0
+   },
+   {
+    "text": "2 cloves garlic, minced",
+    "food": "garlic",
+    "grams": 10.0
+   },
+   {
+    "text": "2 tbsp butter or margarine",
+    "food": "butter",
+    "grams": 28.0
+   },
+   {
+    "text": "6 cups water or beef stock",
+    "food": "water",
+    "grams": 900.0
+   },
+   {
+    "text": "Salt, to taste",
+    "food": "salt",
+    "grams": null
+   },
+   {
+    "text": "Black pepper, to taste",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "Fresh coriander (cilantro), chopped, for garnish",
+    "food": "coriander",
+    "grams": null
+   },
+   {
+    "text": "Lime wedges, for serving (optional)",
+    "food": "lemon",
+    "grams": null
+   }
+  ],
+  "steps": [
+   "Place the beef and water in a large pot.",
+   "Bring to a boil, then reduce the heat and simmer until the meat is tender, about 1–1½ hours.",
+   "Remove the meat from the stock and set aside.",
+   "Add the bananas, onion, carrot, bell pepper, and potato to the stock.",
+   "Cook until the bananas become very soft.",
+   "Return the cooked meat to the pot.",
+   "Add the ginger, garlic, salt, and black pepper.",
+   "Simmer for 10 minutes.",
+   "Mash the bananas using a wooden spoon or potato masher until a thick, creamy consistency is achieved.",
+   "Stir in the butter or margarine.",
+   "Adjust seasoning to taste.",
+   "Simmer for another 5 minutes.",
+   "Garnish with fresh coriander and serve hot."
+  ],
+  "tips": [
+   "Mtori originated in the Kilimanjaro region among the Chagga people.",
+   "A traditional wooden mashing stick is often used to prepare the dish.",
+   "It is commonly prepared using green bananas and beef cooked into a thick stew."
+  ],
+  "flags": [
+   "meat",
+   "milk"
+  ],
+  "credit": {
+   "title": "Mtori (Tanzanian stew)",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Mtori_(Tanzanian_stew)",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "A Sulaiman Z",
+    "Bembety"
+   ]
+  }
+ },
+ {
+  "id": "grilled-chicken",
+  "name": "Grilled chicken",
+  "origin": "West Africa",
+  "photo": null,
+  "about": "",
+  "serves": null,
+  "minutes": null,
+  "ingredients": [
+   {
+    "text": "10 cloves of garlic, puréed",
+    "food": "garlic",
+    "grams": 50.0
+   },
+   {
+    "text": "2 pinches of black pepper powder",
+    "food": "black_pepper",
+    "grams": null
+   },
+   {
+    "text": "3 tablespoons chile powder or 20 fresh puréed red habanero chillies",
+    "food": "chili",
+    "grams": 42.0
+   },
+   {
+    "text": "3 tablespoons dijon mustard",
+    "food": "spices",
+    "grams": 42.0
+   },
+   {
+    "text": "2 chicken bouillon cubes, crushed",
+    "food": "broth",
+    "grams": null
+   },
+   {
+    "text": "4 whole chicken",
+    "food": "chicken",
+    "grams": 4800.0
+   }
+  ],
+  "steps": [
+   "Combine the garlic, pepper, chili powder, mustard, and bouillon cubes. Pour the mixture over the chicken and massage it very well. Let rest for about 20 minutes while you prepare the grill.",
+   "Place the chicken on the grill, turning it regularly until each piece become golden brown.",
+   "When it is done to your taste, serve with any complimentary side such as Ivorian tomato sauce or Ivorian salad and enjoy."
+  ],
+  "tips": [],
+  "flags": [
+   "meat"
+  ],
+  "credit": {
+   "title": "Ivorian Grilled Chicken",
+   "url": "https://en.wikibooks.org/wiki/Cookbook:Ivorian_Grilled_Chicken",
+   "license": "CC BY-SA 4.0",
+   "writers": [
+    "Grace789"
+   ]
+  }
+ }
+]

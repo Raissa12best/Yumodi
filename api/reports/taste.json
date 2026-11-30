@@ -1,0 +1,66 @@
+{
+  "source": "Food.com recipes and ratings (Li et al., 2019)",
+  "train_recipes": 185309,
+  "test_recipes": 46327,
+  "moods": {
+    "comfort": {
+      "auc": 0.68,
+      "guess_auc": 0.5,
+      "average_precision": 0.208,
+      "guess_average_precision": 0.113
+    },
+    "quick": {
+      "auc": 0.883,
+      "guess_auc": 0.5,
+      "average_precision": 0.85,
+      "guess_average_precision": 0.426
+    },
+    "budget": {
+      "auc": 0.663,
+      "guess_auc": 0.5,
+      "average_precision": 0.238,
+      "guess_average_precision": 0.142
+    },
+    "fresh": {
+      "auc": 0.871,
+      "guess_auc": 0.5,
+      "average_precision": 0.686,
+      "guess_average_precision": 0.229
+    },
+    "strong": {
+      "auc": 0.926,
+      "guess_auc": 0.5,
+      "average_precision": 0.305,
+      "guess_average_precision": 0.03
+    },
+    "family": {
+      "auc": 0.76,
+      "guess_auc": 0.5,
+      "average_precision": 0.408,
+      "guess_average_precision": 0.18
+    },
+    "festive": {
+      "auc": 0.708,
+      "guess_auc": 0.5,
+      "average_precision": 0.485,
+      "guess_average_precision": 0.259
+    }
+  },
+  "cooking_time": {
+    "typical_error_minutes": 10.2,
+    "always_guess_the_median_error": 20.0,
+    "test_recipes": 43643
+  },
+  "taste": {
+    "people_tested": 4000,
+    "ratings_used": 516518,
+    "hit_rate_top_10_of_100": {
+      "random_guess": 0.1,
+      "text_similarity": 0.181,
+      "learned_taste": 0.177,
+      "both_together": 0.198,
+      "popular_ingredients": 0.102
+    }
+  },
+  "limits": "Food.com users are mostly North American. The models were tested on Food.com recipes, not on Rwandan users: accuracy for Rwanda is not yet measured."
+}

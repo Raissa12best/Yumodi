@@ -1,0 +1,19 @@
+{
+  "task": "Understand what the person wants and which language they use",
+  "source": "Team-written phrases in English, Kinyarwanda and French (not user data)",
+  "phrases": 286,
+  "intents": 12,
+  "test": "5-fold cross-validation",
+  "results": {
+    "intent_accuracy": 0.661,
+    "intent_accuracy_by_language": {
+      "en": 0.625,
+      "rw": 0.684,
+      "fr": 0.674
+    },
+    "intent_guess_most_common": 0.084,
+    "language_accuracy": 0.958,
+    "language_guess": 0.333
+  },
+  "limits": "Small, team-written data. Kinyarwanda phrases need review by a native speaker. Accuracy on real user messages is not yet measured."
+}

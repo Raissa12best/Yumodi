@@ -1,0 +1,77 @@
+"""Yumodi API. Start with: uvicorn yumodi.main:app"""
+import time
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import account, food
+from .config import BASE, ENV, ORIGINS
+from .db import create_tables
+
+
+@asynccontextmanager
+async def start(_: FastAPI):
+    create_tables()
+    yield
+
+
+app = FastAPI(title="Yumodi API", version="1.0", lifespan=start)
+# Limits per phone/computer, per minute, for the routes that cost the most or could be abused.
+# With several servers, set the same limits in the load balancer (see ARCHITECTURE.md).
+LIMITS = {"/login/code": 5, "/login": 20, "/snap": 30, "/chat": 60, "/try/match": 120}
+_hits: dict[tuple, deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    path = request.url.path
+    limit = LIMITS.get(path)
+    if limit and request.method == "POST" and ENV != "test":
+        t = time.monotonic()
+        if len(_hits) > 50_000:
+            _hits.clear()
+        q = _hits[(request.client.host if request.client else "", path)]
+        while q and q[0] < t - 60:
+            q.popleft()
+        if len(q) >= limit:
+            return JSONResponse({"detail": "Too many tries. Please wait a minute."}, 429)
+        q.append(t)
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - started) * 1000:.1f}"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    if path.startswith("/photos/"):
+        response.headers["Cache-Control"] = "public, max-age=604800"
+    return response
+
+
+app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.include_router(account.router)
+app.include_router(food.router)
+app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+app.mount("/photos", StaticFiles(directory=BASE / "static" / "photos"), name="photos")
+
+
+def page(name: str) -> FileResponse:
+    return FileResponse(BASE / "static" / name, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/", include_in_schema=False)
+async def landing():
+    return page("landing.html")
+
+
+@app.get("/app", include_in_schema=False)
+async def phone_app():
+    return page("app.html")
+
+
+@app.get("/health")
+async def health():
+    return {"ok": True}

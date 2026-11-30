@@ -1,0 +1,21 @@
+{
+  "task": "Name the fresh food in a phone photo",
+  "source": "Grocery Store Dataset (Klasson et al. 2019), official split; public backbone MobileNetV4 (timm)",
+  "foods": 34,
+  "train_photos": 1776,
+  "validation_photos": 196,
+  "test_photos": 1704,
+  "results": {
+    "accuracy": 0.7799,
+    "right_answer_in_top_3": 0.9437,
+    "macro_f1": 0.7166,
+    "accuracy_when_sure": 0.8728,
+    "share_of_photos_sure": 0.784,
+    "guess_most_common": 0.162
+  },
+  "chosen_on_validation": {
+    "C": 0.1,
+    "validation_accuracy": 0.8061
+  },
+  "limits": "Knows common fresh fruit and vegetables only. It was not trained on cassava leaves, plantain, beans, rice, meat or cooked dishes; people add those by hand."
+}

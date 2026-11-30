@@ -1,0 +1,275 @@
+"use strict";
+/* The Yumodi phone app. Each screen is one function in SCREENS; the address (#home, #recipe/id) says which one is open. */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], view = $("#view");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rwf = n => Math.round(n).toLocaleString("en") + " RWF", WEEK = new Date().toLocaleDateString("sv");
+const keep = (k, v) => { try { if (v === null) localStorage.removeItem(k); else if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
+let C, me = null, token = keep("yt"), lang = keep("yl") || "en", mood = null, chatLog = [], clock = null, cam = null, filters = {q: "", origin: "", fast: false, photo: false};
+
+/* ---- Words: English is the key. Kinyarwanda and French must be checked by native speakers. ---- */
+const WORDS = {rw: {Home:"Ahabanza", Explore:"Shakisha", "My plan":"Gahunda", Library:"Ibyanjye", Continue:"Komeza", "Phone number":"Nimero ya telefoni", "Enter your code":"Andika kode", "Skip for now":"Simbuka", "Choose your language":"Hitamo ururimi", "Your name":"Izina ryawe", "People at home":"Abantu bo mu rugo", "Weekly budget":"Amafaranga y'icyumweru", "Anything you must avoid?":"Hari ibyo utarya?", "What shall we cook today?":"Duteke iki uyu munsi?", "Ask Yumodi":"Baza Yumodi", "Got food on the table?":"Ufite ibiryo ku meza?", "Take a photo":"Fata ifoto", "Use soon":"Koresha vuba", "More for you":"Ibindi byakunogera", "See recipe":"Reba uko bitekwa", "See all":"Reba byose", "Shopping list":"Urutonde rwo guhaha", "Plan my week":"Ntegurira icyumweru", "New plan":"Indi gahunda", Swap:"Hindura", "Food at home":"Ibiryo mu rugo", "What can I cook?":"Nateka iki?", Add:"Ongeraho", Send:"Ohereza", Ingredients:"Ibikoresho", Steps:"Uko bikorwa", Unlock:"Fungura", "Start cooking":"Tangira guteka", "Next step":"Intambwe ikurikira", Finish:"Soza", Back:"Subira inyuma", "Read aloud":"Soma n'ijwi", "Save recipe":"Bika", Saved:"Byabitswe", Wallet:"Ikofi", Pantry:"Ibiryo", News:"Amakuru", Me:"Njye", "Log out":"Sohoka", Language:"Ururimi", "Dark screen":"Ecran yijimye", "Large text":"Inyandiko nini", "My choices":"Ibyo nahisemo", Monday:"Ku wa mbere", Tuesday:"Ku wa kabiri", Wednesday:"Ku wa gatatu", Thursday:"Ku wa kane", Friday:"Ku wa gatanu", Saturday:"Ku wa gatandatu", Sunday:"Ku cyumweru", credits:"kredi", "at home":"irahari"},
+fr: {Home:"Accueil", Explore:"Explorer", "My plan":"Mon plan", Library:"Mes recettes", Continue:"Continuer", "Phone number":"Numéro de téléphone", "Enter your code":"Entrez votre code", "Skip for now":"Passer", "Choose your language":"Choisissez votre langue", "Your name":"Votre nom", "People at home":"Personnes à la maison", "Weekly budget":"Budget de la semaine", "Anything you must avoid?":"Que devez-vous éviter ?", "What shall we cook today?":"Que cuisiner aujourd'hui ?", "Ask Yumodi":"Demander à Yumodi", "Got food on the table?":"Des aliments sur la table ?", "Take a photo":"Prendre une photo", "Use soon":"À utiliser vite", "More for you":"Plus pour vous", "See recipe":"Voir la recette", "See all":"Voir tout", "Shopping list":"Liste de courses", "Plan my week":"Planifier ma semaine", "New plan":"Nouveau plan", Swap:"Changer", "Food at home":"Aliments à la maison", "What can I cook?":"Que puis-je cuisiner ?", Add:"Ajouter", Send:"Envoyer", Ingredients:"Ingrédients", Steps:"Étapes", Unlock:"Débloquer", "Start cooking":"Commencer", "Next step":"Étape suivante", Finish:"Terminer", Back:"Retour", "Read aloud":"Lire à voix haute", "Save recipe":"Enregistrer", Saved:"Enregistrée", Wallet:"Portefeuille", Pantry:"Réserve", News:"Nouvelles", Me:"Moi", "Log out":"Se déconnecter", Language:"Langue", "Dark screen":"Écran sombre", "Large text":"Grand texte", "My choices":"Mes choix", Monday:"Lundi", Tuesday:"Mardi", Wednesday:"Mercredi", Thursday:"Jeudi", Friday:"Vendredi", Saturday:"Samedi", Sunday:"Dimanche", credits:"crédits", "at home":"à la maison"}};
+const t = s => WORDS[lang]?.[s] ?? s, food = id => { const f = C.foods.find(f => f.id === id); return f ? (f[lang] ?? f.en)[0] ?? f.en[0] : id; };
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], today = (new Date().getDay() + 6) % 7;
+const MOOD = {comfort:"Comfort", quick:"Quick", budget:"Low cost", fresh:"Fresh & light", strong:"High protein", family:"Family", festive:"Party"};
+const AVOID = {peanuts:"Peanuts", dairy:"Milk", gluten:"Gluten (wheat)", fish:"Fish and shellfish", eggs:"Eggs", halal:"Pork and alcohol", vegetarian:"All meat and fish", pescatarian:"Meat, but fish is fine"};
+const FLAGS = {peanuts:["nuts"], dairy:["milk"], gluten:["gluten"], fish:["fish"], eggs:["egg"], halal:["pork", "alcohol"], vegetarian:["meat", "fish"], pescatarian:["meat"]};
+const P = {home:"M3 11 12 4l9 7v9h-6v-6H9v6H3z", search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 5 5", cam:"M4 8h4l2-3h4l2 3h4v11H4zm8 2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z", cal:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", book:"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z", back:"m15 5-7 7 7 7", bell:"M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4", user:"M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 4-6 8-6s8 2 8 6", heart:"M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z", coin:"M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4v8m-3-4h6", basket:"M4 9h16l-2 11H6zM8 9l4-5 4 5", chat:"M4 5h16v11H9l-5 4z", lock:"M6 11h12v9H6zM8 11V8a4 4 0 1 1 8 0v3", map:"M12 21s-7-6-7-11a7 7 0 1 1 14 0c0 5-7 11-7 11zm0-13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", check:"m5 12 5 5 9-10", filter:"M4 7h16M7 12h10M10 17h4"};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* ---- Talking to the server ---- */
+async function api(path, o = {}) {
+  const h = token ? {Authorization: "Bearer " + token} : {};
+  if (o.json) { h["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json); o.method ??= "POST"; }
+  let r; try { r = await fetch(path, {...o, headers: h}); } catch { throw Error("Cannot reach Yumodi. Is the server running?"); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && token) { logout(); throw Error("Please log in again."); }
+  if (!r.ok) throw Error(typeof d.detail === "string" ? d.detail : "Please check what you typed.");
+  return d;
+}
+const toast = m => { const e = $("#toast"); e.textContent = m; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = "none", 2000); };
+const run = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
+const go = h => location.hash === "#" + h ? render() : location.hash = h;
+function logout() { token = me = null; chatLog = []; keep("yt", null); go("welcome"); }
+const mark = (kind, item, value = 1) => api("/marks", {json: {kind, item, value}});
+
+/* ---- Small pieces ---- */
+const pic = (r, c = "") => r.photo ? `<img class="${c}" src="/photos/${r.photo}.jpg" alt="${esc(r.name)}" loading="lazy">` : `<div class="nopic ${c}">${esc(r.name)}</div>`;
+const time = r => r.minutes ? r.minutes + " min" + (r.minutes_ai ? " (AI estimate)" : "") + (r.waits ? " + soaking or resting" : "") : "";
+const cost = c => c.main ? `at least ${rwf(c.rwf)}` : "main price not known";
+const why = r => [r.have?.length && "uses your " + r.have.slice(0, 3).map(food).join(", "), r.why?.mood >= .7 && mood && "fits " + MOOD[mood].toLowerCase(), r.why?.taste >= .6 && "like dishes you rated well"].filter(Boolean).join(" · ");
+const item = (r, a = `data-go="recipe/${r.id}"`) => `<button class="item" ${a}>${pic(r, "th")}<span class="grow"><b>${esc(r.name)}</b><br><span class="tiny mute">${[r.origin, time(r), cost(r.cost)].filter(Boolean).join(" · ")}</span>${why(r) ? `<br><span class="tiny b green">${esc(why(r))}</span>` : ""}</span></button>`;
+const top_ = (h, right = "") => `<div class="top"><button class="ic" data-back aria-label="${t("Back")}">${ic("back")}</button><h1>${h}</h1>${right}</div>`;
+const shortTime = r => r.minutes ? (r.minutes_ai ? "about " : "") + r.minutes + " min" + (r.waits ? " + waiting" : "") : "";
+const chips = (list, on, attr) => list.map(([k, n]) => `<button class="chip" ${attr}="${k}" aria-pressed="${on(k)}">${esc(n)}</button>`).join("");
+const safe = r => !r.flags.some(f => (me?.prefs.avoid ?? []).some(a => FLAGS[a].includes(f)));
+const byId = id => C.recipes.find(r => r.id === id);
+function set(html) { view.innerHTML = `<div class="s">${html}</div>`; view.scrollTop = 0; view.classList.remove("in"); void view.offsetWidth; view.classList.add("in"); }
+let lastFocus;
+function sheet(html) { lastFocus = document.activeElement; $("#sheet").innerHTML = `<div class="s">${html}</div>`; $("#bd").classList.add("on"); $("#sheet").focus(); }
+function close_() { $("#bd").classList.remove("on"); clearInterval(sheet.t); lastFocus?.focus?.(); }
+$("#bd").onclick = e => { if (e.target.id === "bd") close_(); };
+addEventListener("keydown", e => { if (e.key === "Escape") close_(); });
+const stop = () => { clearInterval(clock); window.speechSynthesis?.cancel(); cam?.getTracks().forEach(x => x.stop()); cam = null; };
+document.addEventListener("click", e => { const b = e.target.closest("[data-go],[data-back],[data-close]"); if (!b) return; if (b.dataset.go !== undefined) { close_(); go(b.dataset.go); } else if ("back" in b.dataset) history.length > 1 ? history.back() : go("home"); else close_(); });
+
+/* ---- Welcome and login ---- */
+const OPEN = new Set(["splash", "welcome", "login", "code"]);
+let slide = 0, login = {}, setup = {};
+const SLIDES = [["isombe", "Cook with what you have", "Take a photo of your food and get meals you can cook today."], ["market", "Know the price first", "Real market prices from the World Food Programme, next to every plan."], ["githeri", "Your week, planned", "Seven dinners for your family, with your budget in mind."]];
+const SCREENS = {
+  splash() { set(`<div class="center" style="padding:200px 0 120px"><div class="logo" style="font-size:64px">yum<i></i>di</div><p class="mute" style="margin-top:14px">Food that matches your mood</p></div><button class="btn wide" data-go="welcome">${t("Continue")}</button>`); },
+  welcome() {
+    const [p, h, d] = SLIDES[slide];
+    set(`<div class="row bt"><span class="logo">yum<i></i>di</span><div class="row" style="gap:4px">${chips([["rw", "RW"], ["en", "EN"], ["fr", "FR"]], k => k === lang, "data-l")}</div></div><div class="card p0"><div class="hero" style="height:380px"><img src="/photos/${p}.jpg" alt=""></div><div style="padding:20px"><h1>${h}</h1><p class="mute" style="margin-top:8px">${d}</p></div></div><div class="seg" style="width:90px;margin-inline:auto">${SLIDES.map((_, n) => `<i class="${n === slide ? "on" : ""}"></i>`).join("")}</div><button class="btn wide" id="nx">${t("Continue")}</button><button class="btn wide line" data-go="login">I already have an account</button>`);
+    $("#nx").onclick = () => slide < 2 ? (slide++, SCREENS.welcome()) : (slide = 0, go("login"));
+    $$("[data-l]").forEach(b => b.onclick = () => { lang = b.dataset.l; keep("yl", lang); SCREENS.welcome(); });
+  },
+  login() {
+    set(`${top_("")}<div class="center"><h1>Welcome to Yumodi</h1><p class="mute" style="margin-top:8px">New or coming back, start with your phone number.</p></div><form class="card s" id="f"><div><label class="l" for="ph">${t("Phone number")}</label><div class="row"><span class="pill">RW +250</span><input class="field grow" id="ph" inputmode="tel" autocomplete="tel" placeholder="78 123 4567"></div></div><button class="btn wide">${t("Continue")}</button></form><div class="item"><img class="th" src="/photos/brochette.jpg" alt="Goat brochettes"><span class="small"><b>${C.recipes.length} open recipes</b><br><span class="mute">Every one shows who wrote it.</span></span></div>`);
+    $("#f").onsubmit = run(async e => { e.preventDefault(); login = await api("/login/code", {json: {phone: $("#ph").value}}); login.typed = ""; go("code"); });
+  },
+  code() {
+    if (!login.phone) return go("login");
+    set(`${top_("")}<div class="center"><h1>${t("Enter your code")}</h1><p class="mute">${esc(login.phone)}</p></div><div class="otp" id="otp" aria-live="polite"></div><div class="card tintc center small">Test mode: no SMS is sent.<br>Your code is <b id="tc">${login.test_code}</b></div><button class="btn wide" id="ok">${t("Continue")}</button><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(k => k === "" ? "<span></span>" : `<button data-k="${k}" ${k === "⌫" ? 'aria-label="Delete"' : ""}>${k}</button>`).join("")}</div>`);
+    const draw = () => { $("#otp").innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<span class="${n === login.typed.length ? "on" : ""}">${login.typed[n] ?? ""}</span>`).join(""); $("#ok").disabled = login.typed.length < 6; };
+    const key = k => { if (k === "⌫") login.typed = login.typed.slice(0, -1); else if (login.typed.length < 6) login.typed += k; draw(); if (login.typed.length === 6 && k !== "⌫") enter(); };
+    const enter = run(async () => { try { const r = await api("/login", {json: {phone: login.phone, code: login.typed}}); token = r.token; me = r.me; keep("yt", token); if (r.new) { setup = {step: 0, name: "", ...me.prefs, lang}; go("setup"); } else { go(SCREENS.after || "home"); SCREENS.after = null; } } catch (e) { login.typed = ""; draw(); throw e; } });
+    $$("[data-k]").forEach(b => b.onclick = () => key(b.dataset.k)); $("#ok").onclick = enter; draw();
+    SCREENS.key = e => { if (location.hash === "#code" && (/^\d$/.test(e.key) || e.key === "Backspace")) key(e.key === "Backspace" ? "⌫" : e.key); };
+  },
+  setup() {
+    if (setup.step === undefined) setup = {step: 0, name: me.name, ...me.prefs, lang};
+    const steps = ["lang", ...(C.moods.length ? ["moods"] : []), "house", "avoid"], s = steps[setup.step], tog = (k, v) => setup[k] = setup[k].includes(v) ? setup[k].filter(x => x !== v) : [...setup[k], v];
+    const opt = (k, n, on, d = "") => `<button class="opt" data-v="${k}" aria-pressed="${on}"><span class="o"></span><span><b>${n}</b>${d ? `<br><span class="small mute">${d}</span>` : ""}</span></button>`;
+    const body = {lang: () => `<h1>${t("Choose your language")}</h1><p class="mute">You can change it any time.</p><div>${opt("rw", "Ikinyarwanda", setup.lang === "rw")}${opt("en", "English", setup.lang === "en")}${opt("fr", "Français", setup.lang === "fr")}</div>`,
+      moods: () => `<h1>How do you like to cook?</h1><div>${C.moods.map(m => opt(m, MOOD[m], setup.moods.includes(m))).join("")}</div>`,
+      house: () => `<h1>About your home</h1><img src="/photos/market.jpg" alt="Vegetables at Kimironko market" style="height:130px;width:100%;object-fit:cover;border-radius:24px"><div><label class="l" for="nm">${t("Your name")}</label><input class="field" id="nm" maxlength="60" value="${esc(setup.name)}"></div><div class="card"><b>${t("People at home")}</b><div class="row bt" style="margin-top:10px"><button class="ic" id="mn" aria-label="Fewer people" style="background:var(--raise)">−</button><span class="big" id="pp">${setup.people}</span><button class="ic" id="pl" aria-label="More people" style="background:var(--brand);color:var(--onbrand)">+</button></div></div><div class="card"><b>${t("Weekly budget")}</b><div class="big center" id="bv">${rwf(setup.budget)}</div><input type="range" id="bd2" min="5000" max="100000" step="1000" value="${setup.budget}" aria-label="${t("Weekly budget")}"><div class="chips wrap" style="justify-content:center">${chips([[15000, "15,000"], [30000, "30,000"], [70000, "70,000"]], k => k === setup.budget, "data-b")}</div></div>`,
+      avoid: () => `<h1>${t("Anything you must avoid?")}</h1><p class="mute">Yumodi leaves these out every time. Always check labels yourself if you have an allergy.</p><div>${Object.entries(AVOID).map(([k, n]) => opt(k, n, setup.avoid.includes(k))).join("")}</div>`}[s];
+    set(`<div class="row bt"><span class="tiny b brand">STEP ${setup.step + 1} OF ${steps.length}</span><button class="small b brand" id="sk" style="min-height:44px">${t("Skip for now")}</button></div><div class="seg">${steps.map((_, n) => `<i class="${n <= setup.step ? "on" : ""}"></i>`).join("")}</div>${body()}<button class="btn wide" id="nx">${t("Continue")}</button>`);
+    $$("[data-v]").forEach(b => b.onclick = () => { if (s === "lang") { setup.lang = lang = b.dataset.v; keep("yl", lang); SCREENS.setup(); } else { tog(s === "moods" ? "moods" : "avoid", b.dataset.v); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); } });
+    if (s === "house") { const n = d => { setup.people = Math.min(20, Math.max(1, setup.people + d)); $("#pp").textContent = setup.people; }, bud = v => { setup.budget = +v; $("#bv").textContent = rwf(v); $("#bd2").value = v; $$("[data-b]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.b === +v)); }; $("#mn").onclick = () => n(-1); $("#pl").onclick = () => n(1); $("#bd2").oninput = e => bud(e.target.value); $$("[data-b]").forEach(b => b.onclick = () => bud(b.dataset.b)); $("#nm").oninput = e => setup.name = e.target.value; }
+    const next = run(async () => { if (setup.step < steps.length - 1) { setup.step++; return SCREENS.setup(); } const {name, people, budget, avoid, moods} = setup; me = await api("/me", {method: "PATCH", json: {name, people, budget, avoid, moods, lang}}); setup = {}; mood = null; go("building"); });
+    $("#nx").onclick = next; $("#sk").onclick = next;
+  },
+  async building() {
+    const L = ["Your choices are saved", "Food to avoid is blocked", "Planning seven dinners", "Adding market prices"];
+    set(`<div class="center" style="padding-top:40px"><h1>Building your plan…</h1></div><div class="card"><div class="bar"><i id="pb" style="width:20%"></i></div><br><ul class="s">${L.map((x, n) => `<li class="row small" id="l${n}">${n < 2 ? `<span class="green">${ic("check")}</span>` : '<span style="width:20px"></span>'}${x}</li>`).join("")}</ul></div><div id="done"></div>`);
+    const p = await api("/plan/" + WEEK, {json: {}}); for (const n of [2, 3]) $("#l" + n).innerHTML = `<span class="green">${ic("check")}</span>${L[n]}`; $("#pb").style.width = "100%";
+    $("#done").innerHTML = `<div class="card tintc"><h2 class="brand">Your gift: ${me.credits} credits</h2><p class="small" style="margin:8px 0">${p.days.filter(Boolean).length} dinners are planned. Use your credits to open guided cooking.</p></div><br><button class="btn wide" data-go="home">${t("Continue")}</button>`;
+  },
+  /* ---- Home ---- */
+  async home() {
+    const d = await api("/home" + (mood ? "?mood=" + mood : "")); if (C.moods.length) mood = d.mood;
+    const [a, ...rest] = d.picks, pl = d.plan, plan = pl?.days[today];
+    set(`<div class="row bt"><span class="logo">yum<i></i>di</span><div class="row"><a class="pill" href="#wallet" style="text-decoration:none;min-height:44px">${ic("coin")} ${me.pass ? "Pass" : me.credits}</a><a class="ic" href="#news" aria-label="${t("News")}" style="color:inherit">${ic("bell")}<span class="dot"></span></a><a class="ic" href="#me" aria-label="${t("Me")}" style="color:inherit">${ic("user")}</a></div></div>
+    <div><h1>Mwiriwe${me.name ? ", " + esc(me.name.split(" ")[0]) : ""}</h1><p class="mute">${t("What shall we cook today?")}</p></div>
+    ${C.moods.length ? `<div class="chips">${chips(C.moods.map(m => [m, MOOD[m]]), k => k === mood, "data-m")}</div>` : ""}
+    ${a ? `<div class="card p0"><div class="hero">${pic(a)}<div class="tl">${time(a) ? `<span class="glass">${shortTime(a)}</span>` : ""}<span class="glass">${esc(a.origin)}</span></div></div><div style="padding:18px" class="s"><h2>${esc(a.name)}</h2><p class="small mute">${cost(a.cost)}${why(a) ? `<br><span class="green b">${esc(why(a))}</span>` : ""}</p><button class="btn wide" data-go="recipe/${a.id}">${t("See recipe")}</button></div></div>` : '<div class="card">No recipe fits your choices. Change them in Me.</div>'}
+    <div class="card"><button class="field row" data-go="chat"><span class="brand">${ic("chat")}</span><span class="mute">${t("Ask Yumodi")}…</span></button><div class="chips wrap" style="margin-top:10px"><button class="chip" data-say="I have eggs and tomatoes">Eggs and tomatoes</button><button class="chip" data-say="how much is rice">Price of rice</button></div></div>
+    <div class="card tintc row"><div class="grow"><h2>${t("Got food on the table?")}</h2><p class="small mute" style="margin:6px 0 14px">The photo AI finds what you can cook.</p><button class="btn small" data-go="snap">${t("Take a photo")}</button></div><span class="brand" style="font-size:44px">${ic("cam")}</span></div>
+    <div class="card"><div class="row bt"><h2>${t("My plan")}</h2><a class="small b" href="#plan">${t("See all")}</a></div><div class="days" style="margin:12px 0">${DAYS.map((x, n) => `<span class="${n === today ? "on" : ""}">${t(x).replace("Ku wa ", "").replace("Ku ", "").slice(0, 3)}<b>${pl?.days[n] ? "•" : "–"}</b></span>`).join("")}</div>${plan ? `<p class="small"><b>${esc(plan.name)}</b></p>` : `<button class="btn small" data-go="plan">${t("Plan my week")}</button>`}${pl ? `<div class="bar" style="margin-top:10px"><i style="width:${Math.min(100, 100 * pl.total / me.prefs.budget)}%"></i></div><p class="tiny mute" style="margin-top:6px">At least ${rwf(pl.total)} of ${rwf(me.prefs.budget)}</p>` : ""}</div>
+    <h2>${t("More for you")}</h2><div class="car">${rest.map(r => `<button class="card p0" data-go="recipe/${r.id}">${pic(r, "ci")}<span style="display:block;padding:14px"><b>${esc(r.name)}</b><br><span class="tiny mute">${[r.origin, cost(r.cost)].join(" · ")}</span></span></button>`).join("")}</div>
+    ${d.use_soon.length ? `<button class="item" data-go="pantry"><span class="grow"><b class="brand">${t("Use soon")}</b><br><span class="small">${d.use_soon.map(x => esc(food(x.food))).join(", ")}</span></span></button>` : ""}`);
+    $$("[data-m]").forEach(b => b.onclick = run(() => { mood = b.dataset.m; return SCREENS.home(); })); $$("[data-say]").forEach(b => b.onclick = () => { SCREENS.ask = b.dataset.say; go("chat"); });
+  },
+  /* ---- Explore ---- */
+  explore() {
+    const o = [...new Set(C.recipes.map(r => r.origin))];
+    set(`<h1>${t("Explore")}</h1><div class="row"><input class="field grow" id="q" placeholder="Search dish or food" aria-label="Search" value="${esc(filters.q)}"><button class="ic" id="fi" aria-label="Filters">${ic("filter")}</button></div><div class="chips">${chips([["", "All"], ...o.map(x => [x, x])], k => k === filters.origin, "data-o")}</div><div id="ls"></div><h2>Cooks to know</h2><p class="tiny mute">${esc(C.cooks.notice)}</p><div>${C.cooks.cooks.map(k => `<button class="item" data-go="cook/${k.id}"><span class="ic brand b">${k.name.slice(0, 2)}</span><span class="grow"><b>${esc(k.name)}</b><br><span class="tiny mute">${esc(k.role)}</span></span></button>`).join("")}</div><h2>Cookbook</h2><button class="item" data-go="book"><span class="th nopic">Uruhimbi</span><span class="grow"><b>${esc(C.cooks.book.title)}</b><br><span class="tiny mute">Free book, FAO and Rwanda Arts Initiative</span></span></button>`);
+    const list = () => { const q = filters.q.toLowerCase(), r = C.recipes.filter(r => safe(r) && (!filters.origin || r.origin === filters.origin) && (!filters.photo || r.photo) && (!filters.fast || r.minutes && r.minutes <= 30) && (r.name.toLowerCase().includes(q) || r.foods.some(f => { const x = C.foods.find(y => y.id === f); return x && [...x.en, ...x.rw, ...x.fr].some(w => w.includes(q)); }))); $("#ls").innerHTML = r.slice(0, 60).map(x => item(x)).join("") || "<p>Nothing found. Try another word or fewer filters.</p>"; };
+    $("#q").oninput = e => { filters.q = e.target.value; list(); }; $$("[data-o]").forEach(b => b.onclick = () => { filters.origin = b.dataset.o; $$("[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); list(); });
+    $("#fi").onclick = () => { sheet(`<h2>Filters</h2>${[["fast", "30 minutes or less (known times only)"], ["photo", "With a photo"]].map(([k, n]) => `<div class="row bt"><b>${n}</b><button class="sw" role="switch" aria-checked="${filters[k]}" aria-label="${n}" data-f="${k}"></button></div>`).join("")}<button class="btn wide" data-close>Show recipes</button><button class="btn wide grey" id="rs">Reset</button>`); $$("[data-f]").forEach(b => b.onclick = () => { filters[b.dataset.f] = !filters[b.dataset.f]; b.setAttribute("aria-checked", filters[b.dataset.f]); list(); }); $("#rs").onclick = () => { filters = {q: "", origin: "", fast: false, photo: false}; close_(); SCREENS.explore(); }; };
+    list();
+  },
+  async cook(id) {
+    const k = C.cooks.cooks.find(x => x.id === id); if (!k) return go("explore"); const on = !!(await api("/marks")).follow[id];
+    set(`${top_("")}<div class="center s"><span class="ic brand" style="width:110px;height:110px;margin:auto;font-size:34px;font-weight:800">${k.name.slice(0, 2)}</span><h1>${esc(k.name)}</h1><p class="brand b">${esc(k.role)}</p><button class="btn ${on ? "grey" : ""}" id="fo">${on ? "Following" : "Follow"}</button></div><div class="card"><p>${esc(k.about)}</p></div>${k.dishes.length ? `<h2>Dishes</h2><div class="chips wrap">${k.dishes.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : ""}<p class="small">Source: <a href="${esc(k.source)}" target="_blank" rel="noopener">${esc(k.source_name)}</a></p><p class="tiny mute">${esc(C.cooks.notice)}</p>`);
+    $("#fo").onclick = run(async () => { await mark("follow", id, on ? 0 : 1); SCREENS.cook(id); });
+  },
+  book() { const b = C.cooks.book; set(`${top_("Cookbook")}<div class="nopic" style="width:200px;height:270px;margin:auto;border-radius:8px 22px 22px 8px;font-size:30px">Uruhimbi</div><div class="center"><h1>${esc(b.title)}</h1></div><p>${esc(b.about)}</p><a class="btn wide" href="${esc(b.url)}" target="_blank" rel="noopener">Get the free book (FAO)</a><a class="btn wide grey" href="${esc(b.source)}" target="_blank" rel="noopener">Read about it</a><h2>Its chefs</h2><div>${C.cooks.cooks.slice(0, 4).map(k => `<button class="item" data-go="cook/${k.id}"><b>${esc(k.name)}</b></button>`).join("")}</div>`); },
+  /* ---- Photo ---- */
+  snap() {
+    set(`${top_(t("Take a photo"))}<div class="vf" id="vf"><span>${ic("cam")} Photo AI</span><div class="br"><i></i><i></i><i></i><i></i></div></div><p class="small mute center">Show one food, close and clear. Your photo is not saved.</p><div class="row" style="justify-content:space-around"><label class="center tiny b" style="cursor:pointer"><span class="ic" style="margin:auto">${ic("book")}</span>Gallery<input id="file" type="file" accept="image/*" hidden></label><button class="shut" id="sh" aria-label="Open camera">${ic("cam")}</button><button class="center tiny b" data-go="pantry"><span class="ic" style="margin:auto">${ic("chat")}</span>Type it</button></div><div id="out" class="s"></div>`);
+    const look = run(async blob => {
+      stop(); const u = URL.createObjectURL(blob); $("#vf").innerHTML = `<img src="${u}" alt="Your photo"><div class="br"><i></i><i></i><i></i><i></i></div><span class="glass" style="position:relative">Looking…</span>`;
+      const fd = new FormData(); fd.append("photo", blob, "p.jpg"); const t0 = performance.now(); let r;
+      try { r = await api("/snap", {method: "POST", body: fd}); } finally { $("#vf .glass")?.remove(); }
+      const ms = Math.round(performance.now() - t0), pick = new Set(r.foods.filter(x => x.sure >= .6).map(x => x.food));
+      $("#sh").onclick = () => SCREENS.snap();
+      $("#out").innerHTML = r.foods.length ? `<h2>Is it one of these?</h2><p class="tiny mute">The AI answered in ${ms} ms. Choose the right one.</p><div class="chips wrap">${chips(r.foods.map(x => [x.food, `${food(x.food)} ${Math.round(x.sure * 100)}%`]), k => pick.has(k), "data-v")}</div><button class="btn wide" id="sv">${t("Add")}</button>` : `<div class="card">Yumodi does not know this food yet.<br><br><button class="btn small" data-go="pantry">Type it instead</button></div>`;
+      $$("#out [data-v]").forEach(b => b.onclick = () => { const v = b.dataset.v; pick.delete(v) || pick.add(v); b.setAttribute("aria-pressed", pick.has(v)); });
+      if ($("#sv")) $("#sv").onclick = run(async () => { if (!pick.size) return toast("Choose at least one food."); await api("/pantry", {json: {foods: [...pick]}}); go("pantry"); });
+      $("#out").scrollIntoView({behavior: "smooth", block: "nearest"});
+    });
+    $("#file").onchange = e => e.target.files[0] && look(e.target.files[0]);
+    $("#sh").onclick = async () => {
+      if (cam) { const v = $("#vf video"), c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); return c.toBlob(b => b && look(b), "image/jpeg", .9); }
+      try { const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}}); if (!$("#vf")) return s.getTracks().forEach(x => x.stop()); cam = s; const v = document.createElement("video"); v.autoplay = v.playsInline = v.muted = true; v.srcObject = s; $("#vf").prepend(v); $("#sh").setAttribute("aria-label", "Take photo"); toast("Tap the button again to take the photo."); }
+      catch { toast("No camera here. Choose a photo instead."); $("#file").click(); }
+    };
+  },
+  /* ---- Pantry ---- */
+  async pantry() {
+    const p = await api("/pantry");
+    set(`${top_(t("Food at home"))}<form class="row" id="f"><input class="field grow" id="af" list="fl" placeholder="beans, ibirayi, oeufs…" aria-label="${t("Add")}" autocomplete="off"><datalist id="fl">${C.foods.map(f => `<option value="${esc(food(f.id))}">`).join("")}</datalist><button class="btn small">${t("Add")}</button></form>${p.some(x => x.days <= 3) ? `<div class="card tintc"><b class="brand">${t("Use soon")}</b><p class="small">${p.filter(x => x.days <= 3).map(x => esc(food(x.food))).join(", ")}</p></div>` : ""}<div>${p.map(x => `<div class="item"><span class="grow"><b>${esc(food(x.food))}</b><br><span class="tiny ${x.days <= 3 ? "brand b" : "mute"}">${x.days > 0 ? `best within ${x.days} days` : "use today"}</span></span><button class="ic" data-d="${x.food}" aria-label="Remove ${esc(food(x.food))}" style="background:var(--raise)">✕</button></div>`).join("") || '<p class="mute">Nothing yet. Add food or take a photo.</p>'}</div>${p.length ? `<button class="btn wide" data-go="results">${t("What can I cook?")}</button>` : ""}<button class="btn wide grey" data-go="snap">${ic("cam")} ${t("Take a photo")}</button>`);
+    $("#f").onsubmit = run(async e => { e.preventDefault(); const v = $("#af").value.trim().toLowerCase(), f = C.foods.find(f => [...f.en, ...f.rw, ...f.fr].includes(v)); if (!f) return toast("We do not know this food. Try another word."); await api("/pantry", {json: {foods: [f.id]}}); await SCREENS.pantry(); $("#af").focus(); });
+    $$("[data-d]").forEach(b => b.onclick = run(async () => { await api("/pantry/" + b.dataset.d, {method: "DELETE"}); await SCREENS.pantry(); }));
+  },
+  async results() {
+    const r = (await api("/match", {json: {}})).filter(x => x.have.length);
+    set(`${top_(t("What can I cook?"))}<p class="small mute">Sorted by how much of your food each meal uses.</p><div>${r.map(x => item(x) + `<p class="tiny ${x.missing.length ? "mute" : "green b"}" style="margin:6px 12px 14px">${x.missing.length ? "Missing: " + x.missing.slice(0, 5).map(food).map(esc).join(", ") : "You have everything"}</p>`).join("") || "<p>No match yet. Add more food.</p>"}</div>`);
+  },
+  /* ---- Chat ---- */
+  async chat() {
+    set(`${top_(t("Ask Yumodi"))}<div class="msg">Muraho${me.name ? " " + esc(me.name.split(" ")[0]) : ""}! Tell me what food you have, your budget, or ask a price. Write in Kinyarwanda, English or French.</div>${chatLog.map(m => m.me ? `<div class="msg me">${esc(m.me)}</div>` : m.html).join("")}${chatLog.length ? "" : `<div class="chips wrap">${["I have eggs and tomatoes", "Mfite ibishyimbo n'ibirayi", "Combien coûtent les haricots ?", "Cheap meal under 3000 rwf"].map(x => `<button class="chip" data-say="${esc(x)}">${esc(x)}</button>`).join("")}</div>`}<form class="row" id="f" style="position:sticky;bottom:-52px;background:var(--bg);padding:10px 0 40px"><input class="field grow" id="ct" maxlength="300" autocomplete="off" placeholder="Kinyarwanda, English, Français" aria-label="Message"><button class="btn small">${t("Send")}</button></form>`);
+    view.scrollTop = 1e6; $("#f").onsubmit = e => { e.preventDefault(); say($("#ct").value); }; $$("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
+    if (SCREENS.ask) { const q = SCREENS.ask; SCREENS.ask = null; await say(q); } else $("#ct").focus();
+  },
+  /* ---- Week plan ---- */
+  async plan() {
+    const p = await api("/plan/" + WEEK), b = me.prefs.budget;
+    const make = run(async s => { await api("/plan/" + WEEK, {json: {shuffle: s}}); await SCREENS.plan(); });
+    if (!p) { set(`<h1>${t("My plan")}</h1><div class="card tintc s"><p>Seven dinners for ${me.prefs.people} people, with ${rwf(b)} in mind, using food you already have first.</p><button class="btn wide" id="mk">${t("Plan my week")}</button></div>`); $("#mk").onclick = () => make(0); return; }
+    set(`<h1>${t("My plan")}</h1><div class="card"><div class="row bt"><span class="big" style="font-size:28px">${rwf(p.total)}</span><span class="pill">of ${rwf(b)}</span></div><div class="bar" style="margin:12px 0"><i style="width:${Math.min(100, 100 * p.total / b)}%"></i></div><p class="tiny mute">The least it costs: only foods with a surveyed price are added, so the real total will be higher.</p></div>${p.days.map((d, n) => `<div><div class="row bt" style="margin-bottom:6px"><b class="${n === today ? "brand" : ""}">${t(DAYS[n])}${n === today ? " •" : ""}</b><button class="small b brand" data-s="${n}" style="min-height:44px;padding:0 8px">${t("Swap")}</button></div>${d ? item(d) : '<p class="small mute">Nothing fits this day.</p>'}</div>`).join("")}<div class="row"><button class="btn grey grow" id="re">${t("New plan")}</button><button class="btn grow" data-go="shop">${t("Shopping list")}</button></div>`);
+    $("#re").onclick = () => make(SCREENS.n = (SCREENS.n ?? 0) + 1);
+    $$("[data-s]").forEach(b2 => b2.onclick = run(async () => { const day = +b2.dataset.s, r = await api(`/plan/${WEEK}/swap/${day}`); sheet(`<h2>${t("Swap")}: ${t(DAYS[day])}</h2><div>${r.map(x => item(x, `data-c="${x.id}"`)).join("")}</div><button class="btn wide grey" data-close>${t("Back")}</button>`); $$("[data-c]").forEach(c => c.onclick = run(async () => { await api("/plan/" + WEEK, {method: "PUT", json: {day, recipe: c.dataset.c}}); close_(); await SCREENS.plan(); })); }));
+  },
+  async shop() {
+    const s = await api(`/plan/${WEEK}/shopping`), kg = g => g ? g >= 1000 ? (g / 1000).toFixed(1) + " kg" : g + " g" : "", done = new Set(JSON.parse(keep("yc") || "[]"));
+    if (!s.items.length) return set(`${top_(t("Shopping list"))}<p>Nothing to buy. Plan your week first.</p><button class="btn wide" data-go="plan">${t("My plan")}</button>`);
+    const text = "Yumodi:\n" + s.items.map(i => `- ${food(i.food)} ${kg(i.grams)}`).join("\n");
+    set(`${top_(t("Shopping list"))}<div class="card"><span class="small mute">At least</span><div class="big">${rwf(s.total)}</div><span class="tiny mute">for ${s.priced} of ${s.items.length} items with a surveyed price (${esc(s.surveyed)})</span></div><div>${s.items.map(i => `<label class="item"><input type="checkbox" data-f="${i.food}" ${done.has(i.food) ? "checked" : ""}><span class="grow"><b>${esc(food(i.food))}</b><br><span class="tiny mute">${kg(i.grams)}</span></span><span class="small ${i.rwf ? "b" : "mute"}">${i.rwf ? rwf(i.rwf) : "no price"}</span></label>`).join("")}</div><button class="btn wide" data-go="markets">${ic("map")} Where to buy</button><button class="btn wide grey" id="wa">Share on WhatsApp</button>`);
+    $$("[data-f]").forEach(c => c.onchange = () => { c.checked ? done.add(c.dataset.f) : done.delete(c.dataset.f); keep("yc", JSON.stringify([...done])); });
+    $("#wa").onclick = () => sheet(`<h2>Your message</h2><div style="background:#1f7a4d;color:#fff;border-radius:20px;padding:16px;white-space:pre-wrap" class="small">${esc(text)}</div><a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Open WhatsApp</a><button class="btn wide grey" data-close>${t("Back")}</button>`);
+  },
+  async markets() {
+    const s = await api(`/plan/${WEEK}/shopping`), p = await api("/prices"), M = p.markets, lo = M.map(m => m.lon), la = M.map(m => m.lat), X = v => 24 + 300 * (v - Math.min(...lo)) / (Math.max(...lo) - Math.min(...lo)), Y = v => 226 - 200 * (v - Math.min(...la)) / (Math.max(...la) - Math.min(...la)), best = s.markets[0];
+    set(`${top_("Where to buy")}<div class="card p0"><svg viewBox="0 0 350 250" style="width:100%;display:block" role="img" aria-label="Surveyed markets">${M.map(m => `<circle cx="${X(m.lon)}" cy="${Y(m.lat)}" r="${best?.id === m.id ? 11 : 6}" fill="${best?.id === m.id ? "var(--brand)" : "var(--mute)"}"><title>${esc(m.name)}, ${esc(m.district)}</title></circle>`).join("")}</svg></div>${best ? `<div class="card tintc"><span class="pill g">Cheapest for this list</span><h2 style="margin-top:8px">${esc(best.name)}</h2><p class="small mute">${esc(best.district)}</p><div class="big">${rwf(best.rwf)}</div></div><div>${s.markets.slice(1, 8).map(m => `<div class="item"><span class="grow"><b>${esc(m.name)}</b><br><span class="tiny mute">${esc(m.district)}</span></span><b>${rwf(m.rwf)}</b></div>`).join("")}</div>` : "<p>No single market has a price for the whole list, so we do not compare them.</p>"}<p class="tiny mute">Priced items only. Survey: ${esc(s.surveyed)}, ${esc(s.source)}. The main Kigali markets are not in the current surveys.</p>`);
+  },
+  /* ---- Recipe ---- */
+  async recipe(id, people) {
+    const r = await api(`/recipes/${id}${people ? "?people=" + people : ""}`), ph = C.photos[r.photo];
+    set(`<div class="card p0"><div class="hero" style="height:280px">${pic(r)}<div class="tl"><button class="ic" data-back aria-label="${t("Back")}">${ic("back")}</button></div><div class="tr"><button class="ic ${r.saved ? "brand" : ""}" id="sv" aria-label="${r.saved ? t("Saved") : t("Save recipe")}">${ic("heart")}</button></div></div></div>${ph ? `<p class="tiny mute" style="margin-top:4px">Photo: ${esc(ph.author)}, ${esc(ph.license)}</p>` : ""}<div><h1>${esc(r.name)}</h1><p class="small mute" style="margin-top:6px">${[r.origin, time(r)].filter(Boolean).join(" · ")}</p></div>
+    ${r.warning ? '<div class="card warn b">This recipe has food you asked to avoid.</div>' : ""}<p class="small">${esc(r.about)}</p>
+    <div class="card"><div class="row bt"><b>${t("People at home")}</b><div class="row"><button class="ic" id="mn" aria-label="Fewer people" style="background:var(--raise)">−</button><b>${r.people}</b><button class="ic" id="pl" aria-label="More people" style="background:var(--raise)">+</button></div></div><p class="small" style="margin-top:8px">${cost(r.cost)} <span class="mute">(${r.cost.priced} of ${r.cost.of} items priced)</span></p></div>
+    <h2>${t("Ingredients")}</h2><p class="tiny mute">As the writer wrote them${r.serves ? ", for " + r.serves + " people" : ""}.</p><div>${r.ingredients.map(i => `<div class="item small"><span class="grow">${esc(i.text)}</span>${i.have ? `<span class="pill g">${t("at home")}</span>` : ""}</div>`).join("")}</div>
+    <h2>${t("Steps")}</h2>${r.steps.map((s, n) => `<div class="card"><span class="pill">${n + 1}</span><p style="margin-top:8px">${esc(s)}</p></div>`).join("")}
+    ${r.open ? `${r.tips.length ? `<div class="card tintc"><b class="brand">Tips</b>${r.tips.map(x => `<p class="small" style="margin-top:6px">${esc(x)}</p>`).join("")}</div>` : ""}<button class="btn wide" data-go="cooking/${id}/0">${t("Start cooking")}</button>` : `<div class="card tintc center s"><span class="brand" style="font-size:30px">${ic("lock")}</span><p><b>${r.step_count - 1} more steps with guided cooking</b></p><button class="btn wide" id="un">${t("Unlock")}: 5 ${t("credits")}</button></div>`}
+    <p class="tiny mute">By ${r.credit.writers.map(esc).join(", ")} and other writers on <a href="${esc(r.credit.url)}" target="_blank" rel="noopener">Wikibooks</a>, ${r.credit.license}.</p>`);
+    $("#mn").onclick = () => r.people > 1 && run(SCREENS.recipe)(id, r.people - 1); $("#pl").onclick = () => r.people < 20 && run(SCREENS.recipe)(id, r.people + 1);
+    $("#sv").onclick = run(async () => { await mark("save", id, r.saved ? 0 : 1); await SCREENS.recipe(id, people); });
+    if ($("#un")) $("#un").onclick = () => { const ok = me.pass || me.credits >= 5; sheet(`<div class="center s"><span class="brand" style="font-size:44px">${ic("lock")}</span><h2>Open guided cooking</h2><p>${esc(r.name)}</p></div><div class="card"><div class="row bt"><span>You have</span><b>${me.pass ? "Weekly pass" : me.credits + " " + t("credits")}</b></div><div class="row bt"><span>This recipe</span><b>${me.pass ? "Free" : "−5"}</b></div></div><p class="tiny mute">The recipe text is open on Wikibooks. Credits pay for guided cooking in the app.</p>${ok ? `<button class="btn wide" id="yes">${t("Unlock")}</button>` : '<button class="btn wide" data-go="wallet">Get credits</button>'}<button class="btn wide grey" data-close>${t("Back")}</button>`); if (ok) $("#yes").onclick = run(async () => { me = await api("/unlock/" + id, {method: "POST"}); close_(); toast("Unlocked"); await SCREENS.recipe(id, people); }); };
+  },
+  async cooking(id, n) {
+    n = +n || 0; const r = await api("/recipes/" + id); if (!r.open) return go("recipe/" + id); n = Math.min(Math.max(n, 0), r.steps.length - 1);
+    const m = r.steps[n].match(/(\d+)(?:\s*[–-]\s*\d+)?\s*(min|hour)/i), all = m ? +m[1] * (m[2][0].toLowerCase() === "h" ? 3600 : 60) : 0; let left = all, on = false;
+    const clk = () => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    set(`<div class="top"><button class="ic" data-go="recipe/${id}" aria-label="Close">✕</button><h1>${esc(r.name)}</h1></div><div class="bar"><i style="width:${100 * (n + 1) / r.steps.length}%"></i></div><div class="row bt"><span class="pill">Step ${n + 1} of ${r.steps.length}</span><button class="btn small grey" id="rd">${t("Read aloud")}</button></div><p style="font-size:23px;line-height:1.45;font-weight:600">${esc(r.steps[n])}</p>${all ? `<div class="card s"><div class="ring" id="rg" style="--p:100"><span class="big" id="tm">${clk()}</span></div><div class="row"><button class="btn grow" id="st">Start timer</button><button class="btn grey" id="ad">+1 min</button></div></div>` : ""}<div class="row">${n ? `<button class="btn grey" id="pv">${t("Back")}</button>` : ""}<button class="btn grow" id="nx">${n + 1 < r.steps.length ? t("Next step") : t("Finish")}</button></div>`);
+    const show = () => { if (!$("#tm")) return clearInterval(clock); $("#tm").textContent = clk(); $("#rg").style.setProperty("--p", Math.min(100, 100 * left / all)); };
+    if (all) { $("#st").onclick = () => { on = !on; $("#st").textContent = on ? "Pause" : "Start timer"; clearInterval(clock); if (on) clock = setInterval(() => { if (left <= 0) { clearInterval(clock); on = false; $("#st").textContent = "Start timer"; return toast("Time is up."); } left--; show(); }, 1000); }; $("#ad").onclick = () => { left += 60; show(); }; }
+    $("#rd").onclick = () => { if (!window.speechSynthesis) return toast("This browser cannot read aloud."); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.steps[n]); u.lang = "en"; speechSynthesis.speak(u); };
+    if ($("#pv")) $("#pv").onclick = () => location.replace(`#cooking/${id}/${n - 1}`);
+    $("#nx").onclick = () => n + 1 < r.steps.length ? location.replace(`#cooking/${id}/${n + 1}`) : rate(r);
+  },
+  /* ---- Library, wallet, news, me ---- */
+  async library() {
+    const m = await api("/marks"), sec = (h, o) => `<h2>${h}</h2><div>${Object.keys(o).map(byId).filter(Boolean).map(x => item(x)).join("") || '<p class="small mute">Nothing here yet.</p>'}</div>`;
+    set(`<h1>${t("Library")}</h1>${sec("Opened recipes", m.unlock)}${sec(t("Saved"), m.save)}${sec("Rated by you", m.stars)}<h2>Cookbook</h2><button class="item" data-go="book"><span class="th nopic">Uruhimbi</span><b>${esc(C.cooks.book.title)}</b></button>`);
+  },
+  async wallet() {
+    const pay = await api("/payments"), B = [["starter", "10 credits", 1000], ["family", "30 credits", 2500], ["week", "Weekly pass: 7 days, every recipe", 2500]]; let k = "family";
+    set(`${top_(t("Wallet"))}<div class="card wal"><span>My balance</span><div class="big">${me.credits} ${t("credits")}</div><span class="small">${me.pass ? "Weekly pass until " + new Date(me.pass_until).toLocaleDateString() : "No weekly pass"}</span></div><h2>Get more</h2><div>${B.map(([a, n, p]) => `<button class="opt" data-v="${a}" aria-pressed="${a === k}"><span class="o"></span><b class="grow">${n}</b><b>${rwf(p)}</b></button>`).join("")}</div><div class="card tintc small">Test mode: no money is taken. Mobile Money is not connected yet.</div><button class="btn wide" id="go">${t("Continue")}</button>${pay.length ? `<h2>History</h2><div>${pay.slice(0, 6).map(p => `<div class="item small"><span class="grow">${B.find(b => b[0] === p.bundle)?.[1] ?? p.bundle} <span class="mute">(test)</span></span><b>${p.status === "paid" ? "Done" : "Waiting"}</b></div>`).join("")}</div>` : ""}`);
+    $$("[data-v]").forEach(b => b.onclick = () => { k = b.dataset.v; $$("[data-v]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    $("#go").onclick = run(async () => {
+      const p = await api("/payments", {json: {bundle: k}});
+      sheet(`<div class="center s"><div class="ring" style="--p:30;width:120px;height:120px"><span class="brand" style="font-size:34px">${ic("coin")}</span></div><h2>Waiting for approval</h2><div class="big">${rwf(p.rwf)}</div><p class="small mute">Test mode: no money is taken. On a real phone you would type your Mobile Money PIN.</p></div><button class="btn wide" id="ap">Approve (test)</button><button class="btn wide grey" data-close>${t("Back")}</button>`);
+      $("#ap").onclick = run(async () => { const x = await api(`/payments/${p.id}/confirm`, {method: "POST"}); me = x.me; sheet(`<div class="center s"><span class="green" style="font-size:64px">${ic("check")}</span><h2>Approved (test)</h2><p>You have <b>${me.credits} ${t("credits")}</b>${me.pass ? " and a weekly pass" : ""}.</p></div><button class="btn wide" data-go="home">${t("Home")}</button>`); });
+    });
+  },
+  async news() {
+    const n = await api("/news"), L = {cook_today: x => ["cal", "Today's dinner", byId(x.recipe)?.name, "recipe/" + x.recipe], make_plan: () => ["cal", t("Plan my week"), "You have no dinner planned for today.", "plan"], use_soon: x => ["basket", t("Use soon"), `${food(x.food)}: ${x.days > 0 ? x.days + " days left" : "use today"}`, "results"], price_down: x => ["coin", "Price may go down", `${food(x.food)}: AI estimate ${x.percent}% lower next month (${rwf(x.now)} now)`, "chat"], price_up: x => ["coin", "Price may go up", `${food(x.food)}: AI estimate ${x.percent}% higher next month (${rwf(x.now)} now)`, "chat"], pass_ending: x => ["coin", "Weekly pass ends soon", `${x.days} days left`, "wallet"], following: x => ["user", "You follow", x.name, "cook/" + x.cook]};
+    set(`${top_(t("News"))}<div>${n.filter(x => L[x.kind]).map(x => { const [i, h, d, g] = L[x.kind](x); return `<button class="item" data-go="${g}"><span class="ic brand">${ic(i)}</span><span class="grow"><b>${esc(h)}</b><br><span class="small mute">${esc(d)}</span></span></button>`; }).join("")}</div>`);
+  },
+  me() {
+    const dark = document.documentElement.dataset.theme === "dark", sw = (id, n, on) => `<div class="row bt" style="min-height:52px"><b>${n}</b><button class="sw" role="switch" id="${id}" aria-checked="${on}" aria-label="${n}"></button></div>`;
+    set(`${top_(t("Me"))}<div class="card tintc row"><span class="ic brand b" style="width:60px;height:60px;background:var(--raise);font-size:22px">${esc((me.name || "Y")[0].toUpperCase())}</span><div><h2>${esc(me.name || "Welcome")}</h2><p class="small mute">${esc(me.phone)}</p></div></div><div class="quick"><a href="#pantry">${ic("basket")}${t("Pantry")}</a><a href="#wallet">${ic("coin")}${t("Wallet")}</a><a href="#library">${ic("book")}${t("Library")}</a><a href="#news">${ic("bell")}${t("News")}</a></div><div class="card"><div><b>${t("Language")}</b><div class="chips wrap" style="margin:8px 0">${chips([["rw", "Ikinyarwanda"], ["en", "English"], ["fr", "Français"]], k => k === lang, "data-l")}</div></div>${sw("dk", t("Dark screen"), dark)}${sw("ez", t("Large text"), document.body.classList.contains("easy"))}<button class="row bt" style="width:100%;min-height:52px" id="ch"><b>${t("My choices")}</b><span class="small mute">${me.prefs.people} people · ${rwf(me.prefs.budget)}</span></button></div><button class="btn wide grey" id="lo">${t("Log out")}</button><a class="btn wide line" href="/">About Yumodi</a>`);
+    $$("[data-l]").forEach(b => b.onclick = run(async () => { lang = b.dataset.l; keep("yl", lang); me = await api("/me", {method: "PATCH", json: {lang}}); render(); }));
+    $("#dk").onclick = () => { theme(dark ? "light" : "dark"); SCREENS.me(); }; $("#ez").onclick = () => { keep("ye", document.body.classList.toggle("easy") ? "1" : null); SCREENS.me(); };
+    $("#ch").onclick = () => { setup = {step: 0, name: me.name, ...me.prefs, lang}; go("setup"); }; $("#lo").onclick = logout;
+  }
+};
+function rate(r) {
+  let n = r.stars; sheet(`<div class="center s"><h2>How was your meal?</h2><p class="mute">${esc(r.name)}</p><div class="stars">${[1, 2, 3, 4, 5].map(k => `<button data-k="${k}" aria-label="${k} stars" class="${k <= n ? "on" : ""}">★</button>`).join("")}</div></div><button class="btn wide" id="sd">${t("Send")}</button><button class="btn wide grey" data-go="home">${t("Skip for now")}</button>`);
+  $$("#sheet [data-k]").forEach(b => b.onclick = () => { n = +b.dataset.k; $$("#sheet [data-k]").forEach(x => x.classList.toggle("on", +x.dataset.k <= n)); });
+  $("#sd").onclick = run(async () => { if (!n) return toast("Choose the stars first."); await mark("stars", r.id, n); close_(); toast("Thank you."); go("home"); });
+}
+const SAY = {en: {recipes: "Here is what you can cook:", none: "I found no recipe that fits. Try fewer limits.", unsure: "I am not sure what you mean. Tell me a food you have, a budget, or ask for a price.", hello: "Hello! What food do you have at home?", help: "I can find meals from your food, tell you market prices, and plan your week.", plan: "I can plan your week. Open My plan below.", no_price: "This food has no surveyed price yet.", now: "now", next: "next month about", cheap: "Cheapest:"},
+  rw: {recipes: "Dore ibyo wateka:", none: "Nta funguro ribonetse. Gerageza guhindura ibyo usabye.", unsure: "Sinumvise neza. Mbwira ibiryo ufite, amafaranga ufite, cyangwa ubaze igiciro.", hello: "Muraho! Ufite ibiryo ki mu rugo?", help: "Nshobora kugushakira amafunguro, kukubwira ibiciro, no kugutegurira icyumweru.", plan: "Nshobora kugutegurira icyumweru. Fungura Gahunda hasi.", no_price: "Iki kiribwa nta giciro gifite.", now: "ubu", next: "ukwezi gutaha hafi", cheap: "Ahahendutse:"},
+  fr: {recipes: "Voici ce que vous pouvez cuisiner :", none: "Aucune recette ne convient. Essayez moins de limites.", unsure: "Je ne suis pas sûr de comprendre. Dites-moi un aliment, un budget, ou demandez un prix.", hello: "Bonjour ! Quels aliments avez-vous ?", help: "Je peux trouver des repas, donner les prix du marché et planifier la semaine.", plan: "Je peux planifier votre semaine. Ouvrez Mon plan en bas.", no_price: "Cet aliment n'a pas encore de prix.", now: "maintenant", next: "le mois prochain environ", cheap: "Le moins cher :"}};
+const say = run(async q => {
+  q = q.trim(); if (!q) return; const r = await api("/chat", {json: {text: q}}), u = r.understood, S = SAY[u.lang], f = id => { const x = C.foods.find(y => y.id === id); return esc((x?.[u.lang] ?? [id])[0]); };
+  const read = [{en: "English", rw: "Kinyarwanda", fr: "Français"}[u.lang], u.foods.map(f).join(" + "), u.budget && rwf(u.budget), u.minutes && u.minutes + " min"].filter(Boolean).join(", ");
+  chatLog.push({me: q}, {html: `<div class="msg">${r.reply === "price" ? r.prices.map(p => `<b>${f(p.food)}</b>: ${rwf(p.now)} / ${p.unit.toLowerCase()} ${S.now}, ${S.next} ${rwf(p.next)}`).join("<br>") + (r.cheapest ? `<br>${S.cheap} ${esc(r.cheapest.market)} (${esc(r.cheapest.district)}), ${rwf(r.cheapest.price)}` : "") : S[r.reply]}<br><span class="tiny mute">AI read: ${read}</span></div>${r.recipes.length ? `<div>${r.recipes.map(x => item(x)).join("")}</div>` : ""}`});
+  if (location.hash === "#chat") await SCREENS.chat();
+});
+
+/* ---- Moving between screens ---- */
+const TABS = [["home", "home", "Home"], ["explore", "search", "Explore"], ["snap", "cam", ""], ["plan", "cal", "My plan"], ["library", "book", "Library"]];
+const HIDE = new Set(["setup", "building", "cooking", ...OPEN]);
+function theme(x) { document.documentElement.dataset.theme = x; keep("yd", x); }
+async function render() {
+  stop(); close_(); let [name, ...args] = location.hash.slice(1).split("/");
+  if (!Object.hasOwn(SCREENS, name) || name === "key") name = token ? "home" : "splash";
+  if (!token && !OPEN.has(name)) { SCREENS.after = location.hash.slice(1); name = "welcome"; }
+  if (token && OPEN.has(name)) name = "home";
+  document.documentElement.lang = lang;
+  $("#tabs").innerHTML = HIDE.has(name) ? "" : TABS.map(([k, i, n]) => `<a href="#${k}" class="${k === "snap" ? "fab" : ""}" ${k === name ? 'aria-current="page"' : ""} ${n ? "" : `aria-label="${t("Take a photo")}"`}>${ic(i)}${n ? t(n) : ""}</a>`).join("");
+  try { await SCREENS[name](...args); } catch (e) { toast(e.message); if (!view.innerHTML) set(`<p>${esc(e.message)}</p><button class="btn wide" data-go="home">${t("Home")}</button>`); }
+}
+addEventListener("keydown", e => SCREENS.key?.(e));
+addEventListener("hashchange", render);
+(async () => {
+  theme(keep("yd") || "dark"); document.body.classList.toggle("easy", keep("ye") === "1");
+  try { C = await api("/catalog"); if (token) { try { me = await api("/me"); } catch { token = null; } } await render(); } catch (e) { set(`<p class="warn">${esc(e.message)}</p>`); }
+})();

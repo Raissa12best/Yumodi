@@ -1,0 +1,39 @@
+# Training phrases for the chat model, written by the project team (not user data).
+# Format: intent | language | phrase ; phrase ; ...
+# Kinyarwanda lines should be reviewed by a native speaker before launch.
+comfort | en | i want something warm ; i feel tired and need comfort food ; something rich and filling ; i am sad cook me something nice ; a hot stew for a cold day ; something like home cooking ; i need a hearty meal ; warm soup please
+comfort | rw | ndashaka ikintu gishyushye ; ndananiwe nshaka ibiryo bishyushye ; isupu ishyushye ; hari imbeho nshaka isosi ; ndashaka ibiryo byo mu rugo ; ndababaye mpa ibiryo biryoshye ; ibiryo bihagije kandi bishyushye
+comfort | fr | je veux quelque chose de chaud ; je suis fatigué un plat réconfortant ; une bonne soupe chaude ; il fait froid je veux un ragoût ; un plat comme à la maison ; je suis triste un bon repas ; quelque chose de consistant
+quick | en | something fast ; i have only 20 minutes ; quick dinner ; i am in a hurry ; easy meal after work ; ready in fifteen minutes ; no time to cook ; fast breakfast
+quick | rw | ikintu cyihuse ; mfite iminota makumyabiri gusa ; ndihuta ; ibiryo byihuse ; nta mwanya mfite wo guteka ; ibyo guteka vuba ; mvuye ku kazi nshaka guteka vuba ; ifunguro ryihuse
+quick | fr | quelque chose de rapide ; je n'ai que 20 minutes ; dîner rapide ; je suis pressé ; repas facile après le travail ; prêt en quinze minutes ; pas le temps de cuisiner ; vite fait
+budget | en | cheap meal ; i have little money ; something under 2000 francs ; low cost dinner ; what can i cook for 1500 rwf ; i want to save money ; affordable food for the week ; not expensive please
+budget | rw | ibiryo bihendutse ; mfite amafaranga make ; ikintu kidahenze ; nateka iki ku mafaranga 1500 ; ndashaka kuzigama ; ibiryo by'amafaranga make ; ntabwo mfite amafaranga menshi ; bidahenda
+budget | fr | repas pas cher ; j'ai peu d'argent ; quelque chose à moins de 2000 francs ; dîner économique ; que cuisiner pour 1500 rwf ; je veux économiser ; plat bon marché ; pas trop cher s'il te plaît
+fresh | en | something light ; a fresh salad ; healthy food ; i want vegetables ; light lunch ; i am on a diet ; something green and fresh ; low fat meal
+fresh | rw | ikintu cyoroshye ; salade nziza ; ibiryo byiza ku buzima ; ndashaka imboga ; ifunguro ryoroheje ; ibiryo bidafite amavuta menshi ; imboga n'imbuto ; ndashaka kugabanya ibiro
+fresh | fr | quelque chose de léger ; une salade fraîche ; nourriture saine ; je veux des légumes ; déjeuner léger ; je suis au régime ; quelque chose de frais ; repas peu gras
+strong | en | high protein meal ; i go to the gym ; food for energy ; build muscle ; lots of protein ; meal after training ; strong food for sport ; i need energy
+strong | rw | ibiryo birimo poroteyine ; njya muri siporo ; ibiryo bitanga imbaraga ; nshaka imbaraga ; ibiryo byubaka umubiri ; nyuma ya siporo ; ibiryo bya siporo ; nshaka kubaka imitsi
+strong | fr | repas riche en protéines ; je vais à la salle de sport ; nourriture énergétique ; prendre du muscle ; beaucoup de protéines ; repas après l'entraînement ; j'ai besoin d'énergie ; plat pour le sport
+family | en | food for my family ; we are six people ; cook for many people ; something kids like ; big pot for everyone ; children's dinner ; meal for the whole house ; my kids are hungry
+family | rw | ibiryo by'umuryango ; turi abantu batandatu ; guteka ibya benshi ; ibyo abana bakunda ; inkono nini y'abantu bose ; ibiryo by'abana ; ifunguro ry'urugo rwose ; abana banjye barashonje
+family | fr | repas pour ma famille ; nous sommes six ; cuisiner pour beaucoup de personnes ; quelque chose que les enfants aiment ; une grande marmite pour tous ; dîner des enfants ; repas pour toute la maison ; mes enfants ont faim
+festive | en | food for a party ; we have visitors ; weekend grill ; birthday meal ; christmas dinner ; barbecue with friends ; celebration food ; wedding dishes
+festive | rw | ibiryo by'ibirori ; dufite abashyitsi ; kotsa inyama muri wikendi ; ifunguro ry'isabukuru ; noheli ; brochette n'inshuti ; ibiryo byo kwizihiza ; ubukwe
+festive | fr | plats pour une fête ; nous avons des invités ; grillade du week-end ; repas d'anniversaire ; dîner de noël ; barbecue entre amis ; plat de célébration ; plats de mariage
+have | en | i have eggs and tomatoes ; what can i cook with beans and potatoes ; i only have rice and onions ; my fridge has carrots and cabbage ; use my plantains ; i have chicken at home ; dinner with eggs rice and tomatoes ; i have potatoes what can i make
+have | rw | mfite amagi n'inyanya ; nateka iki mu bishyimbo n'ibirayi ; mfite umuceri n'ibitunguru gusa ; mu rugo hari karoti n'amashu ; mfite ibitoki ; mfite inkoko mu rugo ; nkore iki mu magi n'umuceri ; mfite ibirayi nateka iki
+have | fr | j'ai des oeufs et des tomates ; que cuisiner avec des haricots et des pommes de terre ; je n'ai que du riz et des oignons ; mon frigo a des carottes et du chou ; utiliser mes bananes plantains ; j'ai du poulet à la maison ; dîner avec oeufs et riz ; j'ai des pommes de terre que faire
+price | en | how much are tomatoes ; price of beans ; where is rice cheapest ; will potatoes cost more next month ; market price of beef ; is maize flour expensive now ; how much is cooking oil ; cost of cassava
+price | rw | inyanya ni angahe ; igiciro cy'ibishyimbo ; umuceri uhendutse he ; ibirayi bizahenda ukwezi gutaha ; inyama zigura angahe ; ifu y'ibigori irahenze ; amavuta agura angahe ; igiciro cy'imyumbati
+price | fr | combien coûtent les tomates ; prix des haricots ; où le riz est le moins cher ; les pommes de terre vont-elles augmenter ; prix du boeuf au marché ; la farine de maïs est chère ; combien coûte l'huile ; prix du manioc
+plan | en | plan my week ; make a meal plan ; what should i eat this week ; weekly menu ; plan dinners for seven days ; make me a food plan ; plan my meals ; menu for the week
+plan | rw | ntegurira icyumweru ; kora gahunda y'amafunguro ; ndye iki muri iki cyumweru ; gahunda y'icyumweru ; amafunguro y'iminsi irindwi ; ntegurira ibyo kurya ; gahunda y'ibiryo ; menu y'icyumweru
+plan | fr | planifie ma semaine ; fais un plan de repas ; que manger cette semaine ; menu de la semaine ; planifie les dîners pour sept jours ; fais-moi un programme de repas ; planifie mes repas ; menu hebdomadaire
+hello | en | hello ; hi ; good morning ; hey there ; good evening ; hi yumodi ; hello how are you ; thanks
+hello | rw | muraho ; mwaramutse ; mwiriwe ; bite ; amakuru ; muraho yumodi ; mwiriwe neza ; murakoze
+hello | fr | bonjour ; salut ; bonsoir ; coucou ; ça va ; bonjour yumodi ; salut comment vas-tu ; merci
+help | en | what can you do ; help me ; how does this work ; how do i use this app ; what is yumodi ; i need help ; explain the app ; how do credits work
+help | rw | ushobora gukora iki ; mfasha ; bikora bite ; nkoresha nte iyi porogaramu ; yumodi ni iki ; nkeneye ubufasha ; nsobanurira porogaramu ; kredi zikora zite
+help | fr | que peux-tu faire ; aide-moi ; comment ça marche ; comment utiliser cette application ; c'est quoi yumodi ; j'ai besoin d'aide ; explique l'application ; comment marchent les crédits

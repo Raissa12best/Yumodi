@@ -1,0 +1,58 @@
+{
+  "notice": "Real cooks, listed from public sources. They are not Yumodi partners and have not endorsed Yumodi.",
+  "book": {
+    "title": "Uruhimbi: Rwanda Gastronomy and Culinary Art",
+    "about": "A free book about Rwandan food by the FAO and Rwanda Arts Initiative, made with four Rwandan chefs. Launched in Kigali on 4 September 2024.",
+    "url": "https://openknowledge.fao.org/handle/20.500.14283/CD1999EN",
+    "source": "https://www.fao.org/africa/news-stories/news-detail/new-rwandan-gastronomy-book-launched/en"
+  },
+  "cooks": [
+    {
+      "id": "angelique-iraguha",
+      "name": "Angelique Iraguha",
+      "known_as": "Chef Angie",
+      "role": "Chef, Tweet Restaurant & Bar at The Nest, Kigali",
+      "about": "Leads the kitchen of Tweet Restaurant & Bar, opened by The Nest in July 2025. Worked five years as a senior sous chef at Singita Lodge, and has a diploma in culinary arts from Kabale University. One of the four chefs of the book Uruhimbi.",
+      "dishes": ["Sorghum salad", "Impungure (dried maize and beans)", "Goat brochettes", "Smoked and braised beef short ribs", "Millet sponges with hibiscus"],
+      "source": "https://gorillahighlands.com/chef-angie/",
+      "source_name": "Gorilla Highlands"
+    },
+    {
+      "id": "ramadhan-sindayigaya",
+      "name": "Ramadhan Sindayigaya",
+      "role": "Chef, book Uruhimbi",
+      "about": "One of the four Rwandan chefs of the book Uruhimbi, which mixes traditional dishes with modern cooking.",
+      "dishes": [],
+      "source": "https://www.fao.org/africa/news-stories/news-detail/new-rwandan-gastronomy-book-launched/en",
+      "source_name": "FAO"
+    },
+    {
+      "id": "phiona-ninsiima",
+      "name": "Phiona Ninsiima",
+      "role": "Chef, book Uruhimbi",
+      "about": "One of the four Rwandan chefs of the book Uruhimbi, which mixes traditional dishes with modern cooking.",
+      "dishes": [],
+      "source": "https://www.fao.org/africa/news-stories/news-detail/new-rwandan-gastronomy-book-launched/en",
+      "source_name": "FAO"
+    },
+    {
+      "id": "eric-kanyemera",
+      "name": "Eric Kanyemera",
+      "role": "Chef, book Uruhimbi",
+      "about": "One of the four Rwandan chefs of the book Uruhimbi, which mixes traditional dishes with modern cooking.",
+      "dishes": [],
+      "source": "https://www.fao.org/africa/news-stories/news-detail/new-rwandan-gastronomy-book-launched/en",
+      "source_name": "FAO"
+    },
+    {
+      "id": "emma-ngayaboshya",
+      "name": "Emma Ngayaboshya",
+      "known_as": "Chef Emma",
+      "role": "Chef, Kigali",
+      "about": "Cooks local Rwandan dishes in Kigali. The New Times told the story of Chef Emma and Rwandan food in September 2023.",
+      "dishes": [],
+      "source": "https://newtimes.co.rw/article/10873/news/rwanda/falling-for-food-fulfilment-and-displaying-rwandan-cuisine-chef-emmas-journey",
+      "source_name": "The New Times"
+    }
+  ]
+}

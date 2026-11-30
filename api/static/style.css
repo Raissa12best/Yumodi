@@ -1,0 +1,24 @@
+/* Yumodi design: colours and sizes taken from the Figma file. Light is the default; data-theme="dark" switches. */
+@font-face{font-family:"Plus Jakarta Sans";src:url(font.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--bg:#fff;--soft:#fff8f2;--card:#fff;--raise:#fff8f2;--tint:#fcebdd;--ink:#1c1714;--mute:#6f625a;--line:#f0e4da;--brand:#b5561a;--onbrand:#fff;--logo:#f07a13;--green:#23784a;--greenbg:#dff3e7;--fab:#c2621b;--onfab:#fff;--warn:#a3271c;--shadow:0 10px 30px rgb(120 60 10/.08);color-scheme:light}
+[data-theme=dark]{--bg:#0b0a09;--soft:#171412;--card:#211c18;--raise:#2c2a26;--tint:#3b2517;--ink:#f6efe9;--mute:#b5a79c;--line:#352c25;--brand:#f08a3c;--onbrand:#1c0f05;--green:#55c98c;--greenbg:#12331f;--warn:#ff9a8d;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.15;font-weight:800;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+img{display:block;max-width:100%}a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+svg.i{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.3em}
+.logo{font-weight:800;font-size:28px;letter-spacing:-.06em;color:var(--logo);text-decoration:none;line-height:1}
+.logo i{display:inline-block;width:.6em;height:.6em;border-radius:50%;border:.16em solid;margin:0 .04em;vertical-align:-.04em}
+.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:99px;background:var(--brand);color:var(--onbrand);font-weight:700;text-decoration:none;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5}
+.btn.line{background:none;color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}.btn.grey{background:var(--raise);color:var(--ink)}
+.btn.small{min-height:44px;padding:0 18px;font-size:15px}.btn.wide{width:100%}
+.small{font-size:14px}.tiny{font-size:12.5px}.mute{color:var(--mute)}.green{color:var(--green)}.warn{color:var(--warn)}.b{font-weight:700}.brand{color:var(--brand)}
+.pill{display:inline-flex;gap:6px;align-items:center;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;background:var(--tint);color:var(--brand);white-space:nowrap}
+.pill.g{background:var(--greenbg);color:var(--green)}
+.nopic{display:grid;place-items:center;background:linear-gradient(140deg,var(--tint),var(--raise));color:var(--brand);font-weight:700;text-align:center;padding:10px;line-height:1.2}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
