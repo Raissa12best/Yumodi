@@ -26,7 +26,7 @@ DISHES = """
 isombe | thick smooth dark green puree of pounded cassava leaves, like creamed spinach, with small pieces of soft eggplant, in a clay bowl, slice of avocado on the side
 isombe-with-pumpkin | thick dark green puree of pounded cassava leaves like creamed spinach in a clay bowl, with cubes of soft orange pumpkin on top
 goat-brochettes | grilled goat meat cubes on wooden skewers with charred onion, lemon wedge and fried plantain slices on a dark plate
-ugali | smooth round white mound of stiff maize porridge ugali on a wooden plate, steam rising
+ugali | one smooth firm white dome of cooked maize flour dough, like plain mashed potato shaped in a dome, matte surface, on a plain plate, side of green vegetables
 slow-cooked-beans | stewed red kidney beans in thick gravy with onion and fresh coriander in a clay pot
 fresh-bean-salad | colorful salad of red beans, diced tomato, cucumber, green pepper, grated carrot and coriander in a ceramic bowl
 beans-with-mushrooms | red beans stewed with sliced brown mushrooms, tomato and coriander in a clay bowl
@@ -42,17 +42,17 @@ tomato-sauce | thick red cooked tomato sauce with onion and bell pepper in a sma
 grilled-banana | grilled caramelized halved bananas with char marks and sugar glaze on a plate
 fried-chicken | golden crispy fried chicken pieces on a plate with lemon
 grilled-pork | grilled glazed pork pieces with char marks, coriander and lemon on a wooden board
-beef-skewers | grilled beef cubes on wooden skewers with onion on a dark plate
+beef-skewers | well done brown grilled beef kebab skewers, fully cooked, charred edges, with onion pieces on a plate
 eggplant-stew | stew of soft eggplant, tomato, zucchini, carrot and potato in a clay bowl
 fried-plantains | golden caramelized fried ripe plantain slices on a plate
 banana-pancakes | stack of small round golden banana pancakes on a plate with banana slices
 plantain-and-beans | soft yellow green-banana plantains stewed with red beans and tomato in a clay bowl
 plantain-and-beef-stew | green plantain pieces stewed with tender beef in rich tomato sauce in a clay pot
 pumpkin-stew | creamy orange pumpkin coconut stew with red pepper and coriander in a bowl
-posho-and-beans | white maize porridge mound next to stewed red beans on a plate
-rolex | rolled chapati flatbread filled with vegetable omelet, cut in half showing egg, tomato and cabbage, on a plate
+posho-and-beans | one smooth white dome of cooked dough like mashed potato on a plate, beside a portion of red kidney beans in brown sauce
+rolex | egg burrito, rolled flatbread wrap filled with yellow omelet, tomato and cabbage, two wraps cut in half stacked on a plate
 steamed-meat-and-vegetables | steamed chicken in peanut sauce with sweet potato, plantain and eggplant, served on an open green banana leaf
-githeri | stewed white maize kernels with red kidney beans, carrot and tomato in a clay bowl
+githeri | hominy white corn kernels mixed with red kidney beans and diced carrot, stew in a bowl
 mashed-potatoes-with-peas | creamy mashed potatoes mixed with green peas and yellow corn kernels in a bowl
 chicken-in-coconut-sauce | grilled chicken pieces in creamy yellow coconut sauce with coriander in a pan
 scrambled-eggs | soft scrambled eggs with diced tomato and onion in a small black pan
@@ -63,7 +63,7 @@ nyama-choma | grilled charred chicken pieces on a wooden board with kachumbari t
 chips-and-eggs | potato chips omelet, golden fried egg omelet with french fries inside, on a plate with tomato
 spiced-meat-skewers | spiced red marinated beef skewers with char marks on a dark plate with lemon
 beef-pilau | brown spiced pilau rice with tender beef pieces and whole spices in a bowl
-mandazi | golden puffy triangular fried dough mandazi in a basket with a cup of tea
+mandazi | pile of round puffy golden brown doughnut balls without hole, fried dough buns, in a basket
 chapati | stack of soft round layered flatbread chapati with brown spots on a plate
 cabbage-stew | cabbage stew with potato, carrot and onion in a light golden sauce in a clay bowl
 sweet-potato-peanut-soup | creamy orange sweet potato soup with a swirl of peanut sauce and coriander in a bowl
@@ -73,7 +73,6 @@ peas-in-peanut-sauce | cooked pigeon peas in creamy brown peanut sauce in a clay
 plantain-and-meat-soup | thick creamy yellow plantain soup with tender beef pieces and herbs in a bowl
 grilled-chicken | grilled whole chicken pieces with char marks and chili on a wooden board
 market | colorful pile of fresh vegetables at an outdoor african market, tomatoes, eggplants, green peppers, onions, plantains and pineapples in woven baskets
-table | fresh ingredients on a kitchen counter, tomatoes, onions, eggs, green plantains, beans and cabbage
 """
 
 

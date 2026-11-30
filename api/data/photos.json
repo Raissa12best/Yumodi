@@ -287,12 +287,6 @@
   "ai": true,
   "source": "https://aihorde.net"
  },
- "ai-table": {
-  "author": "AI picture, made with open models",
-  "license": "FLUX.1 schnell, Stable Diffusion",
-  "ai": true,
-  "source": "https://aihorde.net"
- },
  "ai-tomato-sauce": {
   "author": "AI picture, made with open models",
   "license": "FLUX.1 schnell, Stable Diffusion",
