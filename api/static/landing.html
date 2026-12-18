@@ -13,6 +13,8 @@ nav{display:flex;gap:32px}nav a{color:var(--ink);text-decoration:none;font-weigh
 .act{display:flex;gap:12px;align-items:center}
 .hero{display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:center;padding-block:72px 96px}
 .hero h1{font-size:clamp(42px,5.6vw,68px);margin:22px 0 18px}.hero h1 b{display:block;color:var(--brand);width:fit-content;border-bottom:4px solid;line-height:1.05}
+.rot{display:inline-block;white-space:nowrap;vertical-align:bottom;transition:width .35s ease}.rot span{display:inline-block;transition:transform .35s ease,opacity .35s ease}.rot .out{transform:translateY(-.35em);opacity:0}.rot .in{transform:translateY(.35em);opacity:0;transition:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lead{font-size:18px;color:var(--mute);margin:16px 0 28px;max-width:32em}
 .trust{border-top:1px solid var(--line);margin-top:36px;padding-top:20px;max-width:560px}
 .ph{width:300px;max-width:100%;border:9px solid #1c1714;border-radius:44px;overflow:hidden;background:var(--soft);margin:auto}
@@ -56,7 +58,7 @@ footer{background:#693e14;color:#f7e6d6;padding:64px 0 32px;font-size:15px}[data
 <div class="act"><button class="btn small line" id="theme">Dark</button><a class="btn small" href="/app">Open the app</a></div></div></header>
 <main id="top">
 <div class="w hero"><div><span class="pill">Made for kitchens in Rwanda</span>
-<h1>Food that matches your <b>mood.</b></h1><span class="pill">Photo · Budget · Week plan · Market prices</span>
+<h1>Food that matches your <b><span class="rot" aria-hidden="true"><span id="word">mood</span></span><span class="sr">mood</span>.</b></h1><span class="pill">Photo · Budget · Week plan · Market prices</span>
 <p class="lead">Take a photo of your food or tell us your budget. <b style="color:var(--ink)">Yumodi</b> suggests meals, gives you clear recipes, and shows real market prices.</p>
 <a class="btn" href="/app">Open the app</a> <a class="btn line" href="#snap">Try the photo AI</a>
 <div class="trust"><p class="b brand" id="facts"></p><p class="small mute">Real recipes, real cooks and real prices, each with its source.</p></div></div>
@@ -102,6 +104,26 @@ footer{background:#693e14;color:#f7e6d6;padding:64px 0 32px;font-size:15px}[data
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rwf = n => Math.round(n).toLocaleString("en") + " RWF", tick = '<svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
 let C, P, R; const food = id => C.foods.find(f => f.id === id)?.en[0] ?? id;
+
+/* Hero headline: rotate the last word; the underline follows its width */
+(() => {
+  const words = ["mood", "cravings", "taste", "moment", "vibe"], w = $("#word"), box = w.parentNode, calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let i = 0;
+  setInterval(() => {
+    if (calm.matches) { if (i) w.textContent = words[i = 0]; return; }
+    if (document.hidden) return;
+    w.classList.add("out");
+    setTimeout(() => {
+      const from = box.offsetWidth;
+      i = (i + 1) % words.length; w.textContent = words[i];
+      w.classList.replace("out", "in");
+      box.style.width = ""; const to = box.offsetWidth;
+      box.style.width = from + "px"; void box.offsetWidth; box.style.width = to + "px";
+      requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove("in")));
+      setTimeout(() => box.style.width = "", 400);
+    }, 350);
+  }, 2800);
+})();
 const get = async (u, o) => { const r = await fetch(u, o), d = await r.json(); if (!r.ok) throw Error(typeof d.detail === "string" ? d.detail : "Something went wrong."); return d; };
 const post = (u, b) => get(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)});
 const pic = r => r.photo ? `<img class="pic" src="/photos/${r.photo}.jpg" alt="${esc(r.name)} (AI picture)" loading="lazy">` : `<div class="nopic pic">${esc(r.name)}</div>`;
