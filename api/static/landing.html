@@ -12,7 +12,7 @@ header .w{display:flex;align-items:center;justify-content:space-between;gap:20px
 nav{display:flex;gap:32px}nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}nav a:hover{color:var(--brand)}
 .act{display:flex;gap:12px;align-items:center}
 .hero{display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:center;padding-block:72px 96px}
-.hero h1{font-size:clamp(42px,5.6vw,68px);margin:22px 0 18px}.hero h1 b{display:block;color:var(--brand);width:fit-content;border-bottom:4px solid;line-height:1.05}
+.hero h1{font-size:clamp(42px,5.6vw,68px);margin:22px 0 18px}.hero h1 b{display:block;color:var(--brand);width:fit-content;line-height:1.05}
 .rot{display:inline-block;white-space:nowrap;vertical-align:bottom;transition:width .35s ease}.rot span{display:inline-block;transition:transform .35s ease,opacity .35s ease}.rot .out{transform:translateY(-.35em);opacity:0}.rot .in{transform:translateY(.35em);opacity:0;transition:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lead{font-size:18px;color:var(--mute);margin:16px 0 28px;max-width:32em}
@@ -105,7 +105,7 @@ const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&
 const rwf = n => Math.round(n).toLocaleString("en") + " RWF", tick = '<svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
 let C, P, R; const food = id => C.foods.find(f => f.id === id)?.en[0] ?? id;
 
-/* Hero headline: rotate the last word; the underline follows its width */
+/* Hero headline: rotate the last word; its width eases so the full stop slides along */
 (() => {
   const words = ["mood", "cravings", "taste", "moment", "vibe"], w = $("#word"), box = w.parentNode, calm = matchMedia("(prefers-reduced-motion: reduce)");
   let i = 0;

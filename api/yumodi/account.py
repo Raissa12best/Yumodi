@@ -67,6 +67,9 @@ def login(body: CodeIn, s: Session = Depends(session)):
                         .values(tries=Code.tries + 1)).rowcount
     s.commit()
     if not counted:
+        old = s.get(Code, phone)
+        if old and old.tries >= 5 and old.expires > now():
+            raise HTTPException(401, "Too many wrong tries. Please ask for a new code.")
         raise HTTPException(401, "This code is too old. Please ask for a new one.")
     if not hmac.compare_digest(s.get(Code, phone).hash, code_hash(phone, body.code)):
         raise HTTPException(401, "That code is not right. Please check it and try again.")

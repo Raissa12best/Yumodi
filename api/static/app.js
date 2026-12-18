@@ -224,7 +224,7 @@ const SCREENS = {
     $("#go").onclick = run(async () => {
       const p = await api("/payments", {json: {bundle: k}});
       sheet(`<div class="center s"><div class="ring" style="--p:30;width:120px;height:120px"><span class="brand" style="font-size:34px">${ic("coin")}</span></div><h2>Waiting for approval</h2><div class="big">${rwf(p.rwf)}</div><p class="small mute">Test mode: no money is taken. On a real phone you would type your Mobile Money PIN.</p></div><button class="btn wide" id="ap">Approve (test)</button><button class="btn wide grey" data-close>${t("Back")}</button>`);
-      $("#ap").onclick = run(async () => { const x = await api(`/payments/${p.id}/confirm`, {method: "POST"}); me = x.me; sheet(`<div class="center s"><span class="green" style="font-size:64px">${ic("check")}</span><h2>Approved (test)</h2><p>You have <b>${me.credits} ${t("credits")}</b>${me.pass ? " and a weekly pass" : ""}.</p></div><button class="btn wide" data-go="home">${t("Home")}</button>`); });
+      $("#ap").onclick = run(async () => { const x = await api(`/payments/${p.id}/confirm`, {method: "POST"}); me = x.me; await SCREENS.wallet(); sheet(`<div class="center s"><span class="green" style="font-size:64px">${ic("check")}</span><h2>Approved (test)</h2><p>You have <b>${me.credits} ${t("credits")}</b>${me.pass ? " and a weekly pass" : ""}.</p></div><button class="btn wide" data-go="home">${t("Home")}</button>`); });
     });
   },
   async news() {

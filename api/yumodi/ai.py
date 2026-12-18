@@ -102,7 +102,10 @@ def classify(images: list[Image.Image]) -> np.ndarray:
 
 def see(data: bytes) -> list[dict]:
     """The three best guesses for the whole photo: exactly the way the model was tested."""
-    im = Image.open(io.BytesIO(data))
+    try:
+        im = Image.open(io.BytesIO(data))
+    except Image.DecompressionBombError:  # Pillow refuses the very largest sizes itself
+        raise ValueError("photo too large") from None
     if im.width * im.height > 60_000_000:
         raise ValueError("photo too large")
     im.draft("RGB", (1200, 1200))

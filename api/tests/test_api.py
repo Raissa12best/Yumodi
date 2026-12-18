@@ -58,7 +58,8 @@ def test_code_cannot_be_guessed(api):
     wrong = "000000" if code != "000000" else "111111"
     for _ in range(5):
         assert api.post("/login", json={"phone": "0799000001", "code": wrong}).status_code == 401
-    assert api.post("/login", json={"phone": "0799000001", "code": code}).status_code == 401  # locked
+    locked = api.post("/login", json={"phone": "0799000001", "code": code})
+    assert locked.status_code == 401 and "Too many" in locked.json()["detail"]
 
 
 def test_code_works_once(api):
@@ -258,6 +259,9 @@ def test_chat_model_matches_training_library():
 def test_photo_rejects_files_that_are_not_photos(api):
     assert api.post("/snap", files={"photo": ("a.jpg", b"not a photo")}).status_code == 422
     assert api.post("/snap", files={"photo": ("a.jpg", b"0" * 8_000_010)}).status_code == 413
+    huge = io.BytesIO()
+    Image.new("1", (20_000, 10_000)).save(huge, "PNG")  # small file, but Pillow refuses its size
+    assert api.post("/snap", files={"photo": ("a.png", huge.getvalue())}).status_code == 422
 
 
 def test_budget_never_counts_a_dish_whose_main_item_has_no_price(user):

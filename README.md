@@ -6,14 +6,14 @@ get a meal, plan the week, and see real market prices. Our own trained AI models
 ## Run it
 
 1. Double-click **`run-demo.bat`**.
-2. Wait a few seconds. Your browser opens **http://127.0.0.1:8000**.
+2. Wait a few seconds. Your browser opens **http://127.0.0.1:8000**. If another program (for example Docker) already
+   uses 8000, Yumodi takes the next free one, such as 8001: the black window shows the address.
 3. Keep the black window open during the demo. Close it to stop.
 
 No internet is needed. (Only the links to outside pages and WhatsApp need it.)
 
 **If it does not start**
-- "address already in use": it is already running. Open http://127.0.0.1:8000.
-- Nothing opens: wait 20 seconds, then open that address yourself.
+- Nothing opens: wait 20 seconds, then open the address shown in the black window yourself.
 - To start with clean data: close the black window, delete the files `api/yumodi.db*`, and start again.
 
 ## What to show (about 7 minutes)
@@ -88,7 +88,8 @@ api/tests/       automatic tests
 ai/              code that trains and tests the models
 ```
 
-Run the tests: `cd api` then `..\ai\.venv\Scripts\python -m pytest -q`
+Run the tests: `cd api`, then once `..\ai\.venv\Scripts\python -m pip install pytest httpx`, then
+`..\ai\.venv\Scripts\python -m pytest -q`
 
 ## Set up on another computer
 
