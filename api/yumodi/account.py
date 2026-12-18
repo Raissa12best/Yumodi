@@ -13,7 +13,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import ai
+from . import activity, ai
 from .config import BUNDLES, DEV, SECRET, UNLOCK_COST, WELCOME_CREDITS
 from .db import Code, Mark, PantryItem, Payment, User, now, session
 
@@ -80,6 +80,9 @@ def login(body: CodeIn, s: Session = Depends(session)):
         user = User(phone=phone, credits=WELCOME_CREDITS, prefs={})
         s.add(user)
     s.commit()
+    if new:
+        activity.record(s, user.id, "join", key=f"join:{user.id}")
+    activity.record(s, user.id, "login")
     token = jwt.encode({"sub": str(user.id), "exp": now() + timedelta(days=30)}, SECRET, "HS256")
     return {"token": token, "new": new, "me": me_out(user)}
 
@@ -110,7 +113,7 @@ def has_pass(u: User) -> bool:
 
 
 def me_out(u: User) -> dict:
-    return {"id": u.id, "phone": u.phone, "name": u.name, "credits": u.credits, "pass": has_pass(u),
+    return {"id": u.id, "phone": u.phone, "name": u.name, "credits": u.credits, "pass": has_pass(u), "admin": u.role == "admin",
             "pass_until": u.pass_until.isoformat() if u.pass_until else None,
             "prefs": {"lang": "en", "moods": [], "people": 4, "budget": 30000, "avoid": [], **(u.prefs or {})}}
 
@@ -218,7 +221,8 @@ def unlock(rid: str, u: User = Depends(current), s: Session = Depends(session)):
         raise HTTPException(404, "Recipe not found.")
     if s.scalar(select(Mark.id).where(Mark.user_id == u.id, Mark.kind == "unlock", Mark.item == rid)):
         return me_out(u)
-    if not has_pass(u):
+    free = has_pass(u)
+    if not free:
         # Checked and taken in one database step: two taps can never spend the same credits twice.
         paid = s.execute(update(User).where(User.id == u.id, User.credits >= UNLOCK_COST)
                          .values(credits=User.credits - UNLOCK_COST)).rowcount
@@ -229,6 +233,8 @@ def unlock(rid: str, u: User = Depends(current), s: Session = Depends(session)):
         s.commit()
     except IntegrityError:  # the other tap won; its payment stands and this one is undone
         s.rollback()
+    else:
+        activity.record(s, u.id, "unlock", ref=rid, credits=0 if free else UNLOCK_COST, key=f"unlock:{u.id}:{rid}")
     s.refresh(u)
     return me_out(u)
 
@@ -249,9 +255,10 @@ def pay(body: BuyIn, u: User = Depends(current), s: Session = Depends(session)):
         raise HTTPException(404, "Unknown bundle.")
     if not DEV:
         raise HTTPException(503, "Mobile Money is not connected yet.")  # plug MTN MoMo / Airtel Money in here
-    p = Payment(id=str(uuid.uuid4()), user_id=u.id, bundle=body.bundle, rwf=b["rwf"], at=now(), status="waiting")
+    p = Payment(id=str(uuid.uuid4()), user_id=u.id, bundle=body.bundle, rwf=b["rwf"], at=now(), status="waiting", test=DEV)
     s.add(p)
     s.commit()
+    activity.record(s, u.id, "pay_start", ref=p.id, tag=p.bundle, status="waiting", key=f"pay:{p.id}:start")
     return pay_out(p)
 
 
@@ -268,12 +275,16 @@ def confirm(pid: str, u: User = Depends(current), s: Session = Depends(session))
     if not p or p.user_id != u.id:
         raise HTTPException(404, "Payment not found.")
     first = s.execute(update(Payment).where(Payment.id == pid, Payment.status == "waiting").values(status="paid")).rowcount
+    b, renew = BUNDLES[p.bundle], has_pass(u)
     if first:
-        b = BUNDLES[p.bundle]
         s.execute(update(User).where(User.id == u.id).values(credits=User.credits + b["credits"]))
         if b["days"]:
             u.pass_until = max(u.pass_until or now(), now()) + timedelta(days=b["days"])
     s.commit()
+    if first:  # a second confirmation changes nothing, so it records nothing
+        activity.record(s, u.id, "pay_done", ref=pid, tag=p.bundle, status="paid", key=f"pay:{pid}:paid")
+        if b["days"]:
+            activity.record(s, u.id, "pass_renew" if renew else "pass_start", ref=pid, tag=p.bundle, key=f"pass:{pid}")
     s.refresh(u)
     s.refresh(p)
     return {"payment": pay_out(p), "me": me_out(u)}

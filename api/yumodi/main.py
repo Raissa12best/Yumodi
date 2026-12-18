@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import account, food
+from . import account, food, reports
 from .config import BASE, ENV, ORIGINS
 from .db import create_tables
 
@@ -54,6 +54,7 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.include_router(account.router)
 app.include_router(food.router)
+app.include_router(reports.router)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.mount("/photos", StaticFiles(directory=BASE / "static" / "photos"), name="photos")
 
@@ -70,6 +71,12 @@ async def landing():
 @app.get("/app", include_in_schema=False)
 async def phone_app():
     return page("app.html")
+
+
+@app.get("/admin", include_in_schema=False)
+async def admin_page():
+    """Only the page: its data comes from /admin/* routes, which check the admin role themselves."""
+    return page("admin.html")
 
 
 @app.get("/health")

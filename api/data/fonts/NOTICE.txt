@@ -1,0 +1,5 @@
+PlusJakartaSans-Regular.ttf and PlusJakartaSans-Bold.ttf are fixed-weight copies (400 and 700) of
+api/static/font.woff2, made with fontTools so the PDF reports use the same typeface as the website.
+
+Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+Licensed under the SIL Open Font License, Version 1.1: https://scripts.sil.org/OFL

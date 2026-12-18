@@ -75,12 +75,39 @@ Full reports: `api/reports/`. Training code: `ai/`.
 - The phone app runs in the browser (also on a phone-size screen). An installable Android/iPhone app is not built yet.
 - The design follows the first Figma file: its screens, order, colours and flow. Figma did not let us read exact details, photos or the Make prototype, so it is not pixel-perfect. Invented facts in the design were replaced by true ones. Video lessons and voice control are not built.
 
+## Activity reports
+
+Yumodi records what people do (joining, logging in, unlocking recipes, asking the chat, payments and weekly
+passes) once it has succeeded. The chat keeps only the language and the topic, never the message.
+
+- **My activity**: everyone sees their own history in the app, under the person icon > *My activity*, and can
+  download it as a PDF report (**Export PDF**).
+- **Admin dashboard**: http://127.0.0.1:8000/admin (or the port shown in the black window). It shows numbers,
+  charts and a list for any dates, with filters, search, and CSV and PDF downloads. Phone numbers are partly hidden.
+  PDF reports are made fresh on each download and never stored. One PDF holds up to 5,000 activities; a bigger
+  report asks for a shorter period instead of leaving records out.
+
+To make someone an admin, they log in to the app once, then in the `api` folder:
+
+```
+..\ai\.venv\Scripts\python -m yumodi.grant 0781234567            make an admin
+..\ai\.venv\Scripts\python -m yumodi.grant 0781234567 --remove   back to a normal account
+..\ai\.venv\Scripts\python -m yumodi.grant --list                show the admins
+```
+
+Then they open *Me* in the app and tap **Admin dashboard**. The server checks the role on every request.
+
+Tracking started when this feature was added, so older logins, chats and credit use are not in the reports.
+Accounts, unlocks and payments were always kept, so those numbers cover all time. The dashboard marks each number
+with where it comes from. Payments made in test mode are never counted as revenue.
+
 ## Folders
 
 ```
 run-demo.bat     starts everything
-api/yumodi/      the server: account.py, food.py, ai.py, db.py
-api/static/      landing.html, app.html + app.js (the phone app), style.css, photos
+api/yumodi/      the server: account.py, food.py, ai.py, db.py, activity.py + reports.py (activity reports),
+                 grant.py (admin rights)
+api/static/      landing.html, app.html + app.js (the phone app), admin.html (admin dashboard), style.css, photos
 api/data/        recipes, foods, prices, cooks
 api/models/      trained models
 api/reports/     test results
@@ -88,7 +115,7 @@ api/tests/       automatic tests
 ai/              code that trains and tests the models
 ```
 
-Run the tests: `cd api`, then once `..\ai\.venv\Scripts\python -m pip install pytest httpx`, then
+Run the tests: `cd api`, then once `..\ai\.venv\Scripts\python -m pip install pytest httpx pypdf`, then
 `..\ai\.venv\Scripts\python -m pytest -q`
 
 ## Set up on another computer

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import ai
+from . import activity, ai
 from .account import current, has_pass, marks_of, me_out, pantry_of
 from .config import BASE
 from .db import Plan, PriceReport, User, now, session
@@ -139,11 +139,18 @@ class ChatIn(BaseModel):
 
 @router.post("/chat")
 def chat(body: ChatIn, u: User = Depends(current), s: Session = Depends(session)):
+    out = answer(body, person(u, s))
+    # Only the language and the topic are kept, never the message itself.
+    activity.record(s, u.id, "chat", ref=out["understood"]["intent"][:60], tag=out["understood"]["lang"])
+    return out
+
+
+def answer(body: ChatIn, p: dict) -> dict:
     """Understands the message with the trained chat model, then answers with facts from the other models.
 
     The reply is sent as a key plus facts; the app writes the sentence in the person's language.
     """
-    q, p = ai.understand(body.text), person(u, s)
+    q = ai.understand(body.text)
     common = {"avoid": p["avoid"], "stars": p["stars"], "people": p["people"]}
     intent, foods = q["intent"], q["foods"]
     # A model that is unsure says so, unless the message itself gives clear facts.

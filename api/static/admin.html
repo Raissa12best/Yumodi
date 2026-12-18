@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yumodi admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css">
+<style>
+.w{max-width:1200px;margin:auto;padding:0 24px}
+header{position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
+.act{display:flex;gap:10px;align-items:center}
+main{padding:32px 0 80px}main h1{font-size:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}.pad{padding:22px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:22px 0 14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px}
+.seg button{min-height:40px;padding:0 16px;border-radius:99px;font-weight:700;font-size:14px}.seg button[aria-pressed=true]{background:var(--brand);color:var(--onbrand)}
+label.f{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.in{min-height:44px;border:1.5px solid var(--line);border-radius:14px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+.custom{display:none;gap:10px;align-items:flex-end}.custom.on{display:flex}
+.note{background:var(--tint);border-radius:16px;padding:12px 16px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0}
+.cards .v{font-size:32px;font-weight:800;letter-spacing:-.03em;margin:4px 0;font-variant-numeric:tabular-nums}
+.src{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--soft);color:var(--mute);border:1px solid var(--line)}.src.records{background:var(--greenbg);color:var(--green);border-color:transparent}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}.charts .wide{grid-column:1/-1}
+.charts h2,.tbl h2{font-size:18px}
+.col svg{width:100%;height:180px;display:block;margin-top:12px;overflow:visible}.col .hit{fill:transparent}.col g:hover .m{fill:var(--ink)}
+.col .m{fill:var(--brand)}.col .base{stroke:var(--line);stroke-width:1}.col text{fill:var(--mute);font-size:11px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.hb{display:grid;gap:10px;margin-top:14px}.hr{display:grid;grid-template-columns:minmax(90px,150px) 1fr 44px;gap:10px;align-items:center;font-size:14px}
+.hr .track{height:14px;border-radius:4px;background:var(--soft)}.hr .track i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--brand);min-width:2px}.hr b{text-align:right;font-variant-numeric:tabular-nums}
+.empty{display:grid;place-items:center;min-height:120px;color:var(--mute);font-size:14px;text-align:center;border:1.5px dashed var(--line);border-radius:16px;margin-top:12px;padding:12px}
+.tbl{margin-top:16px}.tbl .top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12.5px;color:var(--mute);white-space:nowrap}
+th button{font-weight:700;color:inherit}th button:after{content:" ↕";opacity:.5}th button[data-on]:after{content:" " attr(data-on);opacity:1}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums}.ref{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--mute)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.state{padding:28px;text-align:center;color:var(--mute)}
+.gate{max-width:520px;margin:60px auto;text-align:center}
+[aria-busy=true]{opacity:.55;transition:opacity .2s}
+@media(max-width:960px){.cards{grid-template-columns:1fr 1fr}.charts{grid-template-columns:1fr}}
+.cards>*{min-width:0}.ch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.src{white-space:nowrap}
+header .logo,header .btn{white-space:nowrap}
+@media(max-width:640px){.w{padding:0 16px}main h1{font-size:28px}.cards{gap:10px}.cards .pad{padding:16px}.cards .v{font-size:26px}.hr{grid-template-columns:90px 1fr 36px}
+  .ch{flex-direction:column}header .logo{font-size:24px}header .btn{padding:0 14px}.wide-only{display:none}
+  thead{display:none}tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}td{display:grid;grid-template-columns:96px 1fr;gap:8px;border:0;padding:4px 0}
+  td:before{content:attr(data-l);font-size:12px;font-weight:700;color:var(--mute)}td.t{white-space:normal}.custom.on{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><div class="w"><div class="act"><a class="logo" href="/" aria-label="Yumodi home">yum<i></i>di</a><span class="pill">Admin</span></div>
+<div class="act"><button class="btn small line" id="theme">Dark</button><a class="btn small" href="/app"><span>Open <span class="wide-only">the </span>app</span></a></div></div></header>
+<main class="w" id="main"><p class="state">Loading…</p></main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const keep = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
+const token = keep("yt"), num = n => Number(n).toLocaleString("en");
+const when = new Intl.DateTimeFormat("en-GB", {timeZone: "Africa/Kigali", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"});
+const day = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {day: "numeric", month: "short", timeZone: "UTC"});
+const PERIODS = [["today", "Today"], ["7d", "Last 7 days"], ["month", "This month"], ["all", "All time"], ["custom", "Custom"]];
+const MOOD = {comfort:"Comfort", quick:"Quick", budget:"Low cost", fresh:"Fresh & light", strong:"High protein", family:"Family", festive:"Party"};
+const SOURCE = {records: "Full history", tracked: "Since tracking began", now: "Right now"};
+const DEFAULT = {period: "7d", from: "", to: "", kind: "", status: "", q: "", sort: "new", page: "1", size: "25"};
+let F = {...DEFAULT}, KINDS = {}, busy = 0;
+
+function theme(x) { document.documentElement.dataset.theme = x; keep("yd", x); $("#theme").textContent = x === "dark" ? "Light" : "Dark"; }
+theme(keep("yd") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("#theme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+/* ---- Filters live in the address, so a report can be bookmarked and opened again ---- */
+function readUrl() { const p = new URLSearchParams(location.search); F = {...DEFAULT}; for (const k in DEFAULT) if (p.get(k)) F[k] = p.get(k); }
+function writeUrl() { const p = new URLSearchParams(); for (const k in F) if (F[k] && F[k] !== DEFAULT[k] && (F.period === "custom" || !["from", "to"].includes(k))) p.set(k, F[k]); history.replaceState(null, "", "/admin" + (p.size ? "?" + p : "")); }
+const query = (keys) => { const p = new URLSearchParams(); for (const k of keys) if (F[k]) p.set(k, F[k]); if (F.period !== "custom") { p.delete("from"); p.delete("to"); } return p.toString(); };
+
+async function api(path) {
+  let r; try { r = await fetch(path, {headers: {Authorization: "Bearer " + token}}); } catch { throw {msg: "Cannot reach Yumodi. Is the server running?"}; }
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw {status: r.status, msg: typeof d.detail === "string" ? d.detail : r.status >= 500 ? "Yumodi had a problem making this report. Please try again." : "Please check the filters."}; }
+  return r;
+}
+
+function gate(title, text, link) { $("#main").innerHTML = `<div class="card pad gate"><h1 style="font-size:26px">${title}</h1><p class="mute" style="margin:10px 0 18px">${text}</p>${link}</div>`; }
+
+function frame() {
+  $("#main").innerHTML = `<h1>Activity</h1><p class="mute">What people did on Yumodi. Times are in Rwanda time (UTC+2).</p>
+  <div class="bar" role="group" aria-label="Report filters">
+    <div class="seg" id="per">${PERIODS.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join("")}</div>
+    <div class="custom" id="cus"><label class="f">From<input class="in" type="date" id="from"></label><label class="f">To<input class="in" type="date" id="to"></label><button class="btn small" id="apply">Apply</button></div>
+    <label class="f">Activity<select class="in" id="kind"><option value="">All activity</option></select></label>
+    <label class="f">Payment status<select class="in" id="status"><option value="">Any status</option><option value="waiting">Waiting</option><option value="paid">Paid</option></select></label>
+    <label class="f" style="flex:1;min-width:180px">Search<input class="in" type="search" id="q" maxlength="40" placeholder="Name or phone number" autocomplete="off"></label>
+    <button class="btn small grey" id="reset">Reset filters</button>
+  </div>
+  <p id="err" class="warn b" role="alert"></p><div id="track"></div>
+  <div class="cards" id="cards" aria-live="polite"></div>
+  <div class="charts" id="charts"></div>
+  <section class="card pad tbl"><div class="top"><h2>Activity list <span class="mute small" id="count"></span></h2><div class="act"><button class="btn small line" id="csv">Export CSV</button><button class="btn small" id="pdf">Export PDF</button></div></div><div id="list"></div></section>`;
+  $$("#per [data-p]").forEach(b => b.onclick = () => { F.period = b.dataset.p; F.page = "1"; if (F.period !== "custom") reload(); else sync(); });
+  $("#apply").onclick = () => { F.from = $("#from").value; F.to = $("#to").value; F.page = "1"; reload(); };
+  $("#kind").onchange = e => { F.kind = e.target.value; F.page = "1"; reload(); };
+  $("#status").onchange = e => { F.status = e.target.value; F.page = "1"; reload(); };
+  let wait; $("#q").oninput = e => { clearTimeout(wait); wait = setTimeout(() => { F.q = e.target.value.trim(); F.page = "1"; reload(); }, 350); };
+  $("#reset").onclick = () => { F = {...DEFAULT}; reload(); };
+  $("#csv").onclick = () => exportFile("#csv", "/admin/activity.csv", "Export CSV");
+  $("#pdf").onclick = () => exportFile("#pdf", "/admin/activity/report", "Export PDF");
+}
+
+function sync() {
+  $$("#per [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === F.period));
+  $("#cus").classList.toggle("on", F.period === "custom");
+  $("#kind").innerHTML = `<option value="">All activity</option>` + Object.entries(KINDS).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
+  $("#from").value = F.from; $("#to").value = F.to; $("#kind").value = F.kind; $("#status").value = F.status;
+  if (document.activeElement !== $("#q")) $("#q").value = F.q;
+}
+
+/* ---- Loading ---- */
+/* Old numbers are never left on screen under an error: they would look current. The filters stay as they are. */
+function unavailable(msg, retry) {
+  $("#track").innerHTML = $("#charts").innerHTML = $("#list").innerHTML = ""; $("#count").textContent = "";
+  $("#cards").innerHTML = `<div class="card pad state" role="alert" style="grid-column:1/-1"><p class="warn b">${esc(msg)}</p>${retry ? `<p class="small" style="margin:6px 0 14px">Your filters are kept. No results are shown until the report loads.</p><button class="btn small" id="retry">Try again</button>` : ""}</div>`;
+  if (retry) $("#retry").onclick = retry;
+}
+
+async function reload() {
+  writeUrl(); sync(); $("#err").textContent = "";
+  if (F.period === "custom" && !(F.from && F.to)) { ++busy; return unavailable("Choose a start and an end date, then press Apply."); }
+  const n = ++busy; $("#main").setAttribute("aria-busy", "true");
+  try {
+    const [s, a] = await Promise.all([api("/admin/summary?" + query(["period", "from", "to", "kind", "status", "q"])).then(r => r.json()), loadList()]);
+    if (n !== busy) return; // a newer filter change is already on its way
+    KINDS = s.kinds; sync(); summary(s); list(a);
+  } catch (e) {
+    if (n !== busy) return;
+    if (e.status === 401) return gate("Please log in", "Your login has ended. Log in to the app again, then come back.", `<a class="btn" href="/app#login">Log in</a>`);
+    if (e.status === 403) return gate("Admins only", "This account is not a Yumodi admin. An admin role is given on the server.", `<a class="btn" href="/app">Back to the app</a>`);
+    unavailable(e.msg ?? "Something went wrong.", reload);
+  } finally { if (n === busy) $("#main").removeAttribute("aria-busy"); }
+}
+const loadList = () => api("/admin/activity?" + query(["period", "from", "to", "kind", "status", "q", "sort", "page", "size"])).then(r => r.json());
+async function page() {
+  writeUrl(); $("#list").setAttribute("aria-busy", "true");
+  try { list(await loadList()); }
+  catch (e) { $("#count").textContent = ""; $("#list").innerHTML = `<div class="state" role="alert"><p class="warn b">${esc(e.msg ?? "Something went wrong.")}</p><button class="btn small" id="retry-list" style="margin-top:12px">Try again</button></div>`; $("#retry-list").onclick = page; }
+  finally { $("#list").removeAttribute("aria-busy"); }
+}
+
+/* ---- Summary cards ---- */
+function summary(s) {
+  const since = s.tracking_since ? when.format(new Date(s.tracking_since)) : null;
+  $("#track").innerHTML = `<p class="note"><b>About these numbers.</b> ${since ? `Activity has been recorded since ${since}.` : "No activity has been recorded yet."} Logins, chats and credit use from before then were never recorded, so cards marked <span class="src">Since tracking began</span> start there. Cards marked <span class="src records">Full history</span> come from accounts, unlocks and payments that were always kept.</p>`;
+  $("#cards").innerHTML = s.cards.map(c => `<div class="card pad"><div class="ch"><span class="small b">${esc(c.label)}</span><span class="src ${c.source}">${SOURCE[c.source]}</span></div><div class="v">${num(c.value)}${c.unit ? ` <span class="small mute">${c.unit}</span>` : ""}</div><p class="tiny mute">${esc(c.note)}</p></div>`).join("");
+  const ch = s.charts, filt = F.kind || F.status ? " (with the activity and status filters)" : "";
+  $("#charts").innerHTML = [
+    panel("Activity per day" + filt, `${num(ch.activity.reduce((a, d) => a + d.events, 0))} activities`, cols(ch.activity, "events", d => `${day(d.day)}: ${d.events} activities by ${d.people} ${d.people === 1 ? "person" : "people"}`), "wide"),
+    panel("Credits used per day", `${num(ch.credits.reduce((a, d) => a + d.credits, 0))} credits`, cols(ch.credits, "credits", d => `${day(d.day)}: ${d.credits} credits`)),
+    panel("Unlocks by mood", "Each unlock counts for the mood its recipe fits best", rows(ch.moods.map(m => ({name: MOOD[m.key] ?? m.key, count: m.count})), "No recipes unlocked in this range.")),
+    panel("Most unlocked recipes", "Top 5", rows(ch.recipes, "No recipes unlocked in this range.")),
+    panel("Chat languages", "Language the chat model found", rows(ch.languages, "No chat messages in this range.")),
+    panel("Payments by status", "Payments started in these dates, by their status now. Test-mode payments move no money.", rows(ch.payments.map(p => ({name: p.key[0].toUpperCase() + p.key.slice(1), count: p.count})), "No payments in this range.")),
+  ].join("");
+}
+const panel = (title, sub, body, cls = "") => `<section class="card pad ${cls}"><h2>${esc(title)}</h2><p class="tiny mute">${esc(sub)}</p>${body}</section>`;
+
+/* One measure per chart, one colour; every bar has a hover label and the list below holds the details. */
+function cols(data, key, label) {
+  if (!data.length || !data.some(d => d[key])) return `<div class="empty">Nothing recorded in this range.</div>`;
+  const W = 600, H = 170, gap = 2, n = data.length, w = Math.max(1, (W - gap * (n - 1)) / n), max = Math.max(...data.map(d => d[key]));
+  const bar = (x, h) => { const r = Math.min(4, w / 2, h), y = H - h; return `M${x},${H}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${H}Z`; };
+  const marks = data.map((d, i) => { const x = i * (w + gap), h = d[key] ? Math.max(2, (H - 14) * d[key] / max) : 0; return `<g><title>${esc(label(d))}</title><rect class="hit" x="${x - gap / 2}" y="0" width="${w + gap}" height="${H}"></rect>${h ? `<path class="m" d="${bar(x, h)}"></path>` : ""}</g>`; }).join("");
+  return `<div class="col"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Bar chart, highest day ${max}"><text x="0" y="10">${num(max)}</text>${marks}<line class="base" x1="0" x2="${W}" y1="${H}" y2="${H}"></line></svg><div class="axis"><span>${day(data[0].day)}</span>${n > 2 ? `<span>${day(data[n >> 1].day)}</span>` : ""}<span>${day(data[n - 1].day)}</span></div></div>`;
+}
+function rows(items, none) {
+  if (!items.some(x => x.count)) return `<div class="empty">${esc(none)}</div>`;
+  const max = Math.max(...items.map(x => x.count));
+  return `<div class="hb">${items.map(x => `<div class="hr" title="${esc(x.name)}: ${x.count}"><span>${esc(x.name)}</span><div class="track"><i style="width:${x.count ? 100 * x.count / max : 0}%"></i></div><b>${num(x.count)}</b></div>`).join("")}</div>`;
+}
+
+/* ---- Activity list ---- */
+function list(a) {
+  $("#count").textContent = `(${num(a.total)})`;
+  if (!a.rows.length) { $("#list").innerHTML = `<p class="state">No activity matches these filters. Try a longer range or reset the filters.</p>`; return; }
+  const sortBtn = (k, n) => `<button data-sort="${k}" ${F.sort === k || (k === "new" && F.sort === "old") ? `data-on="${F.sort === "old" ? "↑" : "↓"}"` : ""}>${n}</button>`;
+  $("#list").innerHTML = `<table><thead><tr><th>${sortBtn("new", "Time")}</th><th>Person</th><th>${sortBtn("type", "Activity")}</th><th>Description</th><th>Status</th><th>Reference</th></tr></thead><tbody>${a.rows.map(r => `<tr>
+    <td class="t" data-l="Time">${when.format(new Date(r.at))}</td>
+    <td data-l="Person"><div><b>${esc(r.user.name || "No name")}</b><br><span class="tiny mute">${esc(r.user.phone)}</span></div></td>
+    <td data-l="Activity"><div><span class="pill">${esc(r.type)}</span></div></td><td data-l="Description">${esc(r.text)}</td>
+    <td data-l="Status"><div>${r.status ? `<span class="pill ${r.status === "paid" ? "g" : ""}">${esc(r.status)}</span>` : '<span class="mute">–</span>'}${r.test ? ' <span class="tiny mute">test</span>' : ""}</div></td>
+    <td data-l="Reference" class="ref">${r.ref ? esc(r.ref.length > 20 ? r.ref.slice(0, 8) + "…" : r.ref) : "–"}</td></tr>`).join("")}</tbody></table>
+  <div class="pager"><label class="f" style="flex-direction:row;display:flex;align-items:center;gap:8px">Rows<select class="in" id="size">${[25, 50, 100].map(n => `<option ${+F.size === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+  <button class="btn small grey" id="prev" ${a.page <= 1 ? "disabled" : ""}>Previous</button><span class="small">Page ${a.page} of ${a.pages}</span><button class="btn small grey" id="next" ${a.page >= a.pages ? "disabled" : ""}>Next</button></div>`;
+  $$("[data-sort]").forEach(b => b.onclick = () => { F.sort = b.dataset.sort === "new" ? (F.sort === "new" ? "old" : "new") : "type"; F.page = "1"; page(); });
+  $("#prev").onclick = () => { F.page = String(a.page - 1); page(); }; $("#next").onclick = () => { F.page = String(a.page + 1); page(); };
+  $("#size").onchange = e => { F.size = e.target.value; F.page = "1"; page(); };
+}
+
+/* CSV and PDF: the same filters as the screen, made by the server, saved under the name the server gives. */
+async function exportFile(id, path, label) {
+  const b = $(id); b.disabled = true; b.textContent = "Preparing…"; $("#err").textContent = "";
+  try {
+    const r = await api(path + "?" + query(["period", "from", "to", "kind", "status", "q", "sort"]));
+    const name = r.headers.get("x-report-filename") ?? /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "yumodi-activity";
+    const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(await r.blob()), download: name}); a.click(); URL.revokeObjectURL(a.href);
+  } catch (e) { $("#err").textContent = e.msg ?? "Could not export."; $("#err").scrollIntoView({block: "center"}); }
+  finally { b.disabled = false; b.textContent = label; }
+}
+
+if (!token) gate("Please log in", "Log in to the Yumodi app with an admin account, then open this page again.", `<a class="btn" href="/app#login">Log in</a>`);
+else { readUrl(); frame(); reload(); }
+</script>
+</body>
+</html>

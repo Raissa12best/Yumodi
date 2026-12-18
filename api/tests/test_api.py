@@ -1,45 +1,14 @@
 """Tests of what must never break: safety, money, login, privacy, and the AI answers."""
 import io
-import os
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
-from pathlib import Path
 
 import pytest
+from PIL import Image
 
-os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp()) / 'test.db'}"
-os.environ["YUMODI_ENV"] = "dev"
+from yumodi import ai, main
 
-from fastapi.testclient import TestClient  # noqa: E402
-from PIL import Image  # noqa: E402
-
-from yumodi import ai, main  # noqa: E402
-
-main.LIMITS.clear()  # request limits are checked on their own below
-WEEK = date.today().isoformat()
-_n = iter(range(1, 9999))
-
-
-@pytest.fixture(scope="session")
-def api():
-    with TestClient(main.app) as c:
-        yield c
-
-
-@pytest.fixture
-def user(api):
-    phone = f"078{next(_n):07d}"
-    code = api.post("/login/code", json={"phone": phone}).json()["test_code"]
-    r = api.post("/login", json={"phone": phone, "code": code}).json()
-    api_headers = {"Authorization": f"Bearer {r['token']}"}
-
-    class U:
-        me = r["me"]
-
-        def __getattr__(self, verb):
-            return lambda url, **k: getattr(api, verb)(url, headers=api_headers, **k)
-    return U()
+WEEK = date.today().isoformat()  # the database, client and `user` fixture are in conftest.py
 
 
 # ---- Login ----

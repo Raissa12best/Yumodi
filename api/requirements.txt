@@ -7,3 +7,4 @@ pillow
 python-multipart
 pyjwt
 psycopg[binary,pool]
+fpdf2
