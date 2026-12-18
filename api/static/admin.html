@@ -132,7 +132,7 @@ async function reload() {
     KINDS = s.kinds; sync(); summary(s); list(a);
   } catch (e) {
     if (n !== busy) return;
-    if (e.status === 401) return gate("Please log in", "Your login has ended. Log in to the app again, then come back.", `<a class="btn" href="/app#login">Log in</a>`);
+    if (e.status === 401) return gate("Please log in", "Your login has ended. Log in again and you will come back here.", loginLink());
     if (e.status === 403) return gate("Admins only", "This account is not a Yumodi admin. An admin role is given on the server.", `<a class="btn" href="/app">Back to the app</a>`);
     unavailable(e.msg ?? "Something went wrong.", reload);
   } finally { if (n === busy) $("#main").removeAttribute("aria-busy"); }
@@ -194,6 +194,9 @@ function list(a) {
   $("#size").onchange = e => { F.size = e.target.value; F.page = "1"; page(); };
 }
 
+/* The app logs the person in, then returns them to this page with the same filters. */
+const loginLink = () => `<a class="btn" href="/app#login?next=${encodeURIComponent(location.pathname + location.search)}">Log in</a>`;
+
 /* CSV and PDF: the same filters as the screen, made by the server, saved under the name the server gives. */
 async function exportFile(id, path, label) {
   const b = $(id); b.disabled = true; b.textContent = "Preparing…"; $("#err").textContent = "";
@@ -205,7 +208,7 @@ async function exportFile(id, path, label) {
   finally { b.disabled = false; b.textContent = label; }
 }
 
-if (!token) gate("Please log in", "Log in to the Yumodi app with an admin account, then open this page again.", `<a class="btn" href="/app#login">Log in</a>`);
+if (!token) gate("Please log in", "Log in with an admin account and you will come back here.", loginLink());
 else { readUrl(); frame(); reload(); }
 </script>
 </body>

@@ -118,6 +118,19 @@ ai/              code that trains and tests the models
 Run the tests: `cd api`, then once `..\ai\.venv\Scripts\python -m pip install pytest httpx pypdf`, then
 `..\ai\.venv\Scripts\python -m pytest -q`
 
+Navigation in a real browser (Back, Forward, refresh, links, login return, phone size), with Node.js 22 or newer and
+Edge or Chrome. It makes its own test accounts, so start a second server on a throwaway database first (in `api`):
+
+```
+set DATABASE_URL=sqlite:///%TEMP%\nav-test.db
+set YUMODI_ENV=dev
+..\ai\.venv\Scripts\python -m uvicorn yumodi.main:app --port 8002
+```
+
+Then, in another window in `api`:
+`node tests\browser\navigation.mjs "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" http://127.0.0.1:8002`.
+It asks for 4 login codes; the server allows 5 a minute, so wait a minute between runs.
+
 ## Set up on another computer
 
 Install Python 3.12, then in this folder:

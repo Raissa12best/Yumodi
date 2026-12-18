@@ -19,10 +19,12 @@ const P = {home:"M3 11 12 4l9 7v9h-6v-6H9v6H3z", search:"M11 4a7 7 0 1 0 0 14 7 
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 /* ---- Talking to the server ---- */
+const STALE = Object.assign(Error("This screen was left."), {stale: true});
 async function api(path, o = {}) {
-  const h = token ? {Authorization: "Bearer " + token} : {};
+  const h = token ? {Authorization: "Bearer " + token} : {}, n = drawn;
   if (o.json) { h["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json); o.method ??= "POST"; }
-  let r; try { r = await fetch(path, {...o, headers: h}); } catch { throw Error("Cannot reach Yumodi. Is the server running?"); }
+  let r; try { r = await fetch(path, {...o, headers: h}); } catch { throw n !== drawn && !o.method ? STALE : Error("Cannot reach Yumodi. Is the server running?"); }
+  if (n !== drawn && !o.method) throw STALE; // a reading that arrives after the person moved on must not draw over the new screen
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && token) { logout(); throw Error("Please log in again."); }
   if (!r.ok) throw Error(typeof d.detail === "string" ? d.detail : "Please check what you typed.");
@@ -37,9 +39,24 @@ async function download(path) {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 const toast = m => { const e = $("#toast"); e.textContent = m; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = "none", 2000); };
-const run = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
-const go = h => location.hash === "#" + h ? render() : location.hash = h;
+const run = f => async (...a) => { try { await f(...a); } catch (e) { if (!e.stale) toast(e.message); } };
 function logout() { token = me = null; chatLog = []; keep("yt", null); go("welcome"); }
+
+/* ---- Where the person is. The address says the screen; each app screen in the browser history has a number (at),
+   so Back knows whether an app screen is behind it, and falls back to the screen's parent (UP) when it was opened directly. ---- */
+let at = 0, started = false, swapping = false, drawn = 0; const scrolls = {};
+const go = h => location.hash === "#" + h ? render() : location.hash = h;
+const swap = h => { if (location.hash === "#" + h) return render(); swapping = true; location.replace("#" + h); }; // instead of this screen, no new history step
+const UP = {login: "welcome", code: "login", setup: "me", cook: "explore", book: "explore", snap: "home", pantry: "home", results: "pantry", chat: "home", shop: "plan", markets: "shop", recipe: "home", wallet: "home", news: "home", activity: "me", me: "home"};
+const SECTION = {cook: "explore", book: "explore", shop: "plan", markets: "plan"}; // the tab to light up on screens under it
+const route = () => { const [path, q = ""] = location.hash.slice(1).split("?"), [name, ...args] = path.split("/"); return {name, args, query: new URLSearchParams(q)}; };
+const forRecipe = q => /^recipe\/[\w-]+$/.test(q.get("for") ?? "") ? q.get("for") : null; // wallet?for=recipe/x: came to buy credits for that recipe
+function up() { const {name, args, query} = route(); return name === "cooking" ? "recipe/" + args[0] : name === "wallet" && forRecipe(query) || UP[name] || "home"; }
+function back() { if (at > 0) history.back(); else swap(up()); }
+const note = q => { try { history.replaceState(history.state, "", location.hash.split("?")[0] + (String(q) ? "?" + q : "")); } catch { /* the browser limits how often */ } }; // filters into the address, no history step
+/* Where to go after logging in: a screen of this app, or the admin page (only that page, never another site). */
+const later = v => { try { if (v === undefined) return sessionStorage.getItem("ya"); v ? sessionStorage.setItem("ya", v) : sessionStorage.removeItem("ya"); } catch { /* private mode */ } };
+function arrive() { const a = later(); later(null); if (/^\/admin(\?|$)/.test(a ?? "")) location.assign(a); else swap(a || "home"); }
 const mark = (kind, item, value = 1) => api("/marks", {json: {kind, item, value}});
 
 /* ---- Small pieces ---- */
@@ -53,18 +70,18 @@ const shortTime = r => r.minutes ? (r.minutes_ai ? "about " : "") + r.minutes + 
 const chips = (list, on, attr) => list.map(([k, n]) => `<button class="chip" ${attr}="${k}" aria-pressed="${on(k)}">${esc(n)}</button>`).join("");
 const safe = r => !r.flags.some(f => (me?.prefs.avoid ?? []).some(a => FLAGS[a].includes(f)));
 const byId = id => C.recipes.find(r => r.id === id);
-function set(html) { view.innerHTML = `<div class="s">${html}</div>`; view.scrollTop = 0; view.classList.remove("in"); void view.offsetWidth; view.classList.add("in"); }
+function set(html) { drawn++; view.innerHTML = `<div class="s">${html}</div>`; view.scrollTop = 0; view.classList.remove("in"); void view.offsetWidth; view.classList.add("in"); }
 let lastFocus;
 function sheet(html) { lastFocus = document.activeElement; $("#sheet").innerHTML = `<div class="s">${html}</div>`; $("#bd").classList.add("on"); $("#sheet").focus(); }
 function close_() { $("#bd").classList.remove("on"); clearInterval(sheet.t); lastFocus?.focus?.(); }
 $("#bd").onclick = e => { if (e.target.id === "bd") close_(); };
 addEventListener("keydown", e => { if (e.key === "Escape") close_(); });
 const stop = () => { clearInterval(clock); window.speechSynthesis?.cancel(); cam?.getTracks().forEach(x => x.stop()); cam = null; };
-document.addEventListener("click", e => { const b = e.target.closest("[data-go],[data-back],[data-close]"); if (!b) return; if (b.dataset.go !== undefined) { close_(); go(b.dataset.go); } else if ("back" in b.dataset) history.length > 1 ? history.back() : go("home"); else close_(); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-go],[data-back],[data-close]"); if (!b) return; if (b.dataset.go !== undefined) { close_(); go(b.dataset.go); } else if ("back" in b.dataset) back(); else close_(); });
 
 /* ---- Welcome and login ---- */
 const OPEN = new Set(["splash", "welcome", "login", "code"]);
-let slide = 0, login = {}, setup = {};
+let slide = 0, login = {}, setup = {}, planNow = false;
 const SLIDES = [["ai-isombe", "Cook with what you have", "Take a photo of your food and get meals you can cook today."], ["ai-market", "Know the price first", "Real market prices from the World Food Programme, next to every plan."], ["ai-githeri", "Your week, planned", "Seven dinners for your family, with your budget in mind."]];
 const SCREENS = {
   splash() { set(`<div class="center" style="padding:200px 0 120px"><div class="logo" style="font-size:64px">yum<i></i>di</div><p class="mute" style="margin-top:14px">Food that matches your mood</p></div><button class="btn wide" data-go="welcome">${t("Continue")}</button>`); },
@@ -79,11 +96,11 @@ const SCREENS = {
     $("#f").onsubmit = run(async e => { e.preventDefault(); login = await api("/login/code", {json: {phone: $("#ph").value}}); login.typed = ""; go("code"); });
   },
   code() {
-    if (!login.phone) return go("login");
+    if (!login.phone) return swap("login");
     set(`${top_("")}<div class="center"><h1>${t("Enter your code")}</h1><p class="mute">${esc(login.phone)}</p></div><div class="otp" id="otp" aria-live="polite"></div><div class="card tintc center small">Test mode: no SMS is sent.<br>Your code is <b id="tc">${login.test_code}</b></div><button class="btn wide" id="ok">${t("Continue")}</button><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(k => k === "" ? "<span></span>" : `<button data-k="${k}" ${k === "⌫" ? 'aria-label="Delete"' : ""}>${k}</button>`).join("")}</div>`);
     const draw = () => { $("#otp").innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<span class="${n === login.typed.length ? "on" : ""}">${login.typed[n] ?? ""}</span>`).join(""); $("#ok").disabled = login.typed.length < 6; };
     const key = k => { if (k === "⌫") login.typed = login.typed.slice(0, -1); else if (login.typed.length < 6) login.typed += k; draw(); if (login.typed.length === 6 && k !== "⌫") enter(); };
-    const enter = run(async () => { try { const r = await api("/login", {json: {phone: login.phone, code: login.typed}}); token = r.token; me = r.me; keep("yt", token); if (r.new) { setup = {step: 0, name: "", ...me.prefs, lang}; go("setup"); } else { go(SCREENS.after || "home"); SCREENS.after = null; } } catch (e) { login.typed = ""; draw(); throw e; } });
+    const enter = run(async () => { try { const r = await api("/login", {json: {phone: login.phone, code: login.typed}}); token = r.token; me = r.me; keep("yt", token); if (r.new) { setup = {step: 0, name: "", ...me.prefs, lang, fresh: true}; swap("setup"); } else arrive(); } catch (e) { login.typed = ""; draw(); throw e; } });
     $$("[data-k]").forEach(b => b.onclick = () => key(b.dataset.k)); $("#ok").onclick = enter; draw();
     SCREENS.key = e => { if (location.hash === "#code" && (/^\d$/.test(e.key) || e.key === "Backspace")) key(e.key === "Backspace" ? "⌫" : e.key); };
   },
@@ -95,17 +112,22 @@ const SCREENS = {
       moods: () => `<h1>How do you like to cook?</h1><div>${C.moods.map(m => opt(m, MOOD[m], setup.moods.includes(m))).join("")}</div>`,
       house: () => `<h1>About your home</h1><img src="/photos/ai-market.jpg" alt="Market vegetables (AI picture)" style="height:130px;width:100%;object-fit:cover;border-radius:24px"><div><label class="l" for="nm">${t("Your name")}</label><input class="field" id="nm" maxlength="60" value="${esc(setup.name)}"></div><div class="card"><b>${t("People at home")}</b><div class="row bt" style="margin-top:10px"><button class="ic" id="mn" aria-label="Fewer people" style="background:var(--raise)">−</button><span class="big" id="pp">${setup.people}</span><button class="ic" id="pl" aria-label="More people" style="background:var(--brand);color:var(--onbrand)">+</button></div></div><div class="card"><b>${t("Weekly budget")}</b><div class="big center" id="bv">${rwf(setup.budget)}</div><input type="range" id="bd2" min="5000" max="100000" step="1000" value="${setup.budget}" aria-label="${t("Weekly budget")}"><div class="chips wrap" style="justify-content:center">${chips([[15000, "15,000"], [30000, "30,000"], [70000, "70,000"]], k => k === setup.budget, "data-b")}</div></div>`,
       avoid: () => `<h1>${t("Anything you must avoid?")}</h1><p class="mute">Yumodi leaves these out every time. Always check labels yourself if you have an allergy.</p><div>${Object.entries(AVOID).map(([k, n]) => opt(k, n, setup.avoid.includes(k))).join("")}</div>`}[s];
-    set(`<div class="row bt"><span class="tiny b brand">STEP ${setup.step + 1} OF ${steps.length}</span><button class="small b brand" id="sk" style="min-height:44px">${t("Skip for now")}</button></div><div class="seg">${steps.map((_, n) => `<i class="${n <= setup.step ? "on" : ""}"></i>`).join("")}</div>${body()}<button class="btn wide" id="nx">${t("Continue")}</button>`);
+    const prev = setup.step > 0 || !setup.fresh; // a new account has no screen behind its first step
+    set(`<div class="row bt">${prev ? `<button class="ic" id="sb" aria-label="${t("Back")}">${ic("back")}</button>` : ""}<span class="tiny b brand grow">STEP ${setup.step + 1} OF ${steps.length}</span><button class="small b brand" id="sk" style="min-height:44px">${t("Skip for now")}</button></div><div class="seg">${steps.map((_, n) => `<i class="${n <= setup.step ? "on" : ""}"></i>`).join("")}</div>${body()}<button class="btn wide" id="nx">${t("Continue")}</button>`);
     $$("[data-v]").forEach(b => b.onclick = () => { if (s === "lang") { setup.lang = lang = b.dataset.v; keep("yl", lang); SCREENS.setup(); } else { tog(s === "moods" ? "moods" : "avoid", b.dataset.v); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); } });
     if (s === "house") { const n = d => { setup.people = Math.min(20, Math.max(1, setup.people + d)); $("#pp").textContent = setup.people; }, bud = v => { setup.budget = +v; $("#bv").textContent = rwf(v); $("#bd2").value = v; $$("[data-b]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.b === +v)); }; $("#mn").onclick = () => n(-1); $("#pl").onclick = () => n(1); $("#bd2").oninput = e => bud(e.target.value); $$("[data-b]").forEach(b => b.onclick = () => bud(b.dataset.b)); $("#nm").oninput = e => setup.name = e.target.value; }
-    const next = run(async () => { if (setup.step < steps.length - 1) { setup.step++; return SCREENS.setup(); } const {name, people, budget, avoid, moods} = setup; me = await api("/me", {method: "PATCH", json: {name, people, budget, avoid, moods, lang}}); setup = {}; mood = null; go("building"); });
+    const next = run(async () => { if (setup.step < steps.length - 1) { setup.step++; return SCREENS.setup(); } const {name, people, budget, avoid, moods} = setup; me = await api("/me", {method: "PATCH", json: {name, people, budget, avoid, moods, lang}}); setup = {}; mood = null; planNow = true; swap("building"); });
     $("#nx").onclick = next; $("#sk").onclick = next;
+    if (prev) $("#sb").onclick = () => { if (setup.step > 0) { setup.step--; SCREENS.setup(); } else { setup = {}; back(); } }; // first step: leave without saving
   },
   async building() {
+    if (!planNow) return swap("plan"); // only right after setup: coming back here must not make the week plan again
+    planNow = false;
     const L = ["Your choices are saved", "Food to avoid is blocked", "Planning seven dinners", "Adding market prices"];
     set(`<div class="center" style="padding-top:40px"><h1>Building your plan…</h1></div><div class="card"><div class="bar"><i id="pb" style="width:20%"></i></div><br><ul class="s">${L.map((x, n) => `<li class="row small" id="l${n}">${n < 2 ? `<span class="green">${ic("check")}</span>` : '<span style="width:20px"></span>'}${x}</li>`).join("")}</ul></div><div id="done"></div>`);
     const p = await api("/plan/" + WEEK, {json: {}}); for (const n of [2, 3]) $("#l" + n).innerHTML = `<span class="green">${ic("check")}</span>${L[n]}`; $("#pb").style.width = "100%";
-    $("#done").innerHTML = `<div class="card tintc"><h2 class="brand">Your gift: ${me.credits} credits</h2><p class="small" style="margin:8px 0">${p.days.filter(Boolean).length} dinners are planned. Use your credits to open guided cooking.</p></div><br><button class="btn wide" data-go="home">${t("Continue")}</button>`;
+    $("#done").innerHTML = `<div class="card tintc"><h2 class="brand">Your gift: ${me.credits} credits</h2><p class="small" style="margin:8px 0">${p.days.filter(Boolean).length} dinners are planned. Use your credits to open guided cooking.</p></div><br><button class="btn wide" id="cn">${t("Continue")}</button>`;
+    $("#cn").onclick = arrive;
   },
   /* ---- Home ---- */
   async home() {
@@ -124,15 +146,17 @@ const SCREENS = {
   },
   /* ---- Explore ---- */
   explore() {
-    const o = [...new Set(C.recipes.map(r => r.origin))];
+    const o = [...new Set(C.recipes.map(r => r.origin))], u = route().query;
+    if (u.size) filters = {q: u.get("q") ?? "", origin: u.get("origin") ?? "", fast: u.has("fast"), photo: u.has("photo")}; // a refresh or a link keeps the search
     set(`<h1>${t("Explore")}</h1><div class="row"><input class="field grow" id="q" placeholder="Search dish or food" aria-label="Search" value="${esc(filters.q)}"><button class="ic" id="fi" aria-label="Filters">${ic("filter")}</button></div><div class="chips">${chips([["", "All"], ...o.map(x => [x, x])], k => k === filters.origin, "data-o")}</div><div id="ls"></div><h2>Cooks to know</h2><p class="tiny mute">${esc(C.cooks.notice)}</p><div>${C.cooks.cooks.map(k => `<button class="item" data-go="cook/${k.id}"><span class="ic brand b">${k.name.slice(0, 2)}</span><span class="grow"><b>${esc(k.name)}</b><br><span class="tiny mute">${esc(k.role)}</span></span></button>`).join("")}</div><h2>Cookbook</h2><button class="item" data-go="book"><span class="th nopic">Uruhimbi</span><span class="grow"><b>${esc(C.cooks.book.title)}</b><br><span class="tiny mute">Free book, FAO and Rwanda Arts Initiative</span></span></button>`);
-    const list = () => { const q = filters.q.toLowerCase(), r = C.recipes.filter(r => safe(r) && (!filters.origin || r.origin === filters.origin) && (!filters.photo || r.photo) && (!filters.fast || r.minutes && r.minutes <= 30) && (r.name.toLowerCase().includes(q) || r.foods.some(f => { const x = C.foods.find(y => y.id === f); return x && [...x.en, ...x.rw, ...x.fr].some(w => w.includes(q)); }))); $("#ls").innerHTML = r.slice(0, 60).map(x => item(x)).join("") || "<p>Nothing found. Try another word or fewer filters.</p>"; };
+    const list = () => { const q = filters.q.toLowerCase(), r = C.recipes.filter(r => safe(r) && (!filters.origin || r.origin === filters.origin) && (!filters.photo || r.photo) && (!filters.fast || r.minutes && r.minutes <= 30) && (r.name.toLowerCase().includes(q) || r.foods.some(f => { const x = C.foods.find(y => y.id === f); return x && [...x.en, ...x.rw, ...x.fr].some(w => w.includes(q)); }))); $("#ls").innerHTML = r.slice(0, 60).map(x => item(x)).join("") || "<p>Nothing found. Try another word or fewer filters.</p>";
+      note(new URLSearchParams({...filters.q && {q: filters.q}, ...filters.origin && {origin: filters.origin}, ...filters.fast && {fast: 1}, ...filters.photo && {photo: 1}})); };
     $("#q").oninput = e => { filters.q = e.target.value; list(); }; $$("[data-o]").forEach(b => b.onclick = () => { filters.origin = b.dataset.o; $$("[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); list(); });
-    $("#fi").onclick = () => { sheet(`<h2>Filters</h2>${[["fast", "30 minutes or less (known times only)"], ["photo", "With a picture"]].map(([k, n]) => `<div class="row bt"><b>${n}</b><button class="sw" role="switch" aria-checked="${filters[k]}" aria-label="${n}" data-f="${k}"></button></div>`).join("")}<button class="btn wide" data-close>Show recipes</button><button class="btn wide grey" id="rs">Reset</button>`); $$("[data-f]").forEach(b => b.onclick = () => { filters[b.dataset.f] = !filters[b.dataset.f]; b.setAttribute("aria-checked", filters[b.dataset.f]); list(); }); $("#rs").onclick = () => { filters = {q: "", origin: "", fast: false, photo: false}; close_(); SCREENS.explore(); }; };
+    $("#fi").onclick = () => { sheet(`<h2>Filters</h2>${[["fast", "30 minutes or less (known times only)"], ["photo", "With a picture"]].map(([k, n]) => `<div class="row bt"><b>${n}</b><button class="sw" role="switch" aria-checked="${filters[k]}" aria-label="${n}" data-f="${k}"></button></div>`).join("")}<button class="btn wide" data-close>Show recipes</button><button class="btn wide grey" id="rs">Reset</button>`); $$("[data-f]").forEach(b => b.onclick = () => { filters[b.dataset.f] = !filters[b.dataset.f]; b.setAttribute("aria-checked", filters[b.dataset.f]); list(); }); $("#rs").onclick = () => { filters = {q: "", origin: "", fast: false, photo: false}; note(""); close_(); SCREENS.explore(); }; };
     list();
   },
   async cook(id) {
-    const k = C.cooks.cooks.find(x => x.id === id); if (!k) return go("explore"); const on = !!(await api("/marks")).follow[id];
+    const k = C.cooks.cooks.find(x => x.id === id); if (!k) return swap("explore"); const on = !!(await api("/marks")).follow[id];
     set(`${top_("")}<div class="center s"><span class="ic brand" style="width:110px;height:110px;margin:auto;font-size:34px;font-weight:800">${k.name.slice(0, 2)}</span><h1>${esc(k.name)}</h1><p class="brand b">${esc(k.role)}</p><button class="btn ${on ? "grey" : ""}" id="fo">${on ? "Following" : "Follow"}</button></div><div class="card"><p>${esc(k.about)}</p></div>${k.dishes.length ? `<h2>Dishes</h2><div class="chips wrap">${k.dishes.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : ""}<p class="small">Source: <a href="${esc(k.source)}" target="_blank" rel="noopener">${esc(k.source_name)}</a></p><p class="tiny mute">${esc(C.cooks.notice)}</p>`);
     $("#fo").onclick = run(async () => { await mark("follow", id, on ? 0 : 1); SCREENS.cook(id); });
   },
@@ -208,18 +232,18 @@ const SCREENS = {
     <p class="tiny mute">By ${r.credit.writers.map(esc).join(", ")} and other writers on <a href="${esc(r.credit.url)}" target="_blank" rel="noopener">Wikibooks</a>, ${r.credit.license}.</p>`);
     $("#mn").onclick = () => r.people > 1 && run(SCREENS.recipe)(id, r.people - 1); $("#pl").onclick = () => r.people < 20 && run(SCREENS.recipe)(id, r.people + 1);
     $("#sv").onclick = run(async () => { await mark("save", id, r.saved ? 0 : 1); await SCREENS.recipe(id, people); });
-    if ($("#un")) $("#un").onclick = () => { const ok = me.pass || me.credits >= 5; sheet(`<div class="center s"><span class="brand" style="font-size:44px">${ic("lock")}</span><h2>Open guided cooking</h2><p>${esc(r.name)}</p></div><div class="card"><div class="row bt"><span>You have</span><b>${me.pass ? "Weekly pass" : me.credits + " " + t("credits")}</b></div><div class="row bt"><span>This recipe</span><b>${me.pass ? "Free" : "−5"}</b></div></div><p class="tiny mute">The recipe text is open on Wikibooks. Credits pay for guided cooking in the app.</p>${ok ? `<button class="btn wide" id="yes">${t("Unlock")}</button>` : '<button class="btn wide" data-go="wallet">Get credits</button>'}<button class="btn wide grey" data-close>${t("Back")}</button>`); if (ok) $("#yes").onclick = run(async () => { me = await api("/unlock/" + id, {method: "POST"}); close_(); toast("Unlocked"); await SCREENS.recipe(id, people); }); };
+    if ($("#un")) $("#un").onclick = () => { const ok = me.pass || me.credits >= 5; sheet(`<div class="center s"><span class="brand" style="font-size:44px">${ic("lock")}</span><h2>Open guided cooking</h2><p>${esc(r.name)}</p></div><div class="card"><div class="row bt"><span>You have</span><b>${me.pass ? "Weekly pass" : me.credits + " " + t("credits")}</b></div><div class="row bt"><span>This recipe</span><b>${me.pass ? "Free" : "−5"}</b></div></div><p class="tiny mute">The recipe text is open on Wikibooks. Credits pay for guided cooking in the app.</p>${ok ? `<button class="btn wide" id="yes">${t("Unlock")}</button>` : `<button class="btn wide" data-go="wallet?for=recipe/${id}">Get credits</button>`}<button class="btn wide grey" data-close>${t("Back")}</button>`); if (ok) $("#yes").onclick = run(async () => { me = await api("/unlock/" + id, {method: "POST"}); close_(); toast("Unlocked"); await SCREENS.recipe(id, people); }); };
   },
   async cooking(id, n) {
-    n = +n || 0; const r = await api("/recipes/" + id); if (!r.open) return go("recipe/" + id); n = Math.min(Math.max(n, 0), r.steps.length - 1);
+    n = +n || 0; const r = await api("/recipes/" + id); if (!r.open) return swap("recipe/" + id); n = Math.min(Math.max(n, 0), r.steps.length - 1);
     const m = r.steps[n].match(/(\d+)(?:\s*[–-]\s*\d+)?\s*(min|hour)/i), all = m ? +m[1] * (m[2][0].toLowerCase() === "h" ? 3600 : 60) : 0; let left = all, on = false;
     const clk = () => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-    set(`<div class="top"><button class="ic" data-go="recipe/${id}" aria-label="Close">✕</button><h1>${esc(r.name)}</h1></div><div class="bar"><i style="width:${100 * (n + 1) / r.steps.length}%"></i></div><div class="row bt"><span class="pill">Step ${n + 1} of ${r.steps.length}</span><button class="btn small grey" id="rd">${t("Read aloud")}</button></div><p style="font-size:23px;line-height:1.45;font-weight:600">${esc(r.steps[n])}</p>${all ? `<div class="card s"><div class="ring" id="rg" style="--p:100"><span class="big" id="tm">${clk()}</span></div><div class="row"><button class="btn grow" id="st">Start timer</button><button class="btn grey" id="ad">+1 min</button></div></div>` : ""}<div class="row">${n ? `<button class="btn grey" id="pv">${t("Back")}</button>` : ""}<button class="btn grow" id="nx">${n + 1 < r.steps.length ? t("Next step") : t("Finish")}</button></div>`);
+    set(`<div class="top"><button class="ic" data-back aria-label="Close">✕</button><h1>${esc(r.name)}</h1></div><div class="bar"><i style="width:${100 * (n + 1) / r.steps.length}%"></i></div><div class="row bt"><span class="pill">Step ${n + 1} of ${r.steps.length}</span><button class="btn small grey" id="rd">${t("Read aloud")}</button></div><p style="font-size:23px;line-height:1.45;font-weight:600">${esc(r.steps[n])}</p>${all ? `<div class="card s"><div class="ring" id="rg" style="--p:100"><span class="big" id="tm">${clk()}</span></div><div class="row"><button class="btn grow" id="st">Start timer</button><button class="btn grey" id="ad">+1 min</button></div></div>` : ""}<div class="row">${n ? `<button class="btn grey" id="pv">${t("Back")}</button>` : ""}<button class="btn grow" id="nx">${n + 1 < r.steps.length ? t("Next step") : t("Finish")}</button></div>`);
     const show = () => { if (!$("#tm")) return clearInterval(clock); $("#tm").textContent = clk(); $("#rg").style.setProperty("--p", Math.min(100, 100 * left / all)); };
     if (all) { $("#st").onclick = () => { on = !on; $("#st").textContent = on ? "Pause" : "Start timer"; clearInterval(clock); if (on) clock = setInterval(() => { if (left <= 0) { clearInterval(clock); on = false; $("#st").textContent = "Start timer"; return toast("Time is up."); } left--; show(); }, 1000); }; $("#ad").onclick = () => { left += 60; show(); }; }
     $("#rd").onclick = () => { if (!window.speechSynthesis) return toast("This browser cannot read aloud."); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.steps[n]); u.lang = "en"; speechSynthesis.speak(u); };
-    if ($("#pv")) $("#pv").onclick = () => location.replace(`#cooking/${id}/${n - 1}`);
-    $("#nx").onclick = () => n + 1 < r.steps.length ? location.replace(`#cooking/${id}/${n + 1}`) : rate(r);
+    if ($("#pv")) $("#pv").onclick = () => swap(`cooking/${id}/${n - 1}`);
+    $("#nx").onclick = () => n + 1 < r.steps.length ? swap(`cooking/${id}/${n + 1}`) : rate(r);
   },
   /* ---- Library, wallet, news, me ---- */
   async library() {
@@ -233,7 +257,11 @@ const SCREENS = {
     $("#go").onclick = run(async () => {
       const p = await api("/payments", {json: {bundle: k}});
       sheet(`<div class="center s"><div class="ring" style="--p:30;width:120px;height:120px"><span class="brand" style="font-size:34px">${ic("coin")}</span></div><h2>Waiting for approval</h2><div class="big">${rwf(p.rwf)}</div><p class="small mute">Test mode: no money is taken. On a real phone you would type your Mobile Money PIN.</p></div><button class="btn wide" id="ap">Approve (test)</button><button class="btn wide grey" data-close>${t("Back")}</button>`);
-      $("#ap").onclick = run(async () => { const x = await api(`/payments/${p.id}/confirm`, {method: "POST"}); me = x.me; await SCREENS.wallet(); sheet(`<div class="center s"><span class="green" style="font-size:64px">${ic("check")}</span><h2>Approved (test)</h2><p>You have <b>${me.credits} ${t("credits")}</b>${me.pass ? " and a weekly pass" : ""}.</p></div><button class="btn wide" data-go="home">${t("Home")}</button>`); });
+      $("#ap").onclick = run(async () => {
+        const x = await api(`/payments/${p.id}/confirm`, {method: "POST"}); me = x.me; await SCREENS.wallet();
+        const r = forRecipe(route().query); // came here from a recipe to unlock it: offer the way back to it
+        sheet(`<div class="center s"><span class="green" style="font-size:64px">${ic("check")}</span><h2>Approved (test)</h2><p>You have <b>${me.credits} ${t("credits")}</b>${me.pass ? " and a weekly pass" : ""}.</p></div>${r ? `<button class="btn wide" data-back>Back to the recipe</button><button class="btn wide grey" data-close>Stay in ${t("Wallet")}</button>` : `<button class="btn wide" data-close>Done</button><button class="btn wide grey" data-go="home">${t("Home")}</button>`}`);
+      });
     });
   },
   async news() {
@@ -243,19 +271,22 @@ const SCREENS = {
   async activity() {
     const P = [["today", "Today"], ["7d", "7 days"], ["month", "This month"], ["all", "All time"], ["custom", "Choose dates"]];
     const ICON = {join: "user", login: "user", unlock: "lock", chat: "chat", pay_start: "coin", pay_done: "coin", pass_start: "coin", pass_renew: "coin"};
+    const u = route().query; // the filters live in the address too: Back from a recipe, a refresh or a link keeps them
+    if (u.size) act = {period: P.some(([k]) => k === u.get("period")) ? u.get("period") : "7d", from: u.get("from") ?? "", to: u.get("to") ?? "", kind: /^[a-z_]+$/.test(u.get("kind") ?? "") ? u.get("kind") : "", status: ["waiting", "paid"].includes(u.get("status")) ? u.get("status") : ""};
     const zone = {timeZone: "Africa/Kigali"}, loc = lang === "fr" ? "fr-FR" : "en-GB";
     const dayF = new Intl.DateTimeFormat(loc, {...zone, weekday: "long", day: "numeric", month: "long", year: "numeric"}), timeF = new Intl.DateTimeFormat(loc, {...zone, hour: "2-digit", minute: "2-digit"});
     set(`${top_(t("My activity"))}<p class="small mute">What you did on Yumodi, newest first. Only you can see this.</p><div class="chips">${chips(P, k => k === act.period, "data-p")}</div>${act.period === "custom" ? `<div class="row"><input class="field grow" type="date" id="fr" aria-label="From" value="${act.from}"><input class="field grow" type="date" id="tu" aria-label="To" value="${act.to}"><button class="btn small" id="ok">OK</button></div>` : ""}<div class="row"><select class="field grow" id="ki" aria-label="Activity"><option value="">All activity</option></select><select class="field" id="st" aria-label="Payment status" style="width:auto"><option value="">Any status</option><option value="waiting">Waiting</option><option value="paid">Paid</option></select></div><button class="btn wide line" id="pdf">Export PDF</button><div id="al" aria-live="polite"><p class="mute center">Loading…</p></div>`);
     const chosen = () => new URLSearchParams({period: act.period, ...(act.period === "custom" && {from: act.from, to: act.to}), ...(act.kind && {kind: act.kind}), ...(act.status && {status: act.status})});
     $("#pdf").onclick = run(async () => { const b = $("#pdf"); b.disabled = true; b.textContent = "Preparing your report…"; try { await download("/me/activity/report?" + chosen()); } finally { b.disabled = false; b.textContent = "Export PDF"; } });
-    $$("[data-p]").forEach(b => b.onclick = () => { act.period = b.dataset.p; SCREENS.activity(); });
-    if ($("#ok")) $("#ok").onclick = () => { act.from = $("#fr").value; act.to = $("#tu").value; SCREENS.activity(); };
-    $("#ki").onchange = e => { act.kind = e.target.value; SCREENS.activity(); }; $("#st").value = act.status; $("#st").onchange = e => { act.status = e.target.value; SCREENS.activity(); };
+    const pick = change => { Object.assign(act, change); note(chosen()); SCREENS.activity(); }; note(chosen());
+    $$("[data-p]").forEach(b => b.onclick = () => pick({period: b.dataset.p}));
+    if ($("#ok")) $("#ok").onclick = () => pick({from: $("#fr").value, to: $("#tu").value});
+    $("#ki").onchange = e => pick({kind: e.target.value}); $("#st").value = act.status; $("#st").onchange = e => pick({status: e.target.value});
     if (act.period === "custom" && !(act.from && act.to)) return $("#al").innerHTML = '<p class="small mute center">Choose a start and an end date, then press OK.</p>';
     let page = 1, rows = [];
     const load = async () => {
       const q = chosen(); q.set("page", page);
-      let d; try { d = await api("/me/activity?" + q); } catch (e) { $("#al").innerHTML = `<div class="card center s"><p class="warn b">${esc(e.message)}</p><button class="btn small" id="rt">Try again</button></div>`; $("#rt").onclick = () => SCREENS.activity(); return; }
+      let d; try { d = await api("/me/activity?" + q); } catch (e) { if (e.stale) return; $("#al").innerHTML = `<div class="card center s"><p class="warn b">${esc(e.message)}</p><button class="btn small" id="rt">Try again</button></div>`; $("#rt").onclick = () => SCREENS.activity(); return; }
       if (!$("#al")) return; // the person already moved to another screen
       if (page === 1) { $("#ki").innerHTML = `<option value="">All activity</option>` + Object.entries(d.kinds).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join(""); $("#ki").value = act.kind; }
       rows.push(...d.rows);
@@ -277,9 +308,10 @@ const SCREENS = {
   }
 };
 function rate(r) {
-  let n = r.stars; sheet(`<div class="center s"><h2>How was your meal?</h2><p class="mute">${esc(r.name)}</p><div class="stars">${[1, 2, 3, 4, 5].map(k => `<button data-k="${k}" aria-label="${k} stars" class="${k <= n ? "on" : ""}">★</button>`).join("")}</div></div><button class="btn wide" id="sd">${t("Send")}</button><button class="btn wide grey" data-go="home">${t("Skip for now")}</button>`);
+  let n = r.stars; sheet(`<div class="center s"><h2>How was your meal?</h2><p class="mute">${esc(r.name)}</p><div class="stars">${[1, 2, 3, 4, 5].map(k => `<button data-k="${k}" aria-label="${k} stars" class="${k <= n ? "on" : ""}">★</button>`).join("")}</div></div><button class="btn wide" id="sd">${t("Send")}</button><button class="btn wide grey" id="sk">${t("Skip for now")}</button>`);
+  $("#sk").onclick = () => swap("home"); // the finished cooking steps give way to Home, so Back returns to the recipe
   $$("#sheet [data-k]").forEach(b => b.onclick = () => { n = +b.dataset.k; $$("#sheet [data-k]").forEach(x => x.classList.toggle("on", +x.dataset.k <= n)); });
-  $("#sd").onclick = run(async () => { if (!n) return toast("Choose the stars first."); await mark("stars", r.id, n); close_(); toast("Thank you."); go("home"); });
+  $("#sd").onclick = run(async () => { if (!n) return toast("Choose the stars first."); await mark("stars", r.id, n); close_(); toast("Thank you."); swap("home"); });
 }
 const SAY = {en: {recipes: "Here is what you can cook:", none: "I found no recipe that fits. Try fewer limits.", unsure: "I am not sure what you mean. Tell me a food you have, a budget, or ask for a price.", hello: "Hello! What food do you have at home?", help: "I can find meals from your food, tell you market prices, and plan your week.", plan: "I can plan your week. Open My plan below.", no_price: "This food has no surveyed price yet.", now: "now", next: "next month about", cheap: "Cheapest:"},
   rw: {recipes: "Dore ibyo wateka:", none: "Nta funguro ribonetse. Gerageza guhindura ibyo usabye.", unsure: "Sinumvise neza. Mbwira ibiryo ufite, amafaranga ufite, cyangwa ubaze igiciro.", hello: "Muraho! Ufite ibiryo ki mu rugo?", help: "Nshobora kugushakira amafunguro, kukubwira ibiciro, no kugutegurira icyumweru.", plan: "Nshobora kugutegurira icyumweru. Fungura Gahunda hasi.", no_price: "Iki kiribwa nta giciro gifite.", now: "ubu", next: "ukwezi gutaha hafi", cheap: "Ahahendutse:"},
@@ -296,17 +328,32 @@ const TABS = [["home", "home", "Home"], ["explore", "search", "Explore"], ["snap
 const HIDE = new Set(["setup", "building", "cooking", ...OPEN]);
 function theme(x) { document.documentElement.dataset.theme = x; keep("yd", x); }
 async function render() {
-  stop(); close_(); let [name, ...args] = location.hash.slice(1).split("/");
-  if (!Object.hasOwn(SCREENS, name) || name === "key") name = token ? "home" : "splash";
-  if (!token && !OPEN.has(name)) { SCREENS.after = location.hash.slice(1); name = "welcome"; }
-  if (token && OPEN.has(name)) name = "home";
+  stop(); close_(); scrolls[at] = view.scrollTop; // remember where the screen being left was scrolled
+  const seen = history.state?.at != null; // Back, Forward or a refresh: a screen already in the history
+  if (seen) at = history.state.at; else { if (started && !swapping) at++; history.replaceState({at}, ""); delete scrolls[at]; }
+  started = true; swapping = false;
+  const {name, args, query} = route(), hash = location.hash.slice(1);
+  /* Wrong or not-allowed addresses are replaced, so the address always names the screen shown and Back never lands on a redirect. */
+  if (typeof SCREENS[name] !== "function" || name === "key") return swap(token ? "home" : "splash");
+  if (name === "login" && /^\/admin(\?|$)/.test(query.get("next") ?? "")) later(query.get("next")); // the admin page sent the person to log in
+  if (!token && !OPEN.has(name)) { later(hash); return swap("welcome"); }
+  if (token && OPEN.has(name)) return later() ? arrive() : swap("home");
   document.documentElement.lang = lang;
-  $("#tabs").innerHTML = HIDE.has(name) ? "" : TABS.map(([k, i, n]) => `<a href="#${k}" class="${k === "snap" ? "fab" : ""}" ${k === name ? 'aria-current="page"' : ""} ${n ? "" : `aria-label="${t("Take a photo")}"`}>${ic(i)}${n ? t(n) : ""}</a>`).join("");
-  try { await SCREENS[name](...args); } catch (e) { toast(e.message); if (!view.innerHTML) set(`<p>${esc(e.message)}</p><button class="btn wide" data-go="home">${t("Home")}</button>`); }
+  const tab = SECTION[name] ?? name;
+  $("#tabs").innerHTML = HIDE.has(name) ? "" : TABS.map(([k, i, n]) => `<a href="#${k}" class="${k === "snap" ? "fab" : ""}" ${k === name ? 'aria-current="page"' : k === tab ? 'aria-current="true"' : ""} ${n ? "" : `aria-label="${t("Take a photo")}"`}>${ic(i)}${n ? t(n) : ""}</a>`).join("");
+  try { await SCREENS[name](...args); }
+  catch (e) {
+    if (e.stale || !token) return; // the person moved on, or was logged out and sent to log in
+    set(`${top_("")}<div class="card center s"><p class="warn b">${esc(e.message)}</p><button class="btn" id="rt">Try again</button></div>`); $("#rt").onclick = render;
+  }
+  if (route().name !== name) return;
+  if (seen && scrolls[at]) view.scrollTop = scrolls[at];
+  document.title = (name === "home" ? t("Home") : [...view.querySelectorAll("h1")].map(h => h.textContent.trim()).find(Boolean) ?? "Yumodi") + " · Yumodi";
+  if (!view.contains(document.activeElement)) view.focus({preventScroll: true}); // keyboard and screen readers start on the new screen
 }
 addEventListener("keydown", e => SCREENS.key?.(e));
 addEventListener("hashchange", render);
 (async () => {
   theme(keep("yd") || "dark"); document.body.classList.toggle("easy", keep("ye") === "1");
-  try { C = await api("/catalog"); if (token) { try { me = await api("/me"); } catch { token = null; } } await render(); } catch (e) { set(`<p class="warn">${esc(e.message)}</p>`); }
+  try { C = await api("/catalog"); if (token) { try { me = await api("/me"); } catch { token = null; } } await render(); } catch (e) { set(`<p class="warn">${esc(e.message)}</p><button class="btn wide" onclick="location.reload()">Try again</button>`); }
 })();
