@@ -1,12 +1,15 @@
 """Tests of what must never break: safety, money, login, privacy, and the AI answers."""
 import io
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 
+import jwt
 import pytest
 from PIL import Image
 
 from yumodi import ai, main
+from yumodi.config import SECRET
+from yumodi.db import now
 
 WEEK = date.today().isoformat()  # the database, client and `user` fixture are in conftest.py
 
@@ -273,11 +276,162 @@ def test_public_pages_can_be_cached(api):
         assert r.status_code == 200 and "public" in r.headers["cache-control"]
 
 
-def test_delete_account_removes_everything(user):
-    user.post("/pantry", json={"foods": ["tomato"]})
-    user.post(f"/plan/{WEEK}", json={})
-    assert user.delete("/me").json()["ok"]
+@pytest.mark.parametrize("path", ["/", "/app", "/admin", "/catalog"])
+def test_pages_cannot_be_framed_by_other_sites(api, path):
+    assert api.get(path).headers["x-frame-options"] == "DENY"
+
+
+def delete_account(api, token, body={"confirm": "DELETE"}):
+    """DELETE with a body: the test client's delete() cannot send one."""
+    return api.request("DELETE", "/me", json=body, headers={"Authorization": "Bearer " + token} if token else {})
+
+
+def fill_every_table(api, user):
+    """Gives the person at least one row in every table that can hold their data."""
+    rid = next(iter(ai.RECIPES))
+    assert user.post("/pantry", json={"foods": ["tomato"]}).status_code == 200
+    assert user.post(f"/plan/{WEEK}", json={}).status_code == 200
+    assert user.post("/marks", json={"kind": "save", "item": rid}).status_code == 200
+    assert user.post(f"/unlock/{rid}").status_code == 200
+    assert user.post("/chat", json={"text": "beans"}).status_code == 200
+    pay = user.post("/payments", json={"bundle": "starter"}).json()["id"]
+    assert user.post(f"/payments/{pay}/confirm").status_code == 200
+    report = {"market_id": ai.PRICES["markets"][0]["id"], "food": "tomato", "rwf": 500}
+    assert user.post("/prices/report", json=report).status_code == 200
+    assert api.post("/login/code", json={"phone": user.me["phone"]}).status_code == 200  # a code still waiting
+
+
+def rows_of(user) -> dict[str, int]:
+    """How many rows each table holds for this person: by user_id, by id for the account, by phone for login codes."""
+    from sqlalchemy import func, select
+
+    from yumodi.db import Base, SessionLocal
+    owner = {"users": "id", "codes": "phone"}
+    with SessionLocal() as s:
+        return {name: s.scalar(select(func.count()).select_from(t).where(
+                    t.c[owner.get(name, "user_id")] == (user.me["phone"] if name == "codes" else user.me["id"])))
+                for name, t in Base.metadata.tables.items()}
+
+
+def test_delete_account_removes_everything(api, user):
+    fill_every_table(api, user)
+    before = rows_of(user)
+    # A new table must be added here on purpose, so its deletion is tested too.
+    assert set(before) == {"users", "codes", "pantry", "marks", "plans", "payments", "events", "price_reports"}
+    assert all(before.values()), before  # every table really held this person's data, so "0 after" means something
+    assert delete_account(api, user.token).json()["ok"]
     assert user.get("/me").status_code == 401
+    assert not any(rows_of(user).values()), rows_of(user)
+
+
+def test_a_failed_deletion_keeps_the_whole_account(api, user, monkeypatch):
+    from sqlalchemy.orm import Session
+    fill_every_table(api, user)
+    before = rows_of(user)
+
+    def broken(self):
+        raise RuntimeError("disk full")
+    monkeypatch.setattr(Session, "commit", broken)
+    with pytest.raises(RuntimeError):
+        delete_account(api, user.token)
+    monkeypatch.undo()
+    assert rows_of(user) == before
+    assert user.get("/me").status_code == 200
+
+
+def test_deletion_does_not_depend_on_database_cascades(api, user):
+    from sqlalchemy import event
+
+    from yumodi import db
+    if not db.SQLITE:
+        pytest.skip("only SQLite can switch foreign keys off")
+    fill_every_table(api, user)
+
+    def no_foreign_keys(conn, _):
+        conn.execute("PRAGMA foreign_keys=OFF")
+    event.remove(db.engine, "connect", db._speed_up)
+    event.listen(db.engine, "connect", no_foreign_keys)
+    db.engine.dispose()  # every new connection now has foreign keys off, as in an old or badly set-up database
+    try:
+        assert delete_account(api, user.token).json()["ok"]
+        assert not any(rows_of(user).values()), rows_of(user)
+    finally:
+        event.remove(db.engine, "connect", no_foreign_keys)
+        event.listen(db.engine, "connect", db._speed_up)
+        db.engine.dispose()
+
+
+def test_the_app_database_enforces_foreign_keys():
+    from sqlalchemy import text
+
+    from yumodi.db import SQLITE, SessionLocal
+    if not SQLITE:
+        pytest.skip("PostgreSQL always enforces them")
+    with SessionLocal() as s:
+        assert s.execute(text("PRAGMA foreign_keys")).scalar() == 1
+
+
+def test_expired_tokens_are_refused(api, user):
+    from yumodi.account import stamp
+    old = jwt.encode({"sub": str(user.me["id"]), "iat": stamp(now()), "exp": now() - timedelta(seconds=1)}, SECRET, "HS256")
+    assert api.get("/me", headers={"Authorization": "Bearer " + old}).status_code == 401
+    assert delete_account(api, old).status_code == 401
+    assert user.get("/me").status_code == 200
+
+
+def test_a_deleted_accounts_token_never_opens_the_next_new_account(api):
+    def join(phone):
+        code = api.post("/login/code", json={"phone": phone}).json()["test_code"]
+        return api.post("/login", json={"phone": phone, "code": code}).json()
+    old = join("0788800001")  # the newest account, so SQLite hands its number to the next one
+    gone = {"Authorization": "Bearer " + old["token"]}
+    assert delete_account(api, old["token"]).status_code == 200
+    new = join("0788800002")
+    assert api.get("/me", headers=gone).status_code == 401
+    assert api.get("/me", headers={"Authorization": "Bearer " + new["token"]}).json()["phone"] == "+250788800002"
+
+
+@pytest.mark.parametrize("body", [{"confirm": "delete"}, {"confirm": " DELETE "}, {"confirm": ""}, {"confirm": "DELET"}, {}, None])
+def test_deleting_an_account_needs_the_word_delete(api, user, body):
+    assert delete_account(api, user.token, body).status_code == 422
+    assert user.get("/me").status_code == 200
+
+
+def test_deleting_an_account_needs_a_code_entered_in_the_last_ten_minutes(api, user):
+    from yumodi.account import stamp
+    from yumodi.db import SessionLocal, User
+    with SessionLocal() as s:  # the account is a day old, and its token was made 20 minutes ago
+        s.get(User, user.me["id"]).created = now() - timedelta(days=1)
+        s.commit()
+    old = jwt.encode({"sub": str(user.me["id"]), "iat": stamp(now() - timedelta(minutes=20)),
+                      "exp": now() + timedelta(days=1)}, SECRET, "HS256")
+    r = delete_account(api, old)
+    assert r.status_code == 403 and "new code" in r.json()["detail"]
+    assert user.get("/me").status_code == 200
+    code = api.post("/login/code", json={"phone": user.me["phone"]}).json()["test_code"]
+    fresh = api.post("/login", json={"phone": user.me["phone"], "code": code}).json()["token"]
+    assert delete_account(api, fresh).status_code == 200
+
+
+def test_deleting_removes_only_the_account_in_the_token(api, user):
+    code = api.post("/login/code", json={"phone": "0788800009"}).json()["test_code"]
+    other = api.post("/login", json={"phone": "0788800009", "code": code}).json()
+    sent = {"confirm": "DELETE", "id": other["me"]["id"], "sub": str(other["me"]["id"]), "phone": other["me"]["phone"]}
+    assert delete_account(api, user.token, sent).status_code == 200
+    assert user.get("/me").status_code == 401
+    assert api.get("/me", headers={"Authorization": "Bearer " + other["token"]}).json()["id"] == other["me"]["id"]
+
+
+def test_deleting_twice_or_without_login_is_refused(api, user):
+    assert delete_account(api, None).status_code == 401
+    assert delete_account(api, user.token).status_code == 200
+    assert delete_account(api, user.token).status_code == 401
+
+
+def test_tokens_without_an_issue_time_are_refused(api, user):
+    old = jwt.encode({"sub": str(user.me["id"]), "exp": now() + timedelta(days=1)}, SECRET, "HS256")
+    assert user.get("/me").status_code == 200
+    assert api.get("/me", headers={"Authorization": "Bearer " + old}).status_code == 401
 
 
 def test_request_limit(api):

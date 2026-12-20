@@ -103,7 +103,7 @@ def home(mood: str | None = None, u: User = Depends(current), s: Session = Depen
     common = {"have": p["have"], "avoid": p["avoid"], "stars": p["stars"], "people": p["people"]}
     mood = mood if mood in ai.MOODS else (p["prefs"]["moods"] or ["comfort"])[0]
     picks = ai.recommend(mood=mood, limit=7, **common)
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week_of(date.today())))
+    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week_of(activity.today())))
     return {"mood": mood, "picks": suggest(picks), "plan": plan_out(plan, p["people"]) if plan else None,
             "use_soon": use_soon(u, s)}
 
@@ -329,8 +329,8 @@ def news(u: User = Depends(current), s: Session = Depends(session)):
         left = (u.pass_until - now()).days
         if 0 <= left <= 2:
             out.append({"kind": "pass_ending", "days": left})
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week_of(date.today())))
-    today = plan.days[date.today().weekday()] if plan else None
+    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week_of(activity.today())))
+    today = plan.days[activity.today().weekday()] if plan else None
     out.insert(0, {"kind": "cook_today", "recipe": today["recipe"]} if today else {"kind": "make_plan"})
     for c in ai.COOKS["cooks"]:
         if c["id"] in p["marks"]["follow"]:

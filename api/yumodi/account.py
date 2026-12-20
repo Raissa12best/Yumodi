@@ -4,7 +4,7 @@ import hmac
 import re
 import secrets
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import jwt
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import activity, ai
 from .config import BUNDLES, DEV, SECRET, UNLOCK_COST, WELCOME_CREDITS
-from .db import Code, Mark, PantryItem, Payment, User, now, session
+from .db import Base, Code, Mark, PantryItem, Payment, User, now, session
 
 router = APIRouter(tags=["account"])
 # How long each food usually keeps at home, in days. Used for "use soon" reminders.
@@ -83,17 +83,30 @@ def login(body: CodeIn, s: Session = Depends(session)):
     if new:
         activity.record(s, user.id, "join", key=f"join:{user.id}")
     activity.record(s, user.id, "login")
-    token = jwt.encode({"sub": str(user.id), "exp": now() + timedelta(days=30)}, SECRET, "HS256")
+    token = jwt.encode({"sub": str(user.id), "iat": stamp(now()), "exp": now() + timedelta(days=30)}, SECRET, "HS256")
     return {"token": token, "new": new, "me": me_out(user)}
 
 
-def current(authorization: str = Header(""), s: Session = Depends(session)) -> User:
+def stamp(t: datetime) -> float:
+    """A UTC database time in seconds, to the microsecond: whole seconds could not tell two accounts apart."""
+    return t.replace(tzinfo=timezone.utc).timestamp()
+
+
+def claims_of(authorization: str = Header("")) -> dict:
+    """The checked contents of the login token: who (sub) and when the code was entered (iat)."""
     try:
-        uid = int(jwt.decode(authorization.removeprefix("Bearer "), SECRET, ["HS256"])["sub"])
+        claims = jwt.decode(authorization.removeprefix("Bearer "), SECRET, ["HS256"], options={"require": ["sub", "iat", "exp"]})
+        int(claims["sub"])
     except (jwt.PyJWTError, ValueError, KeyError):
         raise HTTPException(401, "Please log in.")
-    user = s.get(User, uid)
-    if not user:
+    return claims
+
+
+def current(claims: dict = Depends(claims_of), s: Session = Depends(session)) -> User:
+    user = s.get(User, int(claims["sub"]))
+    # SQLite gives a deleted account's number to the next new one. A token made before this account existed
+    # belongs to someone else, so it is refused.
+    if not user or claims["iat"] < stamp(user.created):
         raise HTTPException(401, "Please log in.")
     return user
 
@@ -135,11 +148,40 @@ def edit_me(body: Prefs, u: User = Depends(current), s: Session = Depends(sessio
     return me_out(u)
 
 
+class DeleteIn(BaseModel):
+    confirm: str = Field(max_length=20)
+
+
+# Deleting needs a code entered in the last few minutes, not just a token kept on the phone for 30 days:
+# someone who picks up an unlocked phone cannot delete the account without the owner's SIM.
+FRESH_LOGIN = timedelta(minutes=10)
+
+
 @router.delete("/me")
-def delete_me(u: User = Depends(current), s: Session = Depends(session)):
-    """Deletes the person and everything linked to them."""
-    s.execute(delete(User).where(User.id == u.id))
-    s.commit()
+def delete_me(body: DeleteIn, claims: dict = Depends(claims_of), u: User = Depends(current), s: Session = Depends(session)):
+    """Deletes the person and everything linked to them, including a login code still waiting for their number.
+
+    The account is the one in the token, never one named by the browser.
+    """
+    if body.confirm != "DELETE":
+        raise HTTPException(422, "Type DELETE to confirm.")
+    if claims["iat"] < stamp(now() - FRESH_LOGIN):
+        raise HTTPException(403, "For your safety, please confirm it is you with a new code first.")
+    # Every table that holds the person's rows is emptied here by name, in this one transaction, so nothing is left
+    # behind even where the database does not cascade (SQLite with foreign keys off, or an old table without CASCADE).
+    # If any step fails, nothing is committed and the account stays whole.
+    try:
+        for table in reversed(Base.metadata.sorted_tables):
+            if "user_id" in table.c:
+                s.execute(delete(table).where(table.c.user_id == u.id))
+        gone = s.execute(delete(User).where(User.id == u.id)).rowcount
+        s.execute(delete(Code).where(Code.phone == u.phone))
+        s.commit()
+    except Exception:
+        s.rollback()
+        raise
+    if not gone:  # a second tap that arrived after the first had already deleted the account
+        raise HTTPException(401, "Please log in.")
     return {"ok": True}
 
 

@@ -1,11 +1,16 @@
 """Shared by every test file: a fresh database, the test client, and a logged-in person."""
 import os
-import tempfile
-from pathlib import Path
 
 import pytest
 
-os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp()) / 'test.db'}"
+from safe_db import UnsafeDatabase, choose_test_database  # tests/ is on the import path
+
+# A fresh SQLite file, or an empty PostgreSQL test database named on purpose. Never DATABASE_URL itself, so a shell
+# set up for the demo server cannot point the tests at real data. An unsafe choice stops the run (see safe_db.py).
+try:
+    os.environ["DATABASE_URL"] = choose_test_database(os.environ)
+except UnsafeDatabase as e:
+    raise pytest.UsageError(f"Tests not started: {e}") from None
 os.environ["YUMODI_ENV"] = "dev"
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -31,6 +36,7 @@ def user(api):
 
     class U:
         me = r["me"]
+        token = r["token"]
 
         def __getattr__(self, verb):
             return lambda url, **k: getattr(api, verb)(url, headers=api_headers, **k)

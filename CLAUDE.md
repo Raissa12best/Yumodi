@@ -1,0 +1,243 @@
+# Yumodi: notes for Claude Code
+
+Yumodi helps people in Rwanda decide what to cook. A person takes a photo of their food or asks in English,
+Kinyarwanda or French, and gets meals, a week plan, a shopping list and real market prices. Six small models that
+the team trained themselves do the work. It is a university e-commerce project (credits, bundles, a weekly pass)
+built for a live, offline demo on a Windows laptop. `README.md` is the demo script and is written for the presenters.
+
+## Architecture (one server, three pages)
+
+Everything is served by **one FastAPI process** on one origin (default http://127.0.0.1:8000):
+
+| URL | File | What it is |
+|---|---|---|
+| `/` | `api/static/landing.html` | Marketing landing page. Plain HTML/CSS/JS, no build. Live demos call `/catalog`, `/prices`, `/ai/report`, `/try/match`, `/snap` (no login). Links go to `/app`, `/app#wallet`, `/app#recipe/<id>`. |
+| `/app` | `api/static/app.html` + `app.js` | The "phone app": a single-page app in a phone-shaped frame. Hash routing (`#home`, `#explore`, `#recipe/<id>`, `#login?next=…`). Talks to the JSON API. |
+| `/admin` | `api/static/admin.html` | Admin dashboard. The HTML is public; all its data comes from `/admin/*`, which checks the role on every request. |
+| `/docs` | FastAPI | Generated API docs. |
+
+Because the pages and the API share one origin, there is no cross-domain session work: the app stores the JWT in
+`localStorage` (key `yt`) and sends `Authorization: Bearer <token>`. The admin page reuses the same token. The only
+redirect parameter (`#login?next=`) is restricted to `/admin…` in `app.js`.
+
+**`app/` is not part of the product.** It is an untouched Expo starter (`App.tsx` says "Open up App.tsx…"). Its
+`package.json` `main` is `expo-router/entry` but there is no `src/app/`, so `npm start` there will not show anything
+useful. `app/AGENTS.md` describes that Expo scaffold, not Yumodi. Do not build features there unless asked to start
+a native app; the real app is `api/static/app.js`.
+
+## Technology
+
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2 (ORM, typed `Mapped[]`), Pydantic, PyJWT (HS256), fpdf2 (PDF
+  reports), uvicorn. Requirements: `api/requirements.txt` (versions are **not** pinned).
+- **AI at runtime:** numpy + onnxruntime + Pillow only. `api/yumodi/ai.py` loads every model and data file once at
+  import. Models in `api/models/` (`vision_backbone.onnx` + small `.npz` heads, `prices.joblib`).
+- **Training (offline only):** `ai/` with pandas, scikit-learn, scipy (`ai/requirements.txt`). Raw data goes in
+  `ai/data/raw/` (gitignored). Test results are written to `api/reports/*.json` and shown on the landing page.
+- **Database:** SQLite by default (`api/yumodi.db`, WAL mode, foreign keys on). PostgreSQL works by changing only
+  `DATABASE_URL` (`psycopg` is in the requirements), but it has not been tested here.
+- **Frontend:** hand-written HTML, CSS (`api/static/style.css`, tokens on `:root`, `data-theme` light/dark) and
+  vanilla JS. No bundler, no npm, no framework. Font is self-hosted (`static/font.woff2`), so the demo works offline.
+- **Tests:** pytest (+ httpx TestClient, pypdf), and a Node 22+ script that drives headless Edge/Chrome over the
+  DevTools protocol (`api/tests/browser/navigation.mjs`).
+- **No** CI pipeline, Dockerfile or hosting config exists. `.github/modernize/` is local VS Code tooling, ignored by Git.
+
+## Project structure
+
+```
+run-demo.bat          starts the server (port 8000 or the next free one) and opens the browser
+api/yumodi/
+  main.py             app, rate limits (in memory, per IP), security headers, routes for the three pages
+  config.py           all settings from the environment; credits, unlock cost and bundles
+  db.py               tables + upgrade(): create_all plus the ADDED columns (the only "migration" system)
+  account.py          phone-code login, JWT, profile, pantry, marks (save/follow/stars), unlock, payments
+  food.py             catalogue, suggestions, photo, chat, week plan, shopping list, reminders (/news)
+  ai.py               loads data/models; recommend(), plan_week(), understand(), see(), recipe_cost()
+  activity.py         the events log (record()), filters (date_range), Rwanda-time helpers
+  reports.py          admin summary/activity/CSV/PDF and the person's own activity + PDF
+  pdf.py              PDF layout only
+  grant.py            CLI: make or remove admins
+api/data/             recipes, foods (EN/RW/FR names, flags), prices (WFP), cooks, photos licences, fonts
+api/models/ reports/  trained models and their test results
+api/static/           landing.html, app.html, app.js, admin.html, style.css, photos/ (AI-made, marked as AI)
+api/tests/            conftest.py (temp DB + logged-in user fixture), safe_db.py (which database tests may use),
+                      test_api.py, test_reports.py, test_pdf.py, test_production.py, test_db_safety.py,
+                      browser/navigation.mjs, browser/journeys.mjs
+ai/                   training scripts (download, build_catalog, foods, train_*, make_pictures)
+app/                  unused Expo starter (see above)
+```
+
+## Running it (Windows, from the repo root)
+
+Set up once (Python 3.12):
+
+```
+py -3.12 -m venv ai\.venv
+ai\.venv\Scripts\python -m pip install -r api\requirements.txt
+ai\.venv\Scripts\python -m pip install pytest httpx pypdf      # for the tests
+```
+
+Start: double-click `run-demo.bat`, or by hand from `api\`:
+
+```
+..\ai\.venv\Scripts\python -m uvicorn yumodi.main:app --host 127.0.0.1 --port 8000
+```
+
+The landing page, app and admin all come from this one command. There is no build step.
+
+Make an admin (the person must have logged in once), from `api\`:
+`..\ai\.venv\Scripts\python -m yumodi.grant 0781234567` (`--remove`, `--list`).
+
+### Environment variables (`api/yumodi/config.py`)
+
+| Variable | Default | Notes |
+|---|---|---|
+| `YUMODI_ENV` | `dev` | `dev` = test mode: login codes are **returned in the API response** and payments are approved by a test button. Any other value refuses to start without the two below, and turns SMS login and payments off (503) until real providers are plugged in. |
+| `DATABASE_URL` | `sqlite:///api/yumodi.db` | Use a throwaway file for any test server. |
+| `YUMODI_SECRET` | a public dev string | Signs JWTs and hashes login codes. Outside `dev`: at least 32 characters. |
+| `YUMODI_ORIGINS` | `*` | CORS origins, comma-separated. Outside `dev`: named sites only, no `*` anywhere in the list. |
+
+There is no `.env` loader; set variables in the shell. `.env` is gitignored anyway.
+
+## Testing and verification (do this before calling work done)
+
+From `api\`:
+
+```
+..\ai\.venv\Scripts\python -m pytest -q
+```
+
+Expected at the time of writing: **181 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
+`conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
+`api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
+
+PostgreSQL (optional, never against a real database): create an **empty** database whose name contains the word
+`test`, set only `YUMODI_TEST_DATABASE_URL`, and run pytest as above. `tests/safe_db.py` stops the run (no fallback)
+if the address is SQLite, the name has no `test` (`yumodi_test` is fine, `contest` is not), or it is the same database
+as `DATABASE_URL`. The tests leave rows behind, so drop and re-create the database before each run.
+
+```
+"C:\Program Files\PostgreSQL\19\bin\createdb" -h 127.0.0.1 -p 5433 -U postgres yumodi_test
+set YUMODI_TEST_DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/yumodi_test
+..\ai\.venv\Scripts\python -m pytest -q
+"C:\Program Files\PostgreSQL\19\bin\dropdb" -h 127.0.0.1 -p 5433 -U postgres yumodi_test
+```
+
+Lint (there is no project ruff config; this is the check that matters):
+
+```
+..\ai\.venv\Scripts\python -m ruff check yumodi tests --select E9,F
+```
+
+A plain `ruff check` reports ~99 style hits from a global config; 69 are B008 on FastAPI `Depends(...)`, which is
+how FastAPI works. Do not "fix" those.
+
+Browser navigation suite (any change to `app.js`, `admin.html` or routing). Start a **second** server on a throwaway
+database, in `api\`:
+
+```
+set DATABASE_URL=sqlite:///%TEMP%\nav-test.db
+set YUMODI_ENV=dev
+..\ai\.venv\Scripts\python -m uvicorn yumodi.main:app --port 8002
+```
+
+then in another window in `api\`:
+
+```
+node tests\browser\navigation.mjs "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" http://127.0.0.1:8002
+```
+
+Expected: every line `PASS`, ending `ALL PASSED`. It uses 4 login codes and the server allows 5 per minute per IP,
+so wait a minute between runs (or before other scripts that log in against the same server).
+
+Whole user journeys (visitor, new person through every screen, a test admin, three languages, themes, phone/tablet/
+desktop sizes, accessibility, no network): `tests\browser\journeys.mjs`, against the same kind of throwaway server.
+It makes its own admin with `grant.py`, so it must be told the server's database and refuses the demo one:
+
+```
+set JOURNEY_DB=sqlite:///%TEMP%\nav-test.db
+node tests\browser\journeys.mjs "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" http://127.0.0.1:8002
+```
+
+It asks for about 8 login codes and waits for the limit itself (2 to 3 minutes). Expected: no `FAIL` lines.
+
+For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dark, at phone width and desktop width.
+
+## Development conventions
+
+- **Plain words everywhere**: comments, docstrings, error messages and UI text use simple English ("Please log in.",
+  "Not enough credits."). Error messages are shown to people as they are. Keep that tone.
+- Python: short modules, compact one-line expressions, 120-column lines, type hints, docstrings that explain *why*.
+  Routers per area (`APIRouter(tags=[...])`), dependencies `current` (logged-in user) and `admin` (role check).
+  Validation lives in Pydantic models (`Field(max_length=…, pattern=…, ge=…, le=…)`) and the `ai.FOODS` /
+  `ai.RECIPES` / `ai.MOODS` / `ai.AVOID` sets; unknown ids get 404 or 422.
+- Errors: `HTTPException(status, "Plain sentence.")`. 401 login, 402 credits, 403 admin, 404 unknown or not yours,
+  413 too big, 422 bad input, 429 too many tries, 503 provider not connected.
+- Money and credits change in **one atomic UPDATE with a condition** (`credits >= cost`, `status == "waiting"`) so
+  double taps cannot spend or pay twice. Follow that pattern for anything similar.
+- Activity tracking: call `activity.record(...)` **after** the action is committed, with a `key=` when a retry must not
+  count twice. Never store chat text (only language and topic).
+- Times are stored in UTC (`db.now()`, naive). Show and compute "today" in Rwanda time with `activity.today()` /
+  `activity.KIGALI`, not `date.today()`.
+- Frontend: always pass server or user text through `esc()` before putting it in `innerHTML`. Translations live in
+  `WORDS` (used through `t("English text")`) and, for chat replies, `SAY` in `app.js` (en/rw/fr). Touch targets are at least 44px (the browser suite checks this).
+- Public, cacheable data (`/catalog`, `/prices`, `/ai/report`) is built once at start-up; reports about people send
+  `Cache-Control: no-store`.
+- Tests are named as sentences about behaviour (`test_cannot_confirm_another_persons_payment`). Add one with each fix.
+
+## Rules: do not change casually
+
+- **Business rules:** `WELCOME_CREDITS`, `UNLOCK_COST`, `BUNDLES`, the allergy rule `ai.blocked()` (a rule, on purpose,
+  not a model), the recommendation weights, and "test-mode payments are never revenue".
+- **Honesty of data:** the README's promises to the lecturer. No invented users, ratings, reviews, cooks or prices.
+  Dish pictures stay marked as AI. Cooks have no pictures. Every recipe keeps its source credit.
+- **Auth and permissions:** the phone-code flow, try limits, the `admin` dependency on every `/admin/*` route,
+  `/me/*` routes taking the user only from the token, masked phone numbers in reports, the fresh-code and DELETE
+  checks on account deletion.
+- **Database compatibility:** never drop or rename columns. New columns on existing tables must be added to
+  `db.ADDED` with a default so `upgrade()` brings old databases up to date. Never delete or reset `api/yumodi.db`;
+  it holds the demo's accounts.
+- **API contracts:** `app.js`, `landing.html`, `admin.html` and the browser suite depend on the JSON shapes. Change
+  both sides together.
+- **Production guard** in `config.py`, and the test-mode switches (`DEV`) around SMS and payments.
+- The trained models and `api/reports/*.json`: only replace them by re-running the training scripts in `ai/`.
+- The visual design (colours, phone frame, five tabs) follows the team's Figma file; do not redesign without asking.
+
+## Known limitations (audit of 2026-12-19)
+
+- **Not deployable as is.** The safe-by-default production mode turns SMS and payments off, and no SMS or Mobile
+  Money provider is integrated. Running on a public host with the defaults (`YUMODI_ENV` unset = `dev`) would let
+  anyone log in as any number (codes are in the response), get free credits, and forge tokens with the public
+  default secret. Always set `YUMODI_ENV`, `YUMODI_SECRET` and `YUMODI_ORIGINS` outside the laptop demo.
+- Rate limits are in one process's memory and keyed by client IP: behind a proxy everyone shares one IP, and several
+  workers each have their own counters.
+- No security headers beyond `nosniff` and `X-Frame-Options: DENY` (no CSP, no HSTS; HTTPS is assumed to be done by a
+  proxy).
+- `requirements.txt` files are unpinned; a fresh install may pull newer, untested versions. The installed set that
+  passed the audit: fastapi 0.168.3, starlette 1.10.0, SQLAlchemy 2.1.10, PyJWT 2.15.1, fpdf2 2.9.0, onnxruntime 1.32.0.
+- The test client warns that `httpx` with `starlette.testclient` is deprecated (`httpx2`).
+- No migration tool (Alembic); `db.upgrade()` only adds tables and the columns listed in `ADDED`.
+- No backups. The SQLite file plus its `-wal`/`-shm` files must be copied together, with the server stopped.
+- PostgreSQL path, the `ai/` training scripts and `app/` (Expo) were not exercised in the audit.
+- `demo-photos/` (used in the demo script) is not in Git because the licences were not confirmed.
+- Found in the final test pass (2026-12-20), not fixed: the admin dashboard is English only and many app texts
+  (Explore, My activity, server messages) are not translated to Kinyarwanda or French; the chat model is sometimes
+  sure about nonsense ("qwerty" is read as a party meal) and answers with recipes; a logged-out token still works
+  until it expires (no server-side logout).
+- Tokens carry an issue time (`iat`) since 2026-12-20; older tokens are refused, so everyone logs in once again.
+- **Delete my account** (Me, last button, screen `#delete`): `DELETE /me` needs the body `{"confirm": "DELETE"}` and a
+  token from a code entered in the last 10 minutes (`FRESH_LOGIN`, else 403; the screen then asks for a new code).
+  It empties every table with a `user_id` column by name in one transaction (not relying on CASCADE), so a new table
+  holding personal data needs a `user_id` column and a row in the list in `test_delete_account_removes_everything`.
+  Everything goes, payments included: fine for test mode, but real Mobile Money payments may have to be kept
+  (anonymised) for accounting before going live. Its Kinyarwanda and French texts still need a native speaker's check.
+
+## Git workflow
+
+The project owner commits and pushes themselves. Do not commit or push unless asked.
+
+- Inspect: `git status`, `git diff`, `git diff --stat`.
+- Before a commit: pytest, the `ruff --select E9,F` check, and the browser suite if the frontend or routes changed.
+- Messages follow the existing style: `fix: …`, `feat: …`, short imperative summary.
+- Never commit `api/yumodi.db*` or other `*.db*` files, `.env`, `.venv/`, `node_modules/`, `ai/data/raw/`,
+  `demo-photos/`, `*.log`, or `.github/modernize/` (all already gitignored; check `git status` anyway).
+  Never put a real `YUMODI_SECRET` or provider key in code.

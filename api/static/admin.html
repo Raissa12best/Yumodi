@@ -42,7 +42,7 @@ td.t{white-space:nowrap;font-variant-numeric:tabular-nums}.ref{font-family:ui-mo
 .cards>*{min-width:0}.ch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.src{white-space:nowrap}
 header .logo,header .btn{white-space:nowrap}
 @media(max-width:640px){.w{padding:0 16px}main h1{font-size:28px}.cards{gap:10px}.cards .pad{padding:16px}.cards .v{font-size:26px}.hr{grid-template-columns:90px 1fr 36px}
-  .ch{flex-direction:column}header .logo{font-size:24px}header .btn{padding:0 14px}.wide-only{display:none}
+  .ch{flex-direction:column}header .logo{font-size:24px}header .btn{padding:0 12px}header .w{gap:8px}header .act{gap:6px}.wide-only{display:none}
   thead{display:none}tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}td{display:grid;grid-template-columns:96px 1fr;gap:8px;border:0;padding:4px 0}
   td:before{content:attr(data-l);font-size:12px;font-weight:700;color:var(--mute)}td.t{white-space:normal}.custom.on{flex-wrap:wrap}}
 </style>
@@ -203,7 +203,9 @@ async function exportFile(id, path, label) {
   try {
     const r = await api(path + "?" + query(["period", "from", "to", "kind", "status", "q", "sort"]));
     const name = r.headers.get("x-report-filename") ?? /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "yumodi-activity";
-    const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(await r.blob()), download: name}); a.click(); URL.revokeObjectURL(a.href);
+    // In the page while clicked (Firefox ignores a detached link), and freed only after the browser has started saving it.
+    const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(await r.blob()), download: name});
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   } catch (e) { $("#err").textContent = e.msg ?? "Could not export."; $("#err").scrollIntoView({block: "center"}); }
   finally { b.disabled = false; b.textContent = label; }
 }

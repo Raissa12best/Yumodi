@@ -81,7 +81,7 @@ step = "me and activity";
 await fresh("/app#me", one.token);
 check("Me has no admin link for a normal account", await js(`!document.querySelector('a[href="/admin"]')`));
 await js(`document.querySelector('[data-go="activity"]').click()`); await until("!!document.querySelector('#al')");
-await js(`document.querySelector('[data-p="all"]').click()`); await until("location.hash.includes('period=all')");
+await js(`document.querySelector('[data-p="all"]').click()`); await until("location.hash.includes('period=all') && !!document.querySelector('#ki option[value=login]')");
 await js(`const k = document.querySelector("#ki"); k.value = "login"; k.dispatchEvent(new Event("change"))`);
 check("Activity filters are written into the address", await until("location.hash === '#activity?period=all&kind=login'"), await where());
 await send("Page.reload"); await until("document.readyState === 'complete' && !!document.querySelector('#ki option[value=login]')");

@@ -22,7 +22,7 @@ async def start(_: FastAPI):
 
 app = FastAPI(title="Yumodi API", version="1.0", lifespan=start)
 # Limits per phone/computer, per minute, for the routes that cost the most or could be abused.
-# With several servers, set the same limits in the load balancer (see ARCHITECTURE.md).
+# They are kept in this process's memory: with several servers, set the same limits in the load balancer.
 LIMITS = {"/login/code": 5, "/login": 20, "/snap": 30, "/chat": 60, "/try/match": 120}
 _hits: dict[tuple, deque] = defaultdict(deque)
 
@@ -45,6 +45,7 @@ async def guard(request: Request, call_next):
     response = await call_next(request)
     response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - started) * 1000:.1f}"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"  # no other site may show these pages in a frame (clickjacking)
     if path.startswith("/photos/"):
         response.headers["Cache-Control"] = "public, max-age=604800"
     return response
