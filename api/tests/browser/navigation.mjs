@@ -31,7 +31,10 @@ await send("Runtime.enable"); await send("Page.enable");
 /* Accounts made the way the app makes them (test mode shows the code). */
 const call = async (path, token, body, method = body ? "POST" : "GET") => (await fetch(base + path, {method, headers: {"Content-Type": "application/json", ...token && {Authorization: "Bearer " + token}}, body: body && JSON.stringify(body)})).json();
 const phone = () => "078" + String(Math.floor(Math.random() * 1e7)).padStart(7, "0");
-async function account(p = phone()) { const c = await call("/login/code", null, {phone: p}); return {phone: p, token: (await call("/login", null, {phone: p, code: c.test_code})).token}; }
+// One number may ask for a new code only 60 seconds after its last one (the server's rule), so the script remembers when.
+const lastCode = {};
+const codeReady = async p => { while (Date.now() - (lastCode[p] ?? 0) < 61000) await sleep(1000); lastCode[p] = Date.now(); };
+async function account(p = phone()) { await codeReady(p); const c = await call("/login/code", null, {phone: p}); return {phone: p, token: (await call("/login", null, {phone: p, code: c.test_code})).token}; }
 
 /* A new tab at this address: no app screen behind it, as when someone opens a link or types the address. */
 async function fresh(path, token) {
@@ -43,7 +46,7 @@ async function fresh(path, token) {
 }
 const screen = h1 => `[...document.querySelectorAll("#view h1")].some(h => h.textContent.includes(${JSON.stringify(h1)}))`;
 async function logIn(p) {
-  await until("!!document.querySelector('#ph')");
+  await until("!!document.querySelector('#ph')"); await codeReady(p);
   await js(`document.querySelector("#ph").value = ${JSON.stringify(p)}; document.querySelector("#f").requestSubmit()`);
   await until("location.hash === '#code' && !!document.querySelector('#tc')");
   await js(`[...document.querySelector("#tc").textContent].forEach(k => document.querySelector('[data-k="' + k + '"]').click())`);

@@ -61,7 +61,10 @@ const newFile = async before => { let last = -1; for (let t = 0; t < 15000; t +=
 
 const call = async (path, token, body, method = body ? "POST" : "GET") => { const r = await fetch(base + path, {method, headers: {"Content-Type": "application/json", ...token && {Authorization: "Bearer " + token}}, body: body && JSON.stringify(body)}); return {status: r.status, body: await r.json().catch(() => null)}; };
 const asked = []; // the server allows 5 login codes a minute from one computer: wait rather than fail
-async function code(phone) { while (asked.filter(t => Date.now() - t < 61000).length >= 5) await sleep(1000); asked.push(Date.now()); return (await call("/login/code", null, {phone})).body; }
+// One number may ask for a new code only 60 seconds after its last one (the server's rule), so the script remembers when.
+const lastCode = {};
+const codeReady = async p => { while (Date.now() - (lastCode[p] ?? 0) < 61000) await sleep(1000); lastCode[p] = Date.now(); };
+async function code(phone) { await codeReady(phone); while (asked.filter(t => Date.now() - t < 61000).length >= 5) await sleep(1000); asked.push(Date.now()); return (await call("/login/code", null, {phone})).body; }
 const newPhone = () => "078" + String(Math.floor(Math.random() * 1e7)).padStart(7, "0");
 async function account(p = newPhone()) { const c = await code(p); const r = await call("/login", null, {phone: p, code: c.test_code}); return {phone: p, token: r.body.token, me: r.body.me}; }
 async function as(token, path = "/app") { await go(base + "/app"); await js(`sessionStorage.clear(); localStorage.clear(); ${token ? `localStorage.setItem("yt", ${S(token)})` : ""}`); await send("Page.navigate", {url: "about:blank"}); await sleep(100); return go(base + path); }
@@ -159,7 +162,7 @@ check("Login: a number that is not Rwandan is refused with a clear message", /Rw
 await quiet(); asked.push(Date.now()); await type("#ph", ""); await submit("#f");
 check("Login: an empty number is refused", (await toast()).length > 0 && await hash() === "#login");
 const userPhone = newPhone();
-asked.push(Date.now()); await type("#ph", userPhone); await submit("#f");
+await codeReady(userPhone); asked.push(Date.now()); await type("#ph", userPhone); await submit("#f");
 check("Login: a good number leads to the code screen", await until("location.hash === '#code' && /\\d{6}/.test(document.querySelector('#tc')?.textContent ?? '')"));
 const right = await js("document.querySelector('#tc').textContent"), wrong = String((+right + 1) % 1e6).padStart(6, "0");
 await quiet(); for (const k of wrong) await click(`[data-k="${k}"]`);
@@ -359,7 +362,7 @@ await screen("me", "#lo"); await click("[data-l=fr]"); await until("document.doc
 await as(null, "/app#login");
 await js(`localStorage.setItem("yl", "en")`);
 await go(base + "/app#login", "!!document.querySelector('#ph')");
-await type("#ph", userPhone); asked.push(Date.now()); await submit("#f"); await until("location.hash === '#code'");
+await codeReady(userPhone); await type("#ph", userPhone); asked.push(Date.now()); await submit("#f"); await until("location.hash === '#code'");
 const c2 = await js("document.querySelector('#tc').textContent"); for (const k of c2) await click(`[data-k="${k}"]`);
 await until("location.hash === '#home' && !!document.querySelector('#tabs a')");
 check("Logging in again on a new browser shows the language saved on the account", await until("document.querySelector('#tabs').textContent.includes('Accueil')", 4000), await js("document.querySelector('#tabs').textContent"));
@@ -521,7 +524,7 @@ await as(stale, "/app#delete");
 check("Delete: an older login is first asked to confirm it is you", await until("!!document.querySelector('#sc') && /confirm it is you/.test(document.querySelector('#who').textContent)"));
 await type("#dx", "DELETE"); await submit("#df");
 check("Delete: trying anyway asks for the code first and deletes nothing", /confirm it is you/.test(await toast()) && (await call("/me", stale)).status === 200);
-while (asked.filter(t => Date.now() - t < 61000).length >= 5) await sleep(1000); asked.push(Date.now());
+await codeReady(leaver.phone); while (asked.filter(t => Date.now() - t < 61000).length >= 5) await sleep(1000); asked.push(Date.now());
 await click("#sc");
 check("Delete: Send me a code shows the code field (test mode shows the code)", await until("!!document.querySelector('#oc') && /\\d{6}/.test(document.querySelector('#tc')?.textContent ?? '')"));
 const sent = await js("document.querySelector('#tc').textContent");

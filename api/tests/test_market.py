@@ -7,6 +7,7 @@ from itertools import count
 import pytest
 from pypdf import PdfReader
 
+from conftest import new_code
 from yumodi import grant
 from yumodi.db import Audit, Order, PriceChange, ReportLog, SessionLocal
 
@@ -480,7 +481,7 @@ def test_admin_can_suspend_and_reactivate_an_account_with_a_reason(api, boss, us
     assert boss.post(f"/admin/customers/{uid}", json={"status": "suspended", "reason": "Fake orders"}).status_code == 200
     r = user.get("/me")
     assert r.status_code == 403 and "suspended" in r.json()["detail"]
-    code = api.post("/login/code", json={"phone": user.me["phone"]}).json()["test_code"]
+    code = new_code(api, user.me["phone"])["test_code"]
     assert api.post("/login", json={"phone": user.me["phone"], "code": code}).status_code == 403
     listed = next(c for c in boss.get("/admin/customers?status=suspended").json() if c["id"] == uid)
     assert listed["status"] == "suspended" and "***" in listed["phone"]

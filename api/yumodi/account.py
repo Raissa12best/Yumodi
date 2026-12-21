@@ -13,9 +13,10 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import activity, ai
-from .config import BUNDLES, DEV, SECRET, UNLOCK_COST, WELCOME_CREDITS
-from .db import Base, Code, Mark, Order, PantryItem, Payment, Seller, User, now, session
+from . import activity, ai, sms
+from .config import (BUNDLES, DEV, OTP_LIMITS, OTP_MINUTES, OTP_RESEND_SECONDS, OTP_TRIES, SECRET, UNLOCK_COST,
+                     WELCOME_CREDITS)
+from .db import Base, Code, Mark, Order, OtpSend, PantryItem, Payment, Seller, User, now, session
 
 router = APIRouter(tags=["account"])
 # How long each food usually keeps at home, in days. Used for "use soon" reminders.
@@ -45,30 +46,81 @@ def code_hash(phone: str, code: str) -> str:
     return hmac.new(SECRET.encode(), f"{phone}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
+def phone_key(phone: str) -> str:
+    """How otp_sends knows a number without keeping it."""
+    return hmac.new(SECRET.encode(), f"otp:{phone}".encode(), hashlib.sha256).hexdigest()
+
+
+def too_soon(s: Session, key: str, t: datetime) -> str:
+    """Why this number may not have another code now, or "". Counts the request just added, so two requests at
+    once cannot both slip under a limit (SQLite lets one write at a time; the second sees the first).
+    A send the SMS company did not accept does not start the 60-second wait (the person may try again at once), but
+    it still counts towards the 15-minute and daily limits."""
+    mine = select(OtpSend.at, OtpSend.ok).where(OtpSend.phone == key, OtpSend.at > t - OTP_LIMITS[-1][0])
+    rows = sorted(s.execute(mine).all())
+    times, sent = [at for at, _ in rows], [at for at, ok in rows[:-1] if ok]  # rows[-1] is the request just added
+    if sent and (t - sent[-1]).total_seconds() < OTP_RESEND_SECONDS:
+        wait = OTP_RESEND_SECONDS - int((t - sent[-1]).total_seconds())
+        return f"Please wait {wait} seconds before asking for a new code."
+    for (window, most), why in zip(OTP_LIMITS, ("Too many codes for this number. Please try again in 15 minutes.",
+                                               "Too many codes for this number today. Please try again tomorrow.")):
+        if sum(at > t - window for at in times) > most:
+            return why
+    return ""
+
+
 @router.post("/login/code")
 def send_code(body: PhoneIn, s: Session = Depends(session)):
+    """Makes a login code and sends it (or, in development and demos only, gives it back to show on screen).
+
+    The code works for OTP_MINUTES and once only; a new code replaces the old one. Requests are limited per phone
+    (OTP_RESEND_SECONDS apart, OTP_LIMITS per window) on top of the per-computer limit in main.py.
+    """
     phone = clean_phone(body.phone)
-    if not DEV:
-        raise HTTPException(503, "Text messages are not connected yet.")  # plug the SMS company in here
-    old = s.get(Code, phone)
-    if old and (now() - old.sent).total_seconds() < 5:
-        raise HTTPException(429, "Please wait a few seconds before asking for a new code.")
+    out = sms.sender()
+    if not out and not DEV:
+        raise HTTPException(503, "Text messages are not connected yet.")
+    key, t = phone_key(phone), now()
+    s.execute(delete(OtpSend).where(OtpSend.at < t - OTP_LIMITS[-1][0]))  # older requests no longer count
+    sent = OtpSend(phone=key, mode=out.name if out else "none", at=t)
+    s.add(sent)
+    s.flush()
+    if why := too_soon(s, key, t):
+        s.rollback()  # a refused request does not count against the limits
+        raise HTTPException(429, why)
     code = f"{secrets.randbelow(1_000_000):06d}"
-    s.merge(Code(phone=phone, hash=code_hash(phone, code), expires=now() + timedelta(minutes=10), sent=now(), tries=0))
+    s.merge(Code(phone=phone, hash=code_hash(phone, code), expires=t + timedelta(minutes=OTP_MINUTES), sent=t, tries=0))
     s.commit()
-    return {"phone": phone, "test_code": code, "note": "Test mode: the code is shown here instead of sent by SMS."}
+    told = {"phone": phone, "minutes": OTP_MINUTES, "resend_seconds": OTP_RESEND_SECONDS}
+    if out and out.shows_code and DEV:
+        return {**told, "test_code": code, "note": "Test mode: the code is shown here instead of sent by SMS."}
+    try:
+        if not out:
+            raise sms.SmsError("no SMS company is set up")
+        out.send(phone, f"Your Yumodi code is {code}. It works for {OTP_MINUTES} minutes. Never share it.")
+    except Exception:  # refused, too slow, unreachable or not set up
+        s.execute(update(OtpSend).where(OtpSend.id == sent.id).values(ok=False))
+        if DEV:  # development and demos only: the code stays and is shown, so testing can go on
+            s.commit()
+            return {**told, "test_code": code, "sms_failed": True,
+                    "note": "Test mode: the SMS could not be sent, so the code is shown here instead."}
+        # Production never shows a code: it is withdrawn, so it can never be used half-sent, and a new try is allowed.
+        s.execute(delete(Code).where(Code.phone == phone, Code.sent == t))
+        s.commit()
+        raise HTTPException(503, "We could not send the code. Please try again.")
+    return {**told, "sent": True}
 
 
 @router.post("/login")
 def login(body: CodeIn, s: Session = Depends(session)):
     phone = clean_phone(body.phone)
     # The try is counted in the database first, so guessing in parallel cannot beat the limit.
-    counted = s.execute(update(Code).where(Code.phone == phone, Code.tries < 5, Code.expires > now())
+    counted = s.execute(update(Code).where(Code.phone == phone, Code.tries < OTP_TRIES, Code.expires > now())
                         .values(tries=Code.tries + 1)).rowcount
     s.commit()
     if not counted:
         old = s.get(Code, phone)
-        if old and old.tries >= 5 and old.expires > now():
+        if old and old.tries >= OTP_TRIES and old.expires > now():
             raise HTTPException(401, "Too many wrong tries. Please ask for a new code.")
         raise HTTPException(401, "This code is too old. Please ask for a new one.")
     if not hmac.compare_digest(s.get(Code, phone).hash, code_hash(phone, body.code)):

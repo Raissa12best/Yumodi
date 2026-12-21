@@ -80,3 +80,16 @@ def test_production_turns_every_test_shortcut_off(tmp_path):
     assert out["test_mode"] is False
     assert out["dev_secret"] == 401  # a token signed with the public demo secret is refused
     assert out["cors"] is None  # only the named site may call the API from a browser
+
+
+def test_production_refuses_on_screen_codes(tmp_path):
+    r = start(tmp_path, YUMODI_ENV="production", YUMODI_SECRET=SECRET, YUMODI_ORIGINS="https://yumodi.rw", YUMODI_OTP="screen")
+    assert r.returncode != 0 and "only works with YUMODI_ENV=dev" in r.stderr
+
+
+def test_the_demo_database_never_sends_real_sms(tmp_path):
+    demo = {"DATABASE_URL": f"sqlite:///{tmp_path / 'demo-market.db'}"}
+    r = start(tmp_path, YUMODI_ENV="dev", YUMODI_OTP="sms", **demo)
+    assert r.returncode != 0 and "demo database only works with codes on screen" in r.stderr
+    r = start(tmp_path, YUMODI_ENV="production", YUMODI_SECRET=SECRET, YUMODI_ORIGINS="https://yumodi.rw", **demo)
+    assert r.returncode != 0 and "demo database" in r.stderr

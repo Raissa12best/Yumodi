@@ -8,6 +8,7 @@ import jwt
 import pytest
 from PIL import Image
 
+from conftest import new_code
 from yumodi import ai, main
 from yumodi.config import SECRET
 from yumodi.db import now
@@ -299,7 +300,7 @@ def fill_every_table(api, user) -> str:
     assert user.post(f"/payments/{pay}/confirm").status_code == 200
     report = {"market_id": ai.PRICES["markets"][0]["id"], "food": "tomato", "rwf": 500}
     assert user.post("/prices/report", json=report).status_code == 200
-    assert api.post("/login/code", json={"phone": user.me["phone"]}).status_code == 200  # a code still waiting
+    assert "test_code" in new_code(api, user.me["phone"])  # a code still waiting
     assert user.post("/feedback", json={"category": "idea", "message": "More recipes please"}).status_code == 200
     # One person cannot be buyer, seller, cook and admin at once, so the rest is written directly.
     from yumodi.db import (Audit, Listing, Market, Order, OrderKey, Post, PriceChange, ReportLog, Review, Seller, SessionLocal)
@@ -457,7 +458,7 @@ def test_deleting_an_account_needs_a_code_entered_in_the_last_ten_minutes(api, u
     r = delete_account(api, old)
     assert r.status_code == 403 and "new code" in r.json()["detail"]
     assert user.get("/me").status_code == 200
-    code = api.post("/login/code", json={"phone": user.me["phone"]}).json()["test_code"]
+    code = new_code(api, user.me["phone"])["test_code"]
     fresh = api.post("/login", json={"phone": user.me["phone"], "code": code}).json()["token"]
     assert delete_account(api, fresh).status_code == 200
 

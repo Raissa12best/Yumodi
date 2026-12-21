@@ -9,9 +9,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from . import activity, ai, pdf
+from . import activity, ai, pdf, sms
 from .activity import KIGALI, Range, date_range, mask, stamp, within
-from .db import Audit, Feedback, Listing, Market, Order, Post, RefPrice, ReportLog, Seller, Setting, User, maps_link, now, session
+from .db import (Audit, Feedback, Listing, Market, Order, OtpSend, Post, RefPrice, ReportLog, Seller, Setting, User, maps_link,
+                 now, session)
 from .market import (NAMES, OPEN_ORDER, SELLABLE, audit, market_out, next_number, order_out, ratings, seller_out, settings, stale,
                      stuck, unit_of)
 from .reports import PRIVATE, admin, fill, pdf_file, period_text
@@ -428,6 +429,16 @@ class SettingsIn(BaseModel):
     stale_days: int = Field(ge=1, le=60)
     signers: list[Signer] = Field(min_length=1, max_length=3)
     report_lang: str = Field("en", pattern="^(en)$")  # reports are in English for now
+
+
+@router.get("/admin/otp")
+def otp_status(response: Response, _: User = Depends(admin), s: Session = Depends(session)):
+    """How login codes are delivered, and how many were asked for in the last 24 hours. Never a key, a number or a
+    code: otp_sends keeps only a hash of each number."""
+    response.headers.update(PRIVATE)
+    since = now() - timedelta(hours=24)
+    count = dict(s.execute(select(OtpSend.ok, func.count()).where(OtpSend.at >= since).group_by(OtpSend.ok)).all())
+    return {**sms.status(), "sent_24h": count.get(True, 0), "failed_24h": count.get(False, 0)}
 
 
 @router.get("/admin/settings")

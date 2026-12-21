@@ -50,7 +50,8 @@ api/yumodi/
   main.py             app, rate limits (in memory, per IP), security headers, routes for the three pages
   config.py           all settings from the environment; credits, unlock cost and bundles
   db.py               tables + upgrade(): create_all plus the ADDED columns (the only "migration" system)
-  account.py          phone-code login, JWT, profile, pantry, marks (save/follow/stars), unlock, payments
+  account.py          phone-code login (per-phone limits), JWT, profile, pantry, marks (save/follow/stars), unlock, payments
+  sms.py              how login codes are delivered: on screen (dev/demo) or an SMS company (InTouchSMS adapter, off)
   food.py             catalogue, suggestions, photo, chat, week plan, shopping list, reminders (/news)
   ai.py               loads data/models; recommend(), plan_week(), understand(), see(), recipe_cost()
   activity.py         the events log (record()), filters (date_range), Rwanda-time helpers
@@ -102,6 +103,9 @@ Make an admin (the person must have logged in once), from `api\`:
 | `DATABASE_URL` | `sqlite:///api/yumodi.db` | Use a throwaway file for any test server. |
 | `YUMODI_SECRET` | a public dev string | Signs JWTs and hashes login codes. Outside `dev`: at least 32 characters. |
 | `YUMODI_ORIGINS` | `*` | CORS origins, comma-separated. Outside `dev`: named sites only, no `*` anywhere in the list. |
+| `YUMODI_OTP` | `screen` in dev, `sms` otherwise | `screen`: the code is shown in the app, no SMS (only allowed with `YUMODI_ENV=dev`). `sms`: sent by the company below. A database whose file name contains `demo` must use `screen` (the server refuses to start otherwise): demo numbers may belong to real people. |
+| `YUMODI_SMS_PROVIDER` | empty | The SMS company for `sms` mode. Only `intouch` exists. Empty or unknown: code requests answer 503. |
+| `YUMODI_INTOUCH_USERNAME`, `YUMODI_INTOUCH_PASSWORD`, `YUMODI_INTOUCH_SENDER` | empty | InTouchSMS account login and its approved sender name (max 11 characters). All three needed; missing ones are named (never shown) in admin > Settings. **Every message sent is a paid SMS.** |
 
 There is no `.env` loader; set variables in the shell. `.env` is gitignored anyway.
 
@@ -113,7 +117,7 @@ From `api\`:
 ..\ai\.venv\Scripts\python -m pytest -q
 ```
 
-Expected at the time of writing: **241 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
+Expected at the time of writing: **277 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
 `conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
 `api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
 
@@ -165,7 +169,8 @@ set JOURNEY_DB=sqlite:///%TEMP%\nav-test.db
 node tests\browser\journeys.mjs "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" http://127.0.0.1:8002
 ```
 
-It asks for about 8 login codes and waits for the limit itself (2 to 3 minutes). Expected: no `FAIL` lines.
+It asks for about 8 login codes and waits for the limits itself (the 5-a-minute limit per computer and the 60 seconds
+between codes for one number), so it takes several minutes. Expected: no `FAIL` lines.
 
 The marketplace path (buyer, seller, admin; page checks at 360/390/768/1280; PWA files), same server and `JOURNEY_DB`:
 `node tests\browser\market.mjs "<edge.exe>" http://127.0.0.1:8002`. It uses 3 login codes. Expected: `ALL PASSED`.
@@ -236,6 +241,17 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   order cannot be cancelled or declined until the seller records the refund. `POST /orders` needs a `key` (one per
   checkout, made by the app): the same key again returns the first orders (`order_keys` table).
   Dish pictures stay marked as AI. Cooks have no pictures. Every recipe keeps its source credit.
+- **Login codes** (`config.py`, `account.send_code`): 6 digits, kept as an HMAC; work 5 minutes (`OTP_MINUTES`) and
+  once; a new code replaces the old; 5 wrong tries (`OTP_TRIES`); 60 seconds between codes for one number
+  (`OTP_RESEND_SECONDS`); at most 3 per number per 15 minutes and 10 per 24 hours (`OTP_LIMITS`), counted in
+  `otp_sends` (a keyed hash of the number, never the number; rows older than a day are removed); plus the per-IP
+  limit in `main.py`. A refused request does not count. If the SMS company refuses, times out (10 s) or is not set
+  up: in **development** (`DEV`) the code stays and is shown, labelled "the SMS could not be sent" (`sms_failed`);
+  in **production** the code is withdrawn, the person gets 503 and may try again at once (a failed send does not
+  start the 60-second wait but counts towards the 15-minute and daily limits). Only refusals Yumodi sees at once are
+  caught: a message the company accepted but never delivered is not known at that moment. Sending never logs anyone in. The code appears in the answer only when the
+  sender is the screen sender **and** `DEV`. Tests that need a second code for the same number use
+  `conftest.new_code`.
 - **Auth and permissions:** the phone-code flow, try limits, the `admin` dependency on every `/admin/*` route,
   `/me/*` routes taking the user only from the token, masked phone numbers in reports, the fresh-code and DELETE
   checks on account deletion.
@@ -287,6 +303,9 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   French texts still need a native speaker's check.
 - Stage 1 of `MARKETPLACE_AUDIT.md` is done (2026-12-21); its "Remaining after Stage 1" list holds the open gaps.
   Its Stage 2 onwards is not started and waits for the owner.
+- `OTP_PRICES_DEMO_AUDIT.md` Stage 1 (login codes) is done (2026-12-21): real SMS is ready for InTouchSMS but off
+  until the owner opens an account, buys credits, gets a sender name approved and sets the three variables. Stage 2
+  (prices) onwards waits for the owner.
 
 ## Git workflow
 

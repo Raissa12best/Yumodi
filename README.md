@@ -70,7 +70,10 @@ Full reports: `api/reports/`. Training code: `ai/`.
 
 ## Not real yet
 
-- SMS codes and Mobile Money: test mode, clearly labelled. No money moves.
+- SMS codes and Mobile Money: test mode, clearly labelled. No money moves. Login codes are shown on screen; they
+  work 5 minutes, once, with 60 seconds between codes and at most 3 per number in 15 minutes (10 a day). Sending them
+  by SMS is built for InTouchSMS (a Rwandan company) but switched off: it needs an account, credits and an approved
+  sender name, and every SMS costs money. See `CLAUDE.md` (environment variables).
 - The cooks are listed from public sources. They are **not** partners and have not agreed to anything.
 - The phone app runs in the browser and can be installed from it (a PWA: Me > Install the app, or Add to Home Screen
   on an iPhone). Installing and the camera on a phone need HTTPS, so on a phone it needs a tunnel; see `DEMO.md`.

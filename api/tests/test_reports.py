@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.exc import DBAPIError
 
+from conftest import new_code
 from yumodi import activity, db, grant
 from yumodi.db import Event, Payment, SessionLocal
 
@@ -48,7 +49,7 @@ def test_joining_and_logging_in_are_recorded(user):
 
 
 def test_a_wrong_code_records_no_login(api, user):
-    code = api.post("/login/code", json={"phone": user.me["phone"]}).json()["test_code"]
+    code = new_code(api, user.me["phone"])["test_code"]
     wrong = "000000" if code != "000000" else "111111"
     assert api.post("/login", json={"phone": user.me["phone"], "code": wrong}).status_code == 401
     assert kinds(user) == ["join", "login"]

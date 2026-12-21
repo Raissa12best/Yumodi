@@ -30,7 +30,8 @@ screen. (Test mode: no SMS company is connected, so the code is displayed.)
 | Seller | `0780000003` | Demo Seller (owns *Demo Kimironko Fresh Stall*) |
 | Admin | `0780000004` | Demo Admin |
 
-The server allows 5 login codes a minute from one computer. Log in each role once, in different browser profiles
+The server allows 5 login codes a minute from one computer, and one number may ask for a new code only after 60
+seconds (at most 3 in 15 minutes). A code works for 5 minutes. Log in each role once, in different browser profiles
 or windows (for example Edge for the buyer, an InPrivate window for the seller, Chrome for the admin), and keep them open.
 
 ## Order of screens (about 10 minutes)

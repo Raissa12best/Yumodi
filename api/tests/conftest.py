@@ -21,6 +21,17 @@ main.LIMITS.clear()  # request limits are checked on their own in test_api.py
 _n = iter(range(1, 9999))
 
 
+def new_code(api, phone: str) -> dict:
+    """Asks for another login code for a number as if its last one was long ago. The per-phone waits and limits are
+    tested on their own (test_otp.py); other tests only need a second code."""
+    from yumodi.account import clean_phone, phone_key
+    from yumodi.db import OtpSend, SessionLocal
+    with SessionLocal() as s:
+        s.query(OtpSend).filter(OtpSend.phone == phone_key(clean_phone(phone))).delete()
+        s.commit()
+    return api.post("/login/code", json={"phone": phone}).json()
+
+
 @pytest.fixture(scope="session")
 def api():
     with TestClient(main.app) as c:

@@ -53,6 +53,18 @@ class PantryItem(Base):
     use_by: Mapped[datetime]
 
 
+class OtpSend(Base):
+    """One login code asked for, so the per-phone limits hold across computers and restarts. The phone is kept only
+    as a keyed hash, never the number; rows older than a day are removed when new codes are asked for."""
+    __tablename__ = "otp_sends"
+    __table_args__ = (Index("ix_otp_sends_phone_at", "phone", "at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(64))  # HMAC of the number, see account.phone_key
+    mode: Mapped[str] = mapped_column(String(10))  # "screen" or the SMS company's name
+    ok: Mapped[bool] = mapped_column(default=True)  # False when the company did not accept the message
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
 class Mark(Base):
     """Something a person did with a recipe or a cook: save, unlock, stars, follow."""
     __tablename__ = "marks"
