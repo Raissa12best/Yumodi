@@ -37,6 +37,8 @@ td.t{white-space:nowrap;font-variant-numeric:tabular-nums}.ref{font-family:ui-mo
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 .state{padding:28px;text-align:center;color:var(--mute)}
 .gate{max-width:520px;margin:60px auto;text-align:center}
+#nav{display:flex;gap:8px;overflow-x:auto;padding-top:16px;padding-bottom:4px;scrollbar-width:thin}#nav .btn{flex:none}
+details summary::-webkit-details-marker{display:none}code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:6px}
 [aria-busy=true]{opacity:.55;transition:opacity .2s}
 @media(max-width:960px){.cards{grid-template-columns:1fr 1fr}.charts{grid-template-columns:1fr}}
 .cards>*{min-width:0}.ch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.src{white-space:nowrap}
@@ -50,6 +52,7 @@ header .logo,header .btn{white-space:nowrap}
 <body>
 <header><div class="w"><div class="act"><a class="logo" href="/" aria-label="Yumodi home">yum<i></i>di</a><span class="pill">Admin</span></div>
 <div class="act"><button class="btn small line" id="theme">Dark</button><a class="btn small" href="/app"><span>Open <span class="wide-only">the </span>app</span></a></div></div></header>
+<nav class="w" id="nav" aria-label="Admin sections" hidden></nav>
 <main class="w" id="main"><p class="state">Loading…</p></main>
 <script>
 "use strict";
@@ -210,8 +213,122 @@ async function exportFile(id, path, label) {
   finally { b.disabled = false; b.textContent = label; }
 }
 
-if (!token) gate("Please log in", "Log in with an admin account and you will come back here.", loginLink());
-else { readUrl(); frame(); reload(); }
+/* ---- The other sections: marketplace, sellers, prices, orders, complaints, recipes, reports, settings, audit log.
+   The section is in the address (#sellers), so Back and a refresh keep it. Activity stays the first page. ---- */
+const VIEWS = [["", "Activity"], ["market", "Marketplace"], ["sellers", "Sellers"], ["prices", "Prices"], ["orders", "Orders"], ["complaints", "Complaints"], ["content", "Recipes"], ["reports", "Reports"], ["settings", "Settings"], ["audit", "Audit log"]];
+const STATUS = {new: "New", confirmed: "Confirmed", preparing: "Preparing", out: "Out for delivery", ready: "Ready for pickup", delivered: "Delivered", cancelled: "Cancelled", declined: "Declined"};
+const PAYS = {cash_delivery: "Cash on delivery", cash_pickup: "Cash at pickup", mtn: "MTN Mobile Money", airtel: "Airtel Money", bank: "Bank transfer"};
+const PAID = {unpaid: "Unpaid", pending: "Pending confirmation", paid: "Paid", refunded: "Refunded", failed: "Failed"};
+const CATS = {problem: "Problem in the app", order: "Order", seller: "Seller", price: "Wrong price", recipe: "Recipe", idea: "Idea", other: "Other"};
+const rwf = n => num(n) + " RWF", demo = x => x.demo ? ' <span class="pill">Demo</span>' : "";
+let G = {period: "30d"}, CATALOG = {};
+const view = () => location.hash.slice(1).split("?")[0];
+async function send(path, method, body) {
+  let r; try { r = await fetch(path, {method, headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"}, body: JSON.stringify(body)}); } catch { throw {msg: "Cannot reach Yumodi. Is the server running?"}; }
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw {status: r.status, msg: typeof d.detail === "string" ? d.detail : "Please check what you typed."}; return d;
+}
+const get = path => api(path).then(r => r.json());
+const food = id => CATALOG[id] ?? id;
+const seg = (id, items, on) => `<div class="seg" id="${id}">${items.map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === on}">${esc(n)}</button>`).join("")}</div>`;
+const range = () => G.period === "30d" ? (() => { const t = new Date(), f = new Date(t - 29 * 864e5), d = x => x.toLocaleDateString("sv", {timeZone: "Africa/Kigali"}); return `period=custom&from=${d(f)}&to=${d(t)}`; })() : `period=${G.period}`;
+const PER = [["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"], ["all", "All time"]];
+function nav() { const v = view(); $("#nav").hidden = false; $("#nav").innerHTML = VIEWS.map(([k, n]) => `<a href="${k ? "#" + k : "/admin"}" class="btn small ${k === v ? "" : "grey"}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join(""); }
+function failed(e, retry) {
+  if (e.status === 401) { $("#nav").hidden = true; return gate("Please log in", "Your login has ended. Log in again and you will come back here.", loginLink()); }
+  if (e.status === 403) { $("#nav").hidden = true; return gate("Admins only", "This account is not a Yumodi admin. An admin role is given on the server.", `<a class="btn" href="/app">Back to the app</a>`); }
+  $("#main").innerHTML = `<div class="card pad state" role="alert"><p class="warn b">${esc(e.msg ?? "Something went wrong.")}</p><button class="btn small" id="retry" style="margin-top:12px">Try again</button></div>`; $("#retry").onclick = retry;
+}
+async function saveFile(button, path) {
+  const b = $(button), label = b.textContent; b.disabled = true; b.textContent = "Preparing…";
+  try { const r = await api(path); const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(await r.blob()), download: r.headers.get("x-report-filename") ?? "yumodi-report.pdf"}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  catch (e) { alert(e.msg ?? "Could not make the file."); } finally { b.disabled = false; b.textContent = label; }
+}
+const table = (heads, rows, empty) => rows.length ? `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${heads[i]}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="state">${empty}</p>`;
+const show = (title, sub, body) => { $("#main").innerHTML = `<h1>${title}</h1><p class="mute">${sub}</p>${body}`; };
+
+const SECTIONS = {
+  async market() {
+    const mk = await get("/market/markets"), q = range() + (G.market ? "&market=" + G.market : "");
+    const [s, want] = await Promise.all([get("/admin/market/summary?" + q), get("/market/wanted?days=30")]);
+    show("Marketplace", "Orders, sales and sellers. Sales count delivered orders only; test-mode sales are never revenue.", `<div class="bar">${seg("mper", PER, G.period)}<label class="f">Market<select class="in" id="mmk"><option value="">All markets</option>${mk.map(m => `<option value="${m.id}" ${+G.market === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label><button class="btn small" id="mpdf">Download PDF report</button></div>${s.demo ? '<p class="note">This database holds <b>demo data</b> (sellers, orders and prices marked Demo) made for the presentation.</p>' : ""}
+      <div class="cards" id="mcards">${s.cards.map(c => `<div class="card pad"><span class="small b">${esc(c.label)}</span><div class="v">${num(c.value)}${c.unit ? ` <span class="small mute">${c.unit}</span>` : ""}</div><p class="tiny mute">${esc(c.note)}</p></div>`).join("")}</div>
+      <div class="charts">${panel("Orders per day", `${num(s.days.reduce((a, d) => a + d.orders, 0))} orders`, cols(s.days, "orders", d => `${day(d.day)}: ${d.orders} orders`), "wide")}${panel("Orders by status", "Every order in the range, by its status now", rows(Object.entries(s.status).map(([k, n]) => ({name: STATUS[k] ?? k, count: n})), "No orders in this range."))}${panel("Sales by market (RWF)", "Delivered orders", rows(s.markets.map(x => ({name: x.name, count: x.rwf})), "No delivered orders."))}${panel("Best-selling foods (RWF)", "Top 8, delivered orders", rows(s.products.map(x => ({name: x.name, count: x.rwf})), "No delivered orders."))}${panel("Top sellers (RWF)", "Top 8, delivered orders", rows(s.sellers.map(x => ({name: x.name, count: x.rwf})), "No delivered orders."))}${panel("Most wanted goods", "Foods in the most orders, last 30 days, with the cheapest price now", rows(want.map(w => ({name: food(w.food) + (w.best ? ` · ${num(w.best.rwf)} RWF/${w.best.unit}` : ""), count: w.orders})), "No orders in the last 30 days."))}${panel("Accounts by role", "All accounts", rows(Object.entries(s.roles).map(([k, n]) => ({name: k, count: n})), "No accounts."))}</div>`);
+    $$("#mper [data-v]").forEach(b => b.onclick = () => { G.period = b.dataset.v; SECTIONS.market().catch(e => failed(e, SECTIONS.market)); });
+    $("#mmk").onchange = e => { G.market = e.target.value; SECTIONS.market().catch(e2 => failed(e2, SECTIONS.market)); };
+    $("#mpdf").onclick = () => saveFile("#mpdf", "/admin/market/report?" + q);
+  },
+  async sellers() {
+    const st = G.sst ?? "pending", list = await get("/admin/sellers" + (st ? "?status=" + st : ""));
+    show("Sellers", "A seller's stall is hidden from buyers until it is verified here. Every change is kept in the audit log.", `<div class="bar">${seg("sst", [["pending", "Waiting for a check"], ["verified", "Verified"], ["suspended", "Suspended"], ["", "All"]], st)}</div><section class="card pad tbl">${table(["Stall", "Market", "Owner", "WhatsApp", "Prices", "Rating", "Status", ""], list.map(x => [`<b>${esc(x.business)}</b>${demo(x)}<br><span class="tiny mute">${esc(x.stall)}${x.delivers ? " · delivers, fee " + rwf(x.fee) : " · pickup only"}</span>`, esc(x.market), `${esc(x.owner || "No name")}<br><span class="tiny mute">${esc(x.phone)}</span>`, esc(x.whatsapp), num(x.listings), x.stars ? "★ " + x.stars + ` (${x.ratings})` : "–", `<span class="pill ${x.status === "verified" ? "g" : ""}">${esc(x.status)}</span>`, `<div class="act">${x.status !== "verified" ? `<button class="btn small" data-set="${x.id}" data-to="verified">Verify</button>` : ""}${x.status !== "suspended" ? `<button class="btn small grey" data-set="${x.id}" data-to="suspended">Suspend</button>` : ""}</div>`]), "No sellers here.")}</section>`);
+    $$("#sst [data-v]").forEach(b => b.onclick = () => { G.sst = b.dataset.v; SECTIONS.sellers().catch(e => failed(e, SECTIONS.sellers)); });
+    $$("[data-set]").forEach(b => b.onclick = async () => { const reason = b.dataset.to === "suspended" ? prompt("Why is this stall suspended? (kept in the audit log)") : ""; if (reason === null) return; try { await send("/admin/sellers/" + b.dataset.set, "POST", {status: b.dataset.to, reason: reason ?? ""}); await SECTIONS.sellers(); } catch (e) { alert(e.msg); } });
+  },
+  async prices() {
+    const d = await get("/admin/prices");
+    show("Prices", `Reference prices are entered by admins for each market and shown to buyers next to seller prices. A price older than ${d.stale_days} days is marked as possibly outdated.`, `
+      ${d.outliers.length ? `<section class="card pad tbl"><h2>Seller prices far from the reference (${d.outliers.length})</h2><p class="tiny mute">More than 40% above or below the market's reference price. Check with the seller.</p>${table(["Food", "Seller", "Seller price", "Reference", "Difference"], d.outliers.map(o => [esc(o.name), esc(o.seller), `${num(o.rwf)} / ${o.unit}`, num(o.ref), `<b class="${o.diff > 0 ? "warn" : ""}">${o.diff > 0 ? "+" : ""}${o.diff}%</b>`]), "")}</section>` : ""}
+      <section class="card pad tbl"><h2>Set a reference price</h2><form class="bar" id="rf"><label class="f">Market<select class="in" id="rm">${d.markets.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></label><label class="f">Food<select class="in" id="rfood">${d.catalog.map(f => `<option value="${f.food}" data-u="${f.unit}">${esc(f.name)}</option>`).join("")}</select></label><label class="f">RWF<input class="in" id="rr" inputmode="numeric" maxlength="6" required style="width:110px"></label><label class="f">Unit<select class="in" id="ru">${["kg", "g", "piece", "bunch", "litre"].map(u => `<option>${u}</option>`).join("")}</select></label><button class="btn small">Save</button></form>
+      <details><summary class="b" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Import many from a CSV file</summary><p class="small mute">Columns: <code>market,food,rwf,unit</code>, e.g. <code>Kimironko,tomato,800,kg</code>. If any line is wrong, nothing is saved.</p><label class="f">CSV file<input class="in" type="file" id="cf" accept=".csv,text/csv"></label><textarea class="in" id="ct" rows="5" style="width:100%;padding:10px;margin-top:8px" aria-label="CSV text"></textarea><button class="btn small" id="ci" style="margin-top:8px">Import</button></details></section>
+      <section class="card pad tbl"><h2>Foods with prices</h2>${table(["Food", ...d.markets.map(m => esc(m.name) + " ref."), "Sellers", "Lowest", "Highest"], d.foods.map(f => [esc(f.name), ...d.markets.map(m => { const r = f.refs[m.id]; return r ? `${num(r.rwf)} / ${r.unit}${r.demo ? ' <span class="tiny mute">demo</span>' : ""}${r.stale ? ' <span class="tiny warn">old</span>' : ""}` : '<span class="mute">–</span>'; }), num(f.sellers), f.low ? num(f.low) : "–", f.high ? num(f.high) : "–"]), "No prices yet.")}</section>`);
+    $("#rfood").onchange = e => { $("#ru").value = e.target.selectedOptions[0].dataset.u; }; $("#rfood").onchange({target: $("#rfood")});
+    $("#rf").onsubmit = async e => { e.preventDefault(); try { await send("/admin/prices", "PUT", {market_id: +$("#rm").value, food: $("#rfood").value, rwf: parseInt($("#rr").value, 10) || 0, unit: $("#ru").value}); await SECTIONS.prices(); } catch (x) { alert(x.msg); } };
+    $("#cf").onchange = async e => { const f = e.target.files[0]; if (f) $("#ct").value = await f.text(); };
+    $("#ci").onclick = async () => { try { const r = await send("/admin/prices/import", "POST", {csv: $("#ct").value}); alert(`${r.saved} prices saved.`); await SECTIONS.prices(); } catch (x) { alert(x.msg); } };
+  },
+  async orders() {
+    const st = G.ost ?? "", mk = await get("/market/markets"), list = await get(`/admin/orders?${range()}${st ? "&state=" + st : ""}${G.market ? "&market=" + G.market : ""}`);
+    show("Orders", "Every order between buyers and sellers. Buyers' numbers are partly hidden. Open one to see its steps and documents.", `<div class="bar">${seg("oper", PER, G.period)}${seg("ost", [["", "All"], ["open", "Open"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]], st)}<label class="f">Market<select class="in" id="omk"><option value="">All markets</option>${mk.map(m => `<option value="${m.id}" ${+G.market === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label></div><section class="card pad tbl">${table(["Placed", "Order", "Buyer", "Seller", "Total", "Status", "Payment", ""], list.map(o => [when.format(new Date(o.at)), `<span class="ref">${esc(o.ref)}</span>${demo(o)}`, `${esc(o.buyer.name || "No name")}<br><span class="tiny mute">${esc(o.buyer.phone)}</span>`, esc(o.seller.business), rwf(o.total) + (o.test ? '<br><span class="tiny mute">test mode</span>' : ""), `<span class="pill ${o.status === "delivered" ? "g" : ""}">${STATUS[o.status]}</span>`, `${PAYS[o.pay_mode]}<br><span class="tiny mute">${PAID[o.pay_status]}</span>`, `<button class="btn small grey" data-o="${esc(o.ref)}">Open</button>`]), "No orders match.")}</section><div id="od"></div>`);
+    $$("#oper [data-v]").forEach(b => b.onclick = () => { G.period = b.dataset.v; SECTIONS.orders().catch(e => failed(e, SECTIONS.orders)); });
+    $$("#ost [data-v]").forEach(b => b.onclick = () => { G.ost = b.dataset.v; SECTIONS.orders().catch(e => failed(e, SECTIONS.orders)); });
+    $("#omk").onchange = e => { G.market = e.target.value; SECTIONS.orders().catch(e2 => failed(e2, SECTIONS.orders)); };
+    $$("[data-o]").forEach(b => b.onclick = () => { const o = list.find(x => x.ref === b.dataset.o); $("#od").innerHTML = `<section class="card pad tbl" style="margin-top:16px"><h2>Order ${esc(o.ref)}</h2><p class="small mute">${esc(o.seller.business)} · ${o.method} ${o.address ? "· " + esc(o.address) : ""}${o.pay_ref ? " · ref " + esc(o.pay_ref) : ""}</p>${table(["Food", "Qty", "Unit price", "Total"], o.lines.map(l => [esc(food(l.food)), `${l.qty} ${l.unit}`, rwf(l.rwf), rwf(l.total)]), "")}<p class="b">Total ${rwf(o.total)}${o.fee ? ` (delivery ${rwf(o.fee)})` : ""}</p><h2 style="margin-top:14px">Steps</h2>${table(["When", "Step", "By", "Reason"], o.steps.map(s => [when.format(new Date(s.at)), STATUS[s.status] ?? s.status, esc(s.by), esc(s.reason || "–")]), "")}<div class="act" style="margin-top:12px">${o.invoice ? `<button class="btn small line" id="oi">Invoice ${esc(o.invoice)}</button>` : ""}${o.receipt ? `<button class="btn small line" id="or">Receipt ${esc(o.receipt)}</button>` : ""}</div></section>`; if ($("#oi")) $("#oi").onclick = () => saveFile("#oi", `/orders/${o.ref}/invoice`); if ($("#or")) $("#or").onclick = () => saveFile("#or", `/orders/${o.ref}/receipt`); $("#od").scrollIntoView({behavior: "smooth"}); });
+  },
+  async complaints() {
+    const f = G.cf ?? {status: "", category: "", q: ""}, d = await get(`/admin/feedback?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`);
+    show("Complaints and feedback", "Everything people and sellers told the Yumodi team. Notes are internal: the sender never sees them.", `<div class="cards" style="grid-template-columns:repeat(3,1fr)">${[["new", "New"], ["review", "In review"], ["resolved", "Resolved"]].map(([k, n]) => `<div class="card pad"><span class="small b">${n}</span><div class="v">${num(d.counts[k])}</div></div>`).join("")}</div><div class="bar">${seg("fst", [["", "All"], ["new", "New"], ["review", "In review"], ["resolved", "Resolved"]], f.status)}<label class="f">About<select class="in" id="fcat"><option value="">Everything</option>${Object.entries(CATS).map(([k, n]) => `<option value="${k}" ${k === f.category ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="f" style="flex:1;min-width:180px">Search<input class="in" type="search" id="fq" maxlength="40" value="${esc(f.q)}" placeholder="Words or an order number"></label></div>
+      <div>${d.rows.map(x => `<section class="card pad" style="margin-top:12px"><div class="ch"><span><b>${CATS[x.category] ?? x.category}</b>${x.order_ref ? ` · <span class="ref">${esc(x.order_ref)}</span>` : ""}${demo(x)}<br><span class="tiny mute">${when.format(new Date(x.at))} · ${esc(x.user)} (${esc(x.role)}) ${esc(x.phone)}</span></span><span class="pill ${x.priority === "high" ? "" : "g"}">${esc(x.priority)}</span></div><p style="margin:10px 0">${esc(x.message)}</p><div class="bar" style="margin:0"><label class="f">Status<select class="in" data-fs="${x.id}">${[["new", "New"], ["review", "In review"], ["resolved", "Resolved"]].map(([k, n]) => `<option value="${k}" ${k === x.status ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="f">Priority<select class="in" data-fp="${x.id}">${["low", "normal", "high"].map(k => `<option ${k === x.priority ? "selected" : ""}>${k}</option>`).join("")}</select></label><label class="f" style="flex:1;min-width:200px">Internal note<input class="in" data-fn="${x.id}" maxlength="1000" value="${esc(x.note)}"></label><button class="btn small" data-fsave="${x.id}">Save</button></div></section>`).join("") || '<p class="state">No messages match.</p>'}</div>`);
+    const again = () => SECTIONS.complaints().catch(e => failed(e, SECTIONS.complaints));
+    $$("#fst [data-v]").forEach(b => b.onclick = () => { G.cf = {...f, status: b.dataset.v}; again(); });
+    $("#fcat").onchange = e => { G.cf = {...f, category: e.target.value}; again(); };
+    let wait; $("#fq").oninput = e => { clearTimeout(wait); wait = setTimeout(() => { G.cf = {...f, q: e.target.value.trim()}; again().then(() => { const i = $("#fq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 400); };
+    $$("[data-fsave]").forEach(b => b.onclick = async () => { const id = b.dataset.fsave; try { await send("/admin/feedback/" + id, "PATCH", {status: $(`[data-fs="${id}"]`).value, priority: $(`[data-fp="${id}"]`).value, note: $(`[data-fn="${id}"]`).value}); b.textContent = "Saved"; setTimeout(() => b.textContent = "Save", 1500); } catch (e) { alert(e.msg); } });
+  },
+  async content() {
+    const list = await get("/admin/posts");
+    show("Recipes by cooks", "Recipes cooks posted on Yumodi. A removed recipe disappears for everyone; the cook is told it was removed.", `<section class="card pad tbl">${table(["Posted", "Recipe", "Cook", "Views", "Status", ""], list.map(p => [when.format(new Date(p.at)), `<b>${esc(p.title)}</b>${demo(p)}`, esc(p.cook), num(p.views), `<span class="pill ${p.status === "published" ? "g" : ""}">${esc(p.status)}</span>`, p.status === "removed" ? `<button class="btn small grey" data-p="${p.id}" data-to="published">Restore</button>` : `<button class="btn small grey" data-p="${p.id}" data-to="removed">Remove</button>`]), "No recipes posted yet.")}</section>`);
+    $$("[data-p]").forEach(b => b.onclick = async () => { const reason = b.dataset.to === "removed" ? prompt("Why is it removed? (kept in the audit log)") : ""; if (reason === null) return; try { await send("/admin/posts/" + b.dataset.p, "POST", {status: b.dataset.to, reason}); await SECTIONS.content(); } catch (e) { alert(e.msg); } });
+  },
+  async reports() {
+    const [hist, mk] = await Promise.all([get("/admin/report-history"), get("/market/markets")]);
+    show("Reports", "PDF reports with both logos, the period and report number at the top, and the signing officials at the end (set them in Settings).", `<div class="charts">
+      <section class="card pad"><h2>Marketplace Sales &amp; Orders Report</h2><p class="tiny mute">Orders, sales by market, seller and food, every order listed.</p><div class="bar">${seg("rper", PER, G.period)}<label class="f">Market<select class="in" id="rmk"><option value="">All markets</option>${mk.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></label></div><button class="btn small" id="rm">Download PDF</button></section>
+      <section class="card pad"><h2>Platform Activity Report</h2><p class="tiny mute">Logins, unlocks, chats, payments and every activity, with filters by type, status and person. Made from the Activity page.</p><a class="btn small" href="/admin">Open Activity, then Export PDF</a></section></div>
+      <section class="card pad tbl"><h2>Report history</h2>${table(["Made", "By", "Report", "Number", "Filters"], hist.map(h => [when.format(new Date(h.at)), esc(h.who), esc(h.kind), `<span class="ref">${esc(h.ref)}</span>`, esc(Object.entries(h.filters).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(", "))]), "No reports made yet.")}</section>`);
+    $$("#rper [data-v]").forEach(b => b.onclick = () => { G.period = b.dataset.v; $$("#rper [data-v]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    $("#rm").onclick = async () => { await saveFile("#rm", "/admin/market/report?" + range() + ($("#rmk").value ? "&market=" + $("#rmk").value : "")); SECTIONS.reports().catch(() => {}); };
+  },
+  async settings() {
+    const d = await get("/admin/settings"), signer = (x = {name: "", title: ""}, n) => `<div class="bar" style="margin:6px 0"><label class="f">Signer ${n + 1}: name<input class="in" data-sn maxlength="60" value="${esc(x.name)}"></label><label class="f" style="flex:1">Title<input class="in" data-st maxlength="80" value="${esc(x.title)}"></label></div>`;
+    show("Settings", "Used by every PDF report and by the marketplace.", `<form class="card pad" id="sf"><label class="f">Organisation name<input class="in" id="so" maxlength="80" value="${esc(d.org)}"></label><label class="f" style="margin-top:12px">A price is "possibly outdated" after (days)<input class="in" id="sd" inputmode="numeric" maxlength="2" value="${d.stale_days}" style="width:100px"></label><h2 style="margin-top:18px">Signing officials (1 to 3)</h2><div id="sg">${[0, 1, 2].map(n => signer(d.signers[n], n)).join("")}</div><p class="tiny mute">Leave a row empty to leave it out.</p><h2 style="margin-top:18px">Logos</h2><p class="small">Yumodi: ${d.logos.yumodi.found ? "file found" : "drawn from the website logo (add <code>" + esc(d.logos.yumodi.file) + "</code> to use a file)"}.<br>University of Rwanda: ${d.logos.ur.found ? "file found" : `<b class="warn">missing</b>: a marked empty box is printed. Add <code>${esc(d.logos.ur.file)}</code> (PNG).`}</p><p class="small mute">Reports are in English.</p><button class="btn" style="margin-top:14px">Save settings</button><p id="sok" class="green b" role="status"></p></form>`);
+    $("#sf").onsubmit = async e => { e.preventDefault(); const names = $$("[data-sn]"), titles = $$("[data-st]"); const signers = names.map((n, i) => ({name: n.value.trim(), title: titles[i].value.trim()})).filter(s => s.name || s.title); try { await send("/admin/settings", "PUT", {org: $("#so").value.trim(), stale_days: parseInt($("#sd").value, 10) || 3, signers, report_lang: "en"}); $("#sok").textContent = "Saved."; } catch (x) { alert(x.msg); } };
+  },
+  async audit() {
+    const list = await get("/admin/audit?" + range());
+    show("Audit log", "Sensitive actions: sellers checked or suspended, reference prices, complaints, recipes removed, payments recorded, reports made, settings.", `<div class="bar">${seg("aper", PER, G.period)}</div><section class="card pad tbl">${table(["When", "Who", "Action", "Record", "Details"], list.map(a => [when.format(new Date(a.at)), `${esc(a.who)}<br><span class="tiny mute">${esc(a.role)}</span>`, `<span class="pill">${esc(a.action.replace(/_/g, " "))}</span>`, `<span class="ref">${esc(a.target || "–")}</span>`, esc(a.detail)]), "Nothing recorded in this period.")}</section>`);
+    $$("#aper [data-v]").forEach(b => b.onclick = () => { G.period = b.dataset.v; SECTIONS.audit().catch(e => failed(e, SECTIONS.audit)); });
+  },
+};
+
+async function route() {
+  const v = view();
+  if (!token) return gate("Please log in", "Log in with an admin account and you will come back here.", loginLink());
+  if (!SECTIONS[v]) { readUrl(); frame(); await reload(); if ($("#cards .card")) nav(); return; }
+  if (!Object.keys(CATALOG).length) try { CATALOG = Object.fromEntries((await get("/catalog")).foods.map(f => [f.id, f.en[0][0].toUpperCase() + f.en[0].slice(1)])); } catch { /* names fall back to ids */ }
+  $("#main").innerHTML = '<p class="state">Loading…</p>';
+  try { await SECTIONS[v](); nav(); } catch (e) { failed(e, route); }
+}
+addEventListener("hashchange", route);
+route();
 </script>
 </body>
 </html>

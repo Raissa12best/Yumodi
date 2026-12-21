@@ -72,8 +72,24 @@ Full reports: `api/reports/`. Training code: `ai/`.
 
 - SMS codes and Mobile Money: test mode, clearly labelled. No money moves.
 - The cooks are listed from public sources. They are **not** partners and have not agreed to anything.
-- The phone app runs in the browser (also on a phone-size screen). An installable Android/iPhone app is not built yet.
+- The phone app runs in the browser and can be installed from it (a PWA: Me > Install the app, or Add to Home Screen
+  on an iPhone). Installing and the camera on a phone need HTTPS, so on a phone it needs a tunnel; see `DEMO.md`.
+- Market sellers: none are real yet. The marketplace demo uses sample sellers and prices, all marked Demo.
 - The design follows the first Figma file: its screens, order, colours and flow. Figma did not let us read exact details, photos or the Make prototype, so it is not pixel-perfect. Invented facts in the design were replaced by true ones. Video lessons and voice control are not built.
+
+## Marketplace, sellers and cooks
+
+The app now also lets people buy what a recipe is missing from market sellers in Kimironko, Nyabugogo and
+Nyarugenge: a basket priced across sellers, "Where should I buy?" per market, orders sent to the seller by WhatsApp
+(a click-to-chat link, no bot), order steps, payments recorded by the seller (test mode: a simulated confirmation, no
+money moves), and numbered invoice and receipt PDFs. Sellers register in the app and stay hidden until an admin
+verifies them. Cooks can post their own recipes and answer reviews. The admin dashboard has new sections for all of
+this, a complaints inbox, an audit log and a Marketplace PDF report with both logos and signatories.
+
+**Honesty of data.** The normal database (`run-demo.bat`) has no invented sellers, prices, orders or reviews: they
+appear only when real people add them. For the presentation, `run-market-demo.bat` starts a **separate** database
+filled with sample data, and every sample seller, order, price, recipe, review and complaint says **Demo**. See
+`DEMO.md` for the demo path, logins and phone setup.
 
 ## Activity reports
 

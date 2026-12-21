@@ -3,10 +3,15 @@ from datetime import date, datetime
 
 from fontTools.ttLib import TTFont
 from fpdf import FPDF
+from PIL import Image
 
 from .config import BASE
 
 FONTS = BASE / "data" / "fonts"
+# Logo files for admin reports and documents. Yumodi's is drawn from the website's logo when the file is missing;
+# the University of Rwanda's is never drawn by us: a marked empty box stands in until the real file is added.
+LOGOS = {"yumodi": BASE / "static" / "logos" / "yumodi.png",
+         "ur": BASE / "static" / "logos" / "university-of-rwanda.png"}
 # The website's colours (static/style.css), as RGB.
 BRAND, LOGO, INK, MUTE = (181, 86, 26), (240, 122, 19), (28, 23, 20), (111, 98, 90)
 LINE, TINT, SOFT, GREEN, GREENBG = (240, 228, 218), (252, 235, 221), (255, 248, 242), (35, 120, 74), (223, 243, 231)
@@ -20,6 +25,11 @@ def clean(text) -> str:
 
 def num(n) -> str:
     return f"{int(n):,}"
+
+
+def logos() -> dict:
+    """Which logo files are in place, for the admin settings page."""
+    return {k: {"file": f"api/static/logos/{p.name}", "found": p.exists()} for k, p in LOGOS.items()}
 
 
 class Report(FPDF):
@@ -38,15 +48,18 @@ class Report(FPDF):
 
     # ---- Every page ----
     def header(self):
+        """Pages after the first carry a small copy of the letterhead: the seal left, the Yumodi logo right."""
         if self.page_no() == 1:
             return
-        self.set_y(8)
-        self.set_font("jak", "B", 11)
-        self.set_text_color(*LOGO)
-        self.cell(30, 5, "yumodi")
+        left = 16
+        if LOGOS["ur"].exists():
+            self.image(str(LOGOS["ur"]), 16, 4.5, h=8)
+            left = 27
+        self.wordmark(194 - self.wordmark_width(11), 6.4, 11)
+        self.set_xy(left, 6)
         self.set_font("jak", "", 8)
         self.set_text_color(*MUTE)
-        self.cell(0, 5, clean(f"{self.title_}  ·  {self.ref}"), align="R", new_x="LMARGIN", new_y="NEXT")
+        self.cell(130, 5, clean(f"{self.title_}  ·  {self.ref}"))
         self.set_draw_color(*LINE)
         self.line(16, 14, 194, 14)
         self.set_y(18)
@@ -68,34 +81,114 @@ class Report(FPDF):
         if self.will_page_break(h):
             self.add_page()
 
-    def cover(self, kicker: str, rows: list[tuple[str, str]]) -> None:
-        self.set_font("jak", "B", 26)
+    def wordmark(self, x: float, y: float, size: float = 26) -> None:
+        """The Yumodi logo: the logo file when there is one, otherwise "yum", a ring, "di", as on the website."""
+        if LOGOS["yumodi"].exists():
+            self.image(str(LOGOS["yumodi"]), x, y, h=size * 0.42)
+            return
+        # The same proportions as .logo in style.css: a ring 0.6em wide with a 0.16em line, 0.04em either side.
+        em, base = size * 0.3528, y + size * 0.3528 * 0.8  # 1 pt = 0.3528 mm; base is the text's baseline
+        self.set_font("jak", "B", size)
         self.set_text_color(*LOGO)
-        self.cell(0, 12, "yumodi", new_x="LMARGIN", new_y="NEXT")
-        self.set_font("jak", "B", 8.5)
-        self.set_text_color(*BRAND)
-        self.cell(0, 6, kicker.upper(), new_x="LMARGIN", new_y="NEXT")
-        self.set_font("jak", "B", 22)
+        self.text(x, base, "yum")
+        ring = x + self.get_string_width("yum") + 0.04 * em
+        self.set_draw_color(*LOGO)
+        self.set_line_width(0.16 * em)
+        self.circle(ring + 0.3 * em, base - 0.26 * em, 0.22 * em)
+        self.set_line_width(0.2)
+        self.text(ring + 0.64 * em, base, "di")
+
+    def wordmark_width(self, size: float = 26) -> float:
+        """How wide wordmark() draws, in mm, so the logo can be lined up on the right edge."""
+        if LOGOS["yumodi"].exists():
+            with Image.open(LOGOS["yumodi"]) as im:
+                return size * 0.42 * im.width / im.height
+        em = size * 0.3528
+        self.set_font("jak", "B", size)
+        return self.get_string_width("yum") + 0.68 * em + self.get_string_width("di")
+
+    def letterhead(self, title: str, subtitle: str, rows: list[tuple[str, str]], mark: str = "") -> None:
+        """Every PDF starts the same way (admin reports, personal reports, invoices, receipts): the university's
+        seal on the left, the Yumodi logo on the right, the title between them, then the details. Both logos are
+        centred on the same line. mark is a warning in the brand colour under the title, such as TEST MODE."""
+        top, seal = 12, 24  # the seal is 24 mm tall; its middle is the line both logos sit on
+        mid = top + seal / 2
+        if LOGOS["ur"].exists():
+            self.image(str(LOGOS["ur"]), 16, top, h=seal)
+        else:  # a placeholder, so nobody mistakes it for the university's real logo
+            self.set_draw_color(*MUTE)
+            self.set_line_width(0.2)
+            self.set_dash_pattern(dash=1, gap=1)
+            self.rect(16, top, 34, seal)
+            self.set_dash_pattern()
+            self.set_font("jak", "", 6.5)
+            self.set_text_color(*MUTE)
+            self.set_xy(16, mid - 3.2)
+            self.multi_cell(34, 3.2, "University of Rwanda logo\n(add university-of-rwanda.png)", align="C")
+        size = 22
+        self.wordmark(194 - self.wordmark_width(size), mid - size * 0.3528 * 0.55, size)
+        self.set_xy(44, top + 4)
+        self.set_font("jak", "B", 17)
         self.set_text_color(*INK)
-        self.cell(0, 11, clean(self.title_), new_x="LMARGIN", new_y="NEXT")
-        self.ln(2)
-        self.set_font("jak", "B", 10)
-        self.set_text_color(*INK)
-        self.cell(0, 6, "A. Report details", new_x="LMARGIN", new_y="NEXT")
-        self.ln(1)
+        self.multi_cell(122, 7.5, clean(title), align="C", new_x="LMARGIN", new_y="NEXT")
+        self.set_x(54)
+        self.set_font("jak", "", 9.5)
+        self.set_text_color(*MUTE)
+        self.multi_cell(102, 5, clean(subtitle), align="C", new_x="LMARGIN", new_y="NEXT")
+        if mark:
+            self.set_x(44)
+            self.set_font("jak", "B", 8.5)
+            self.set_text_color(*BRAND)
+            self.multi_cell(122, 5, clean(mark), align="C", new_x="LMARGIN", new_y="NEXT")
+        self.set_y(max(self.get_y(), top + seal) + 3)
+        self.set_draw_color(*BRAND)
+        self.set_line_width(0.6)
+        self.line(16, self.get_y(), 194, self.get_y())
+        self.set_line_width(0.2)
+        self.ln(3)
         self.set_fill_color(*SOFT)
-        top = self.get_y()
-        self.rect(16, top, 178, 6.2 * len(rows) + 6, style="F", round_corners=True, corner_radius=3)
-        self.set_y(top + 3)
+        y = self.get_y()
+        self.rect(16, y, 178, 6 * len(rows) + 4, style="F", round_corners=True, corner_radius=2.5)
+        self.set_y(y + 2)
         for label, value in rows:
             self.set_x(21)
             self.set_font("jak", "B", 9)
             self.set_text_color(*MUTE)
-            self.cell(42, 6.2, clean(label))
+            self.cell(40, 6, clean(label))
             self.set_font("jak", "", 9)
             self.set_text_color(*INK)
-            self.cell(0, 6.2, clean(value), new_x="LMARGIN", new_y="NEXT")
-        self.set_y(top + 6.2 * len(rows) + 10)
+            self.cell(0, 6, clean(value), new_x="LMARGIN", new_y="NEXT")
+        self.set_y(y + 6 * len(rows) + 8)
+
+    def signatures(self, signers: list[dict]) -> None:
+        """The signing officials, after all the content: name, title, a line to sign on and a line for the date."""
+        self.room(22 + 34 * ((len(signers) + 1) // 2))
+        self.section("", "Signing officials", "Signed to confirm this report was reviewed.", need=0)
+        w = 82
+        y0 = self.get_y()
+        for n, x in enumerate(signers):
+            col = n % 2
+            if col == 0:
+                y0 = self.get_y()
+            left = 16 + col * (w + 14)
+            self.set_draw_color(*INK)
+            self.line(left, y0 + 14, left + w, y0 + 14)
+            self.set_xy(left, y0 + 15)
+            self.set_font("jak", "", 7.5)
+            self.set_text_color(*MUTE)
+            self.cell(w, 4, "Signature")
+            self.set_xy(left, y0 + 20)
+            self.set_font("jak", "B", 10)
+            self.set_text_color(*INK)
+            self.cell(w, 5, clean(x["name"]))
+            self.set_xy(left, y0 + 25)
+            self.set_font("jak", "", 9)
+            self.set_text_color(*MUTE)
+            self.cell(w, 5, clean(x["title"]))
+            self.set_xy(left, y0 + 30)
+            self.cell(w, 5, "Date: ____________________")
+            if col == 1 or n == len(signers) - 1:
+                self.set_y(y0 + 40)
 
     def section(self, letter: str, title: str, intro: str = "", need: float = 40) -> None:
         self.room(need)
@@ -301,10 +394,12 @@ def time_chart(doc: Report, title: str, sub: str, days: list[tuple[str, int]], w
 def personal(d: dict) -> bytes:
     doc = Report("Personal Activity Report", d["ref"], d["made"],
                  "Confidential: personal data of the account holder. Do not share without their consent.")
-    doc.cover("Report", [("Reference", d["ref"]), ("Generated", when(d["made"]) + " (Africa/Kigali)"),
-                         ("Reporting period", d["period"]), ("Timezone", "Africa/Kigali (UTC+2)"),
-                         ("Filters", d["filters"]), ("Account holder", d["owner"]), ("Phone", d["phone"]),
-                         ("Member since", d["joined"])])
+    doc.letterhead("Personal Activity Report", d["period"], [("Generated on", when(d["made"]) + " (Africa/Kigali)"),
+                                                            ("Period covered", d["period"]), ("Report ID", d["ref"]),
+                                                            ("Account holder", d["owner"])])
+    doc.section("A", "Report details", need=40)
+    doc.grid(["Detail", "Value"], [["Timezone", "Africa/Kigali (UTC+2)"], ["Filters", d["filters"]],
+                                   ["Phone", d["phone"]], ["Member since", d["joined"]]], [44, 134])
 
     t = d["totals"]
     doc.section("B", "Summary", "Numbers for the reporting period. The activity and status filters apply only to the "
@@ -357,11 +452,12 @@ def personal(d: dict) -> bytes:
 
 def platform(d: dict) -> bytes:
     doc = Report("Yumodi Platform Activity Report", d["ref"], d["made"],
-                 "Confidential: internal Yumodi report. Phone numbers are partly hidden.")
-    doc.cover("Platform report", [("Reference", d["ref"]), ("Generated", when(d["made"]) + " (Africa/Kigali)"),
-                                  ("Reporting period", d["period"]), ("Timezone", "Africa/Kigali (UTC+2)"),
-                                  ("Filters", d["filters"]), ("Scope", d["scope"]),
-                                  ("Activities listed", num(len(d["rows"])))])
+                 "Confidential - Yumodi. Internal report; phone numbers are partly hidden.")
+    doc.letterhead("Platform Activity Report", d["period"], [("Generated on", when(d["made"]) + " (Africa/Kigali)"),
+                                                            ("Period covered", d["period"]), ("Report ID", d["ref"])])
+    doc.section("A", "Report details", need=50)
+    doc.grid(["Detail", "Value"], [["Timezone", "Africa/Kigali (UTC+2)"], ["Filters", d["filters"]], ["Scope", d["scope"]],
+                                   ["Activities listed", num(len(d["rows"]))]], [44, 134])
 
     doc.section("B", "Platform overview", "Each number, how it is worked out, and where it comes from. Cards follow the "
                                           "period and the search; the activity and status filters apply to the list in D.")
@@ -403,4 +499,97 @@ def platform(d: dict) -> bytes:
 
     doc.section("F", "Data limits", need=50)
     doc.bullets(d["notes"])
+    doc.signatures(d["signers"])
+    return doc.pdf_bytes()
+
+
+def marketplace(d: dict) -> bytes:
+    doc = Report("Marketplace Sales & Orders Report", d["ref"], d["made"], "Confidential - Yumodi")
+    doc.letterhead("Marketplace Sales & Orders Report", d["period"],
+                   [("Generated on", when(d["made"]) + " (Africa/Kigali)"), ("Period covered", d["period"]),
+                    ("Report ID", d["ref"]), ("Scope", d["scope"]), ("Prepared for", d["org"])])
+
+    doc.section("A", "Executive summary")
+    doc.bullets(d["summary"])
+    doc.section("B", "Key numbers", need=60)
+    doc.tiles(d["cards"], per_row=4)
+
+    doc.section("C", "Orders and sales", need=70)
+    time_chart(doc, "Orders per day", "Orders placed each day, Rwanda time.", d["days"], "orders")
+    doc.bars("Orders by status", "Every order placed in the period, by its status now.", d["status"],
+             "No orders were placed in this period.")
+    doc.bars("Sales by market (RWF)", "Delivered orders only.", d["markets"], "No delivered orders in this period.")
+    doc.bars("Best-selling foods (RWF)", "Top 8 by value, delivered orders only.", d["products"],
+             "No delivered orders in this period.")
+    doc.bars("Top sellers (RWF)", "Top 8 by value, delivered orders only.", d["sellers"], "No delivered orders in this period.")
+
+    doc.section("D", "Every order in the period", f"{num(len(d['rows']))} orders, oldest first. Amounts in RWF.")
+    if d["rows"]:
+        doc.grid(["Date", "Order", "Seller", "Status", "Payment mode", "Payment", "Total"], d["rows"],
+                 [22, 22, 38, 26, 30, 22, 18], align=("LEFT",) * 6 + ("RIGHT",), size=7.5)
+    else:
+        doc.text_block("No orders were placed in this period.", color=MUTE)
+
+    doc.section("E", "Notes on the data", need=40)
+    doc.bullets(d["notes"])
+    doc.signatures(d["signers"])
+    return doc.pdf_bytes()
+
+
+def invoice(d: dict) -> bytes:
+    """An invoice (made when the seller confirms) or a receipt (made when the payment is recorded), for one order."""
+    receipt = d["kind"] == "receipt"
+    title = "Receipt" if receipt else "Invoice"
+    doc = Report(f"{title} {d['number']}", d["number"], d["made"],
+                 "Platform-generated document; not an RRA EBM tax receipt.")
+    mark = " - ".join(x for x in ("DEMO DATA" if d["demo"] else "", "TEST MODE: NO MONEY MOVED" if d["test"] else "") if x)
+    doc.letterhead(title.upper(), f"No. {d['number']}", [("Number", d["number"]), ("Date", d["date"]),
+                                                        ("Order", d["order"])], mark=mark)
+    start = doc.get_y()
+    for col, (head, lines) in enumerate([("From (seller)", d["seller"]), ("To (buyer)", d["buyer"])]):
+        x = 16 + col * 92
+        doc.set_xy(x, start)
+        doc.set_font("jak", "B", 8.5)
+        doc.set_text_color(*MUTE)
+        doc.cell(86, 5, head.upper(), new_x="LEFT", new_y="NEXT")
+        for n, line in enumerate([ln for ln in lines if ln]):
+            doc.set_x(x)
+            doc.set_font("jak", "B" if n == 0 else "", 10 if n == 0 else 9)
+            doc.set_text_color(*INK)
+            doc.cell(86, 5, clean(line), new_x="LEFT", new_y="NEXT")
+    doc.set_y(start + 5 + 5 * max(len([ln for ln in d[k] if ln]) for k in ("seller", "buyer")) + 5)
+    doc.grid(["Product", "Qty", "Unit", "Unit price (RWF)", "Line total (RWF)"], d["lines"], [70, 18, 22, 34, 34],
+             align=("LEFT", "RIGHT", "LEFT", "RIGHT", "RIGHT"), size=9)
+    top = doc.get_y()  # where the totals start: the PAID mark goes beside them
+    for label, value, bold in [("Subtotal", d["subtotal"], False), ("Delivery fee", d["fee"], False),
+                               ("Discount", d["discount"], False), ("Total", d["total"], True)]:
+        doc.set_x(110)
+        doc.set_font("jak", "B" if bold else "", 11 if bold else 9.5)
+        doc.set_text_color(*INK)
+        doc.cell(50, 7, label, align="R")
+        doc.cell(34, 7, f"{num(value)} RWF", align="R", new_x="LMARGIN", new_y="NEXT")
+    doc.ln(4)
+    rows = [["Delivery", d["method"]], ["Payment mode", d["pay_mode"]], ["Payment status", d["pay_status"]]]
+    if d["pay_ref"]:
+        rows.append(["Transaction reference", d["pay_ref"]])
+    if d["notes"]:
+        rows.append(["Notes", d["notes"]])
+    doc.grid(["Payment and delivery", ""], rows, [50, 128], size=9)
+    if receipt and d["pay_status"] == "Paid":  # the PAID mark, turned a little, left of the totals
+        after = doc.get_y()
+        with doc.rotation(10, 48, top + 14):
+            doc.set_draw_color(*GREEN)
+            doc.set_text_color(*GREEN)
+            doc.set_line_width(1)
+            doc.rect(24, top + 4, 48, 18, round_corners=True, corner_radius=3)
+            doc.set_xy(24, top + 7)
+            doc.set_font("jak", "B", 24)
+            doc.cell(48, 12, "PAID", align="C")
+            doc.set_line_width(0.2)
+        doc.set_y(after)
+    doc.ln(4)
+    doc.text_block("Thank you for buying from a local market. Made with Yumodi.", size=9, color=MUTE)
+    if d["test"]:
+        doc.text_block("Test mode: Mobile Money is not connected yet. Payments are confirmed by the seller by hand "
+                       "(simulated confirmation) and no money moves through Yumodi.", size=8, color=MUTE)
     return doc.pdf_bytes()

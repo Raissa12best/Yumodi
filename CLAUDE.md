@@ -12,8 +12,8 @@ Everything is served by **one FastAPI process** on one origin (default http://12
 | URL | File | What it is |
 |---|---|---|
 | `/` | `api/static/landing.html` | Marketing landing page. Plain HTML/CSS/JS, no build. Live demos call `/catalog`, `/prices`, `/ai/report`, `/try/match`, `/snap` (no login). Links go to `/app`, `/app#wallet`, `/app#recipe/<id>`. |
-| `/app` | `api/static/app.html` + `app.js` | The "phone app": a single-page app in a phone-shaped frame. Hash routing (`#home`, `#explore`, `#recipe/<id>`, `#login?next=…`). Talks to the JSON API. |
-| `/admin` | `api/static/admin.html` | Admin dashboard. The HTML is public; all its data comes from `/admin/*`, which checks the role on every request. |
+| `/app` | `api/static/app.html` + `app.js` + `market.js` | The "phone app": a single-page app in a phone-shaped frame. Hash routing (`#home`, `#explore`, `#recipe/<id>`, `#login?next=…`). `market.js` (loaded after `app.js`) adds the marketplace, seller, cook and feedback screens to `SCREENS` (`#market`, `#price/<food>`, `#basket`, `#checkout`, `#orders`, `#order/<ref>`, `#seller/<tab>`, `#kitchen`, `#write/<id>`, `#post/<id>`, `#feedback`). Installable PWA: `/manifest.webmanifest`, `/sw.js`. |
+| `/admin` | `api/static/admin.html` | Admin dashboard. The HTML is public; all its data comes from `/admin/*`, which checks the role on every request. Activity is the first page; the other sections are hash views (`#market`, `#sellers`, `#prices`, `#orders`, `#complaints`, `#content`, `#reports`, `#settings`, `#audit`). |
 | `/docs` | FastAPI | Generated API docs. |
 
 Because the pages and the API share one origin, there is no cross-domain session work: the app stores the JWT in
@@ -45,6 +45,7 @@ a native app; the real app is `api/static/app.js`.
 
 ```
 run-demo.bat          starts the server (port 8000 or the next free one) and opens the browser
+run-market-demo.bat   the same on api/demo-market.db, filled by yumodi.demo (all marked Demo); see DEMO.md
 api/yumodi/
   main.py             app, rate limits (in memory, per IP), security headers, routes for the three pages
   config.py           all settings from the environment; credits, unlock cost and bundles
@@ -54,14 +55,20 @@ api/yumodi/
   ai.py               loads data/models; recommend(), plan_week(), understand(), see(), recipe_cost()
   activity.py         the events log (record()), filters (date_range), Rwanda-time helpers
   reports.py          admin summary/activity/CSV/PDF and the person's own activity + PDF
-  pdf.py              PDF layout only
+  market.py           markets, sellers, listings + price history, basket quote, orders, payments, invoice/receipt
+  community.py        cook role, cooks' posts, reviews, feedback/complaints
+  manage.py           admin: marketplace summary, seller checks, markets, reference prices (+CSV), orders, complaints,
+                      recipe moderation, settings (signatories), audit log, report history, Marketplace PDF
+  demo.py             fills a SEPARATE demo database (name must contain "demo") with data marked Demo
+  pdf.py              PDF layout only (letterhead with both logos, signatures, reports, invoices/receipts)
   grant.py            CLI: make or remove admins
 api/data/             recipes, foods (EN/RW/FR names, flags), prices (WFP), cooks, photos licences, fonts
 api/models/ reports/  trained models and their test results
-api/static/           landing.html, app.html, app.js, admin.html, style.css, photos/ (AI-made, marked as AI)
+api/static/           landing.html, app.html, app.js, market.js, admin.html, style.css, sw.js, manifest.webmanifest,
+                      offline.html, icons/ (PWA, made from icon.svg), logos/ (add university-of-rwanda.png), photos/
 api/tests/            conftest.py (temp DB + logged-in user fixture), safe_db.py (which database tests may use),
                       test_api.py, test_reports.py, test_pdf.py, test_production.py, test_db_safety.py,
-                      browser/navigation.mjs, browser/journeys.mjs
+                      test_market.py, test_words.py, browser/navigation.mjs, browser/journeys.mjs, browser/market.mjs
 ai/                   training scripts (download, build_catalog, foods, train_*, make_pictures)
 app/                  unused Expo starter (see above)
 ```
@@ -106,7 +113,7 @@ From `api\`:
 ..\ai\.venv\Scripts\python -m pytest -q
 ```
 
-Expected at the time of writing: **181 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
+Expected at the time of writing: **221 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
 `conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
 `api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
 
@@ -160,6 +167,9 @@ node tests\browser\journeys.mjs "C:\Program Files (x86)\Microsoft\Edge\Applicati
 
 It asks for about 8 login codes and waits for the limit itself (2 to 3 minutes). Expected: no `FAIL` lines.
 
+The marketplace path (buyer, seller, admin; page checks at 360/390/768/1280; PWA files), same server and `JOURNEY_DB`:
+`node tests\browser\market.mjs "<edge.exe>" http://127.0.0.1:8002`. It uses 3 login codes. Expected: `ALL PASSED`.
+
 For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dark, at phone width and desktop width.
 
 ## Development conventions
@@ -189,6 +199,14 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
 - **Business rules:** `WELCOME_CREDITS`, `UNLOCK_COST`, `BUNDLES`, the allergy rule `ai.blocked()` (a rule, on purpose,
   not a model), the recommendation weights, and "test-mode payments are never revenue".
 - **Honesty of data:** the README's promises to the lecturer. No invented users, ratings, reviews, cooks or prices.
+  Sample data exists only in a separate demo database made by `yumodi.demo` (it refuses `api/yumodi.db`), and every
+  sample row has `demo=True` and is shown as "Demo". Never seed `api/yumodi.db`. The five real cooks are never accounts.
+- **Roles:** `users.role` is `user`, `cook` (self-chosen in Me), `seller` (after registering; the stall stays
+  `pending` and hidden until an admin verifies it) or `admin` (grant.py only). Seller routes depend on `stall`
+  (the stall of the token's account); order routes use `market.find()` (buyer, that order's seller, or admin, else 404).
+- **Marketplace money:** whole RWF, prices always from the seller's listing on the server, order status and payment
+  steps changed with one conditional UPDATE (`FLOW` in market.py), invoice/receipt numbers from `next_number()`.
+  Test-mode orders (`test=True`) are never revenue. No payment gateway: `PROVIDERS` is where Mobile Money plugs in.
   Dish pictures stay marked as AI. Cooks have no pictures. Every recipe keeps its source credit.
 - **Auth and permissions:** the phone-code flow, try limits, the `admin` dependency on every `/admin/*` route,
   `/me/*` routes taking the user only from the token, masked phone numbers in reports, the fresh-code and DELETE
@@ -224,6 +242,11 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   sure about nonsense ("qwerty" is read as a party meal) and answers with recipes; a logged-out token still works
   until it expires (no server-side logout).
 - Tokens carry an issue time (`iat`) since 2026-12-20; older tokens are refused, so everyone logs in once again.
+- Marketplace (2026-12-21), not built: live Mobile Money, SMS/push notifications (the buyer sees status in the order
+  timeline only), screenshots on feedback, admin user suspension, product catalogue editing (the catalogue is the 66
+  AI foods), the other report types (only Platform Activity and Marketplace Sales & Orders exist), offline saved
+  recipes (the service worker caches only the app shell and public data, never personal data), P1/P2 extras. The admin
+  pages and many marketplace texts are English only; the new Kinyarwanda in `market.js` needs a native speaker's check.
 - **Delete my account** (Me, last button, screen `#delete`): `DELETE /me` needs the body `{"confirm": "DELETE"}` and a
   token from a code entered in the last 10 minutes (`FRESH_LOGIN`, else 403; the screen then asks for a new code).
   It empties every table with a `user_id` column by name in one transaction (not relying on CASCADE), so a new table

@@ -299,6 +299,22 @@ def fill_every_table(api, user):
     report = {"market_id": ai.PRICES["markets"][0]["id"], "food": "tomato", "rwf": 500}
     assert user.post("/prices/report", json=report).status_code == 200
     assert api.post("/login/code", json={"phone": user.me["phone"]}).status_code == 200  # a code still waiting
+    assert user.post("/feedback", json={"category": "idea", "message": "More recipes please"}).status_code == 200
+    # One person cannot be buyer, seller, cook and admin at once, so the rest is written directly.
+    from yumodi.db import (Audit, Listing, Market, Order, Post, PriceChange, ReportLog, Review, Seller, SessionLocal)
+    with SessionLocal() as s:
+        uid = user.me["id"]
+        x = Seller(user_id=uid, business="Stall", market_id=s.query(Market).first().id, whatsapp=user.me["phone"])
+        p = Post(user_id=uid, title="Mine", status="published")
+        s.add_all([x, p])
+        s.flush()
+        s.add_all([Listing(user_id=uid, seller_id=x.id, food="tomato", rwf=800, unit="kg"),
+                   PriceChange(user_id=uid, seller_id=x.id, food="tomato", rwf=800, unit="kg"),
+                   Order(ref=f"YO-T{uid:05d}", user_id=uid, seller_id=x.id, seller_name="Stall", lines=[], subtotal=0, total=0,
+                         method="pickup", pay_mode="cash_pickup"),
+                   Review(user_id=uid, post_id=p.id, stars=5), Audit(user_id=uid, action="test"),
+                   ReportLog(user_id=uid, kind="test", ref="T")])
+        s.commit()
 
 
 def rows_of(user) -> dict[str, int]:
@@ -310,14 +326,15 @@ def rows_of(user) -> dict[str, int]:
     with SessionLocal() as s:
         return {name: s.scalar(select(func.count()).select_from(t).where(
                     t.c[owner.get(name, "user_id")] == (user.me["phone"] if name == "codes" else user.me["id"])))
-                for name, t in Base.metadata.tables.items()}
+                for name, t in Base.metadata.tables.items() if name in owner or "user_id" in t.c}
 
 
 def test_delete_account_removes_everything(api, user):
     fill_every_table(api, user)
     before = rows_of(user)
     # A new table must be added here on purpose, so its deletion is tested too.
-    assert set(before) == {"users", "codes", "pantry", "marks", "plans", "payments", "events", "price_reports"}
+    assert set(before) == {"users", "codes", "pantry", "marks", "plans", "payments", "events", "price_reports", "sellers",
+                           "listings", "price_history", "orders", "posts", "reviews", "feedback", "audit", "report_history"}
     assert all(before.values()), before  # every table really held this person's data, so "0 after" means something
     assert delete_account(api, user.token).json()["ok"]
     assert user.get("/me").status_code == 401

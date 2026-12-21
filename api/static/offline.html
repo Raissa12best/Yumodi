@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline · Yumodi</title>
+<link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css">
+<style>body{min-height:100dvh;display:grid;place-items:center;padding:24px;text-align:center}main{max-width:420px}main>*+*{margin-top:16px}</style>
+</head>
+<body>
+<main>
+  <div class="logo" style="font-size:48px">yum<i></i>di</div>
+  <h1>You are offline</h1>
+  <p class="mute">Yumodi needs the internet (or the laptop's Wi-Fi during the demo) for your account, orders and the photo AI.
+    The app itself and public recipes still open once you are connected again.</p>
+  <button class="btn wide" onclick="location.reload()">Try again</button>
+  <a class="btn wide line" href="/app">Open the app</a>
+</main>
+<script>document.documentElement.dataset.theme = (() => { try { return localStorage.getItem("yd") || "dark"; } catch { return "dark"; } })();</script>
+</body>
+</html>

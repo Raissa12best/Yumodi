@@ -28,7 +28,8 @@ class User(Base):
     credits: Mapped[int] = mapped_column(default=0)
     pass_until: Mapped[datetime | None]
     created: Mapped[datetime] = mapped_column(default=now)
-    role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")  # "admin" is given by grant.py
+    # "user", "cook" (chosen in the app), "seller" (after registering a stall) or "admin" (given by grant.py)
+    role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")
 
 
 class Code(Base):
@@ -110,6 +111,196 @@ class PriceReport(Base):
     at: Mapped[datetime] = mapped_column(default=now)
 
 
+# ---- Marketplace: markets, sellers and their prices, orders, invoices -------------------------------------
+class Market(Base):
+    """A real market. Opening hours and a description are left empty until an admin checks them."""
+    __tablename__ = "markets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    area: Mapped[str] = mapped_column(String(60), default="")
+    about: Mapped[str] = mapped_column(String(300), default="")
+    hours: Mapped[str] = mapped_column(String(60), default="")
+    maps: Mapped[str] = mapped_column(String(300), default="")
+
+
+class Seller(Base):
+    """A market seller. Only sellers an admin has verified are shown to buyers."""
+    __tablename__ = "sellers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner(unique=True)
+    business: Mapped[str] = mapped_column(String(60))
+    market_id: Mapped[int] = mapped_column(ForeignKey("markets.id"), index=True)
+    stall: Mapped[str] = mapped_column(String(60), default="")
+    whatsapp: Mapped[str] = mapped_column(String(16))
+    hours: Mapped[str] = mapped_column(String(60), default="")
+    delivers: Mapped[bool] = mapped_column(default=False)
+    fee: Mapped[int] = mapped_column(default=0)  # delivery fee, RWF
+    areas: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending, verified, suspended
+    demo: Mapped[bool] = mapped_column(default=False)  # made by the demo script, always shown as "Demo"
+    created: Mapped[datetime] = mapped_column(default=now)
+
+
+class Listing(Base):
+    """One food a seller sells, at the seller's price per unit. user_id is the seller's account."""
+    __tablename__ = "listings"
+    __table_args__ = (UniqueConstraint("seller_id", "food"), Index("ix_listings_food", "food"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    seller_id: Mapped[int] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"))
+    food: Mapped[str] = mapped_column(String(30))
+    rwf: Mapped[int]
+    unit: Mapped[str] = mapped_column(String(10))
+    available: Mapped[bool] = mapped_column(default=True)
+    updated: Mapped[datetime] = mapped_column(default=now)
+
+
+class PriceChange(Base):
+    """Every price a seller set, so trends can be drawn. user_id is the seller's account."""
+    __tablename__ = "price_history"
+    __table_args__ = (Index("ix_price_history_food_at", "food", "at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    seller_id: Mapped[int] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"))
+    food: Mapped[str] = mapped_column(String(30))
+    rwf: Mapped[int]
+    unit: Mapped[str] = mapped_column(String(10))
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
+class RefPrice(Base):
+    """A market's reference price, entered by an admin. Kept apart from seller prices and from the WFP survey."""
+    __tablename__ = "ref_prices"
+    __table_args__ = (UniqueConstraint("market_id", "food"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    market_id: Mapped[int] = mapped_column(ForeignKey("markets.id", ondelete="CASCADE"))
+    food: Mapped[str] = mapped_column(String(30))
+    rwf: Mapped[int]
+    unit: Mapped[str] = mapped_column(String(10))
+    demo: Mapped[bool] = mapped_column(default=False)
+    updated: Mapped[datetime] = mapped_column(default=now)
+
+
+class Order(Base):
+    """One order from one buyer (user_id) to one seller. Its lines and status steps are kept with it, as JSON.
+
+    Money is whole RWF. Test-mode orders (no real money) are never counted as sales revenue.
+    """
+    __tablename__ = "orders"
+    __table_args__ = (Index("ix_orders_user_at", "user_id", "at"), Index("ix_orders_seller_at", "seller_id", "at"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(String(16), unique=True)
+    user_id: Mapped[int] = owner()
+    seller_id: Mapped[int | None] = mapped_column(ForeignKey("sellers.id", ondelete="SET NULL"))
+    seller_name: Mapped[str] = mapped_column(String(60))  # kept for the documents if the seller leaves
+    lines: Mapped[list] = mapped_column(JSON)  # [{food, qty, unit, rwf, total}]
+    subtotal: Mapped[int]
+    fee: Mapped[int] = mapped_column(default=0)
+    total: Mapped[int]
+    method: Mapped[str] = mapped_column(String(10))  # delivery, pickup, courier
+    address: Mapped[str] = mapped_column(String(160), default="")
+    notes: Mapped[str] = mapped_column(String(300), default="")
+    recipe: Mapped[str] = mapped_column(String(80), default="")
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    status: Mapped[str] = mapped_column(String(10), default="new")
+    steps: Mapped[list] = mapped_column(JSON, default=list)  # [status, UTC time, who, reason]
+    pay_mode: Mapped[str] = mapped_column(String(14))
+    pay_status: Mapped[str] = mapped_column(String(10), default="unpaid")
+    pay_ref: Mapped[str] = mapped_column(String(40), default="")
+    invoice_no: Mapped[str | None] = mapped_column(String(20), unique=True)
+    receipt_no: Mapped[str | None] = mapped_column(String(20), unique=True)
+    stars: Mapped[int] = mapped_column(default=0)  # the buyer's rating of the seller
+    test: Mapped[bool] = mapped_column(default=True)
+    demo: Mapped[bool] = mapped_column(default=False)
+    at: Mapped[datetime] = mapped_column(default=now, index=True)
+
+
+class Counter(Base):
+    """Sequential document numbers (invoices, receipts, reports), each taken with one atomic UPDATE."""
+    __tablename__ = "counters"
+    name: Mapped[str] = mapped_column(String(20), primary_key=True)
+    value: Mapped[int] = mapped_column(default=0)
+
+
+# ---- Cooks, reviews, feedback, admin records ------------------------------------------------------------
+class Post(Base):
+    """A recipe written by a cook on Yumodi. Kept apart from the Wikibooks recipes the AI was built on."""
+    __tablename__ = "posts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner(index=True)
+    title: Mapped[str] = mapped_column(String(80))
+    about: Mapped[str] = mapped_column(String(400), default="")
+    foods: Mapped[list] = mapped_column(JSON, default=list)  # catalogue ids, so the marketplace can price them
+    ingredients: Mapped[list] = mapped_column(JSON, default=list)  # lines as the cook wrote them
+    steps: Mapped[list] = mapped_column(JSON, default=list)
+    minutes: Mapped[int] = mapped_column(default=0)
+    serves: Mapped[int] = mapped_column(default=4)
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    status: Mapped[str] = mapped_column(String(10), default="draft")  # draft, published, removed (by an admin)
+    views: Mapped[int] = mapped_column(default=0)
+    demo: Mapped[bool] = mapped_column(default=False)
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Review(Base):
+    """Stars and a comment on a cook's recipe. The cook may reply."""
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("user_id", "post_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    post_id: Mapped[int] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), index=True)
+    stars: Mapped[int]
+    text: Mapped[str] = mapped_column(String(500), default="")
+    reply: Mapped[str] = mapped_column(String(500), default="")
+    demo: Mapped[bool] = mapped_column(default=False)
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Feedback(Base):
+    """A complaint, problem or idea sent to the Yumodi team."""
+    __tablename__ = "feedback"
+    __table_args__ = (Index("ix_feedback_status_at", "status", "at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    role: Mapped[str] = mapped_column(String(10))
+    category: Mapped[str] = mapped_column(String(12))
+    message: Mapped[str] = mapped_column(String(1000))
+    order_ref: Mapped[str] = mapped_column(String(16), default="")
+    status: Mapped[str] = mapped_column(String(10), default="new")  # new, review, resolved
+    priority: Mapped[str] = mapped_column(String(6), default="normal")  # low, normal, high
+    note: Mapped[str] = mapped_column(String(1000), default="")  # the team's own notes, never shown to the sender
+    demo: Mapped[bool] = mapped_column(default=False)
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Audit(Base):
+    """A sensitive action by an admin or a seller: who (user_id), what, and to which record."""
+    __tablename__ = "audit"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    action: Mapped[str] = mapped_column(String(30))
+    target: Mapped[str] = mapped_column(String(40), default="")
+    detail: Mapped[str] = mapped_column(String(300), default="")
+    at: Mapped[datetime] = mapped_column(default=now, index=True)
+
+
+class ReportLog(Base):
+    """Every PDF report an admin made: its kind, filters and number, so it can be made again."""
+    __tablename__ = "report_history"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    kind: Mapped[str] = mapped_column(String(20))
+    ref: Mapped[str] = mapped_column(String(40))
+    filters: Mapped[dict] = mapped_column(JSON, default=dict)
+    at: Mapped[datetime] = mapped_column(default=now, index=True)
+
+
+class Setting(Base):
+    """Admin settings, such as the report signatories. One JSON value per key."""
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(30), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON)
+
 SQLITE = DATABASE_URL.startswith("sqlite")
 if SQLITE:
     engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 15})
@@ -174,5 +365,18 @@ def upgrade(eng) -> list[str]:
         return _apply(c)
 
 
+# The Kigali markets the marketplace starts with. They are real places, so every database gets them; hours and a
+# description are left for an admin to fill in rather than guessed.
+MARKETS = [("Kimironko", "Gasabo"), ("Nyabugogo", "Nyarugenge"), ("Nyarugenge", "Nyarugenge")]
+
+
+def maps_link(name: str, area: str) -> str:
+    """A plain Google Maps search link: no API key needed."""
+    return "https://www.google.com/maps/search/?api=1&query=" + f"{name} market {area} Kigali".replace(" ", "+")
+
+
 def create_tables() -> None:
     upgrade(engine)
+    with engine.begin() as c:
+        if not c.scalar(text("SELECT COUNT(*) FROM markets")):
+            c.execute(Market.__table__.insert(), [{"name": n, "area": a, "maps": maps_link(n, a)} for n, a in MARKETS])

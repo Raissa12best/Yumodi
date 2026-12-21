@@ -20,7 +20,12 @@ log = logging.getLogger("yumodi.activity")
 KIGALI = timezone(timedelta(hours=2), "CAT")
 KINDS = {"join": "Account created", "login": "Logged in", "unlock": "Recipe unlocked", "chat": "Asked Yumodi",
          "pay_start": "Payment started", "pay_done": "Payment approved", "pass_start": "Weekly pass started",
-         "pass_renew": "Weekly pass extended"}
+         "pass_renew": "Weekly pass extended", "order": "Order placed", "order_step": "Order status changed",
+         "order_pay": "Order payment recorded", "document": "Invoice or receipt downloaded", "seller": "Stall registered",
+         "post": "Recipe posted", "review": "Review posted", "feedback": "Feedback sent"}
+STEPS = {"new": "New", "confirmed": "Confirmed", "preparing": "Preparing", "out": "Out for delivery",
+         "ready": "Ready for pickup", "delivered": "Delivered", "cancelled": "Cancelled", "declined": "Declined",
+         "paid": "Paid", "failed": "Failed", "refunded": "Refunded", "pending": "Pending"}
 LANGS = {"en": "English", "rw": "Kinyarwanda", "fr": "French"}
 TOPICS = {"have": "food at home", "price": "food prices", "budget": "a low-cost meal", "plan": "planning the week",
           "hello": "a greeting", "help": "what Yumodi can do", "comfort": "comfort food", "quick": "a quick meal",
@@ -149,7 +154,15 @@ def describe(e: Event, test: bool | None) -> str:
             "pay_start": f"Started buying {BUNDLE_NAMES.get(e.tag, e.tag)}{mode}",
             "pay_done": f"Paid for {BUNDLE_NAMES.get(e.tag, e.tag)}{mode}",
             "pass_start": f"Weekly pass started{mode}",
-            "pass_renew": f"Weekly pass extended{mode}"}.get(e.kind, KINDS.get(e.kind, e.kind))
+            "pass_renew": f"Weekly pass extended{mode}",
+            "order": f"Placed order {e.ref}",
+            "order_step": f"Order {e.ref}: {STEPS.get(e.status, e.status)}",
+            "order_pay": f"Order {e.ref}: payment {STEPS.get(e.status, str(e.status)).lower()}",
+            "document": f"Downloaded the {e.tag} of order {e.ref}",
+            "seller": "Registered a market stall",
+            "post": f"Posted a recipe ({e.ref})",
+            "review": f"Reviewed a cook's recipe: {e.status} stars",
+            "feedback": f"Sent feedback about {e.tag}"}.get(e.kind, KINDS.get(e.kind, e.kind))
 
 
 def mask(phone: str) -> str:

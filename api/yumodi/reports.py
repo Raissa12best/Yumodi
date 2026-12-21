@@ -13,7 +13,8 @@ from . import ai, pdf
 from .account import current, has_pass
 from .activity import (KIGALI, KINDS, LANGS, Range, date_range, day, describe, events, mask, page_of, people, row_out,
                        stamp, test_payments, today, within)
-from .db import Event, Mark, Payment, User, now, session
+from .db import Event, Mark, Payment, ReportLog, User, now, session
+from .market import audit, settings
 
 router = APIRouter(tags=["reports"])
 log = logging.getLogger("yumodi.reports")
@@ -296,7 +297,7 @@ def my_activity_pdf(r: Range = Depends(date_range), u: User = Depends(current), 
 
 @router.get("/admin/activity/report")
 def admin_pdf(r: Range = Depends(date_range), q: str = Depends(search), sort: str = Query("new", pattern=SORTS),
-              _: User = Depends(admin), s: Session = Depends(session)):
+              u: User = Depends(admin), s: Session = Depends(session)):
     """The dashboard as a document: the same summary function and the same rows as the list and the CSV."""
     rows = every_row(s, events(r, who=people(q), sort=sort))
     tests = test_payments(s, rows)
@@ -320,5 +321,10 @@ def admin_pdf(r: Range = Depends(date_range), q: str = Depends(search), sort: st
                   "Active weekly passes are counted right now, whatever period is chosen.",
                   *tracking_notes(s.scalar(select(func.min(Event.at))), sources=False),  # the first note says it in full
                   "Phone numbers are partly hidden. Names are shown as people entered them."],
+        "signers": settings(s)["signers"],
     }
-    return pdf_file(pdf.platform, data, f"Yumodi_Platform_Activity_Report_{made:%Y-%m-%d}.pdf")
+    out = pdf_file(pdf.platform, data, f"Yumodi_Platform_Activity_Report_{made:%Y-%m-%d}.pdf")
+    s.add(ReportLog(user_id=u.id, kind="platform", ref=data["ref"], filters={**range_out(r, q), "sort": sort}))
+    audit(s, u.id, "report_generated", data["ref"], "platform")
+    s.commit()
+    return out

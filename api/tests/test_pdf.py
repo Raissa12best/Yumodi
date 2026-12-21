@@ -92,6 +92,13 @@ def test_my_report_lists_every_match_over_many_pages(user):
     assert all(f"of {len(pdf.pages)}" in p.extract_text() for p in pdf.pages)
 
 
+def test_my_report_has_the_same_letterhead_as_admin_reports(user):
+    """The university seal heads the first page and every later page, as in the admin reports."""
+    add_events(user, "login", 140, datetime(2026, 2, 3, 6, 0))
+    pdf, text = read(user.get("/me/activity/report?period=custom&from=2026-02-03&to=2026-02-03"))
+    assert all(len(p.images) >= 1 for p in pdf.pages) and "A. Report details" in text and "Report ID" in text
+
+
 def test_my_report_adds_up_credits_and_payments(user):
     user.post(f"/unlock/{RID}")
     p = user.post("/payments", json={"bundle": "family"}).json()

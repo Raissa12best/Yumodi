@@ -1,0 +1,23 @@
+{
+  "name": "Yumodi",
+  "short_name": "Yumodi",
+  "description": "Decide what to cook in Rwanda: snap your food, get meals, and buy what is missing from market sellers.",
+  "lang": "en",
+  "start_url": "/app#home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0a09",
+  "theme_color": "#151310",
+  "categories": ["food", "lifestyle", "shopping"],
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Scan ingredients", "short_name": "Scan", "url": "/app#snap", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Marketplace", "short_name": "Market", "url": "/app#market", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "My recipes", "short_name": "Recipes", "url": "/app#library", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

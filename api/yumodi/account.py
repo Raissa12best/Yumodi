@@ -126,7 +126,7 @@ def has_pass(u: User) -> bool:
 
 
 def me_out(u: User) -> dict:
-    return {"id": u.id, "phone": u.phone, "name": u.name, "credits": u.credits, "pass": has_pass(u), "admin": u.role == "admin",
+    return {"id": u.id, "phone": u.phone, "name": u.name, "credits": u.credits, "pass": has_pass(u), "admin": u.role == "admin", "role": u.role,
             "pass_until": u.pass_until.isoformat() if u.pass_until else None,
             "prefs": {"lang": "en", "moods": [], "people": 4, "budget": 30000, "avoid": [], **(u.prefs or {})}}
 
