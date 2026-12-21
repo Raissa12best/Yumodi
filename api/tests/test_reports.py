@@ -251,12 +251,29 @@ def test_upgrade_keeps_old_data(tmp_path):
                        "NOT NULL, rwf INTEGER NOT NULL, status VARCHAR(10) NOT NULL, at DATETIME NOT NULL)"))
         c.execute(text("INSERT INTO users VALUES (1, '+250781234567', 'Ama', '{}', 7, NULL, '2026-01-01 10:00:00')"))
         c.execute(text("INSERT INTO payments VALUES ('p1', 1, 'family', 2500, 'paid', '2026-01-02 10:00:00')"))
-    assert sorted(db.upgrade(eng)) == ["payments.test", "users.role"]
+    assert sorted(db.upgrade(eng)) == ["payments.test", "users.role", "users.status"]
     assert db.upgrade(eng) == []  # running it again changes nothing
     with eng.connect() as c:
-        assert c.execute(text("SELECT phone, name, credits, role FROM users")).one() == ("+250781234567", "Ama", 7, "user")
+        assert c.execute(text("SELECT phone, name, credits, role, status FROM users")).one() == ("+250781234567", "Ama", 7, "user", "active")
         assert c.execute(text("SELECT status, rwf, test FROM payments")).one() == ("paid", 2500, 1)
         assert c.execute(text("SELECT count(*) FROM events")).scalar() == 0
+
+
+def test_upgrade_keeps_sellers_whatsapp_numbers_but_hides_them(tmp_path):
+    """Sellers who registered before the switch keep their number, but it stays private until they turn it on."""
+    eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    db.upgrade(eng)
+    with eng.begin() as c:  # the sellers table as it was before the switch
+        c.execute(text("DROP TABLE sellers"))
+        c.execute(text("CREATE TABLE sellers (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE, business VARCHAR(60) NOT NULL, "
+                       "market_id INTEGER NOT NULL, stall VARCHAR(60) NOT NULL, whatsapp VARCHAR(16) NOT NULL, hours VARCHAR(60) NOT NULL, "
+                       "delivers BOOLEAN NOT NULL, fee INTEGER NOT NULL, areas VARCHAR(120) NOT NULL, status VARCHAR(10) NOT NULL, "
+                       "demo BOOLEAN NOT NULL, created DATETIME NOT NULL)"))
+        c.execute(text("INSERT INTO sellers VALUES (1, 1, 'Old stall', 1, '', '+250781234567', '', 0, 0, '', 'verified', 0, "
+                       "'2026-01-01 10:00:00')"))
+    assert db.upgrade(eng) == ["sellers.whatsapp_public"]
+    with eng.connect() as c:
+        assert c.execute(text("SELECT whatsapp, whatsapp_public FROM sellers")).one() == ("+250781234567", 0)
 
 
 # ---- My activity ----

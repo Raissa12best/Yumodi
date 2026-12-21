@@ -13,6 +13,11 @@ have something to show. Every seller, order, recipe, review and complaint in it 
 seller prices are sample numbers. Say this if asked. To start it again from scratch, close the window and delete
 `api/demo-market.db*`.
 
+**WhatsApp numbers are private unless the seller turns them on** (My stall > *Show my WhatsApp number to buyers*).
+The sample stalls have it on. A `demo-market.db` made before 2026-12-21 has it off for every stall, so step 5 shows
+no WhatsApp button: delete `api/demo-market.db*` to make it again, or log in as the seller and turn it on.
+"Payment received" is recorded by the seller and shown as *Paid (seller confirmed)*: Yumodi moves no money.
+
 ## Demo logins
 
 Open the app, tap **Continue** three times (or *I already have an account*), type the number, then the code shown on

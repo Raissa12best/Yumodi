@@ -80,9 +80,10 @@ Full reports: `api/reports/`. Training code: `ai/`.
 ## Marketplace, sellers and cooks
 
 The app now also lets people buy what a recipe is missing from market sellers in Kimironko, Nyabugogo and
-Nyarugenge: a basket priced across sellers, "Where should I buy?" per market, orders sent to the seller by WhatsApp
-(a click-to-chat link, no bot), order steps, payments recorded by the seller (test mode: a simulated confirmation, no
-money moves), and numbered invoice and receipt PDFs. Sellers register in the app and stay hidden until an admin
+Nyarugenge: a basket priced across sellers, "Where should I buy?" per market, orders the seller sees in the app (and
+a WhatsApp click-to-chat link, no bot, when the seller chose to show their number), order steps, payments recorded by
+the seller and shown as "Paid (seller confirmed)" (Yumodi moves no money; test mode is a simulated confirmation), and
+numbered invoice and receipt PDFs. Sellers register in the app and stay hidden until an admin
 verifies them. Cooks can post their own recipes and answer reviews. The admin dashboard has new sections for all of
 this, a complaints inbox, an audit log and a Marketplace PDF report with both logos and signatories.
 
@@ -106,7 +107,7 @@ passes) once it has succeeded. The chat keeps only the language and the topic, n
 To make someone an admin, they log in to the app once, then in the `api` folder:
 
 ```
-..\ai\.venv\Scripts\python -m yumodi.grant 0781234567            make an admin
+..\ai\.venv\Scripts\python -m yumodi.grant 0781234567           make an admin
 ..\ai\.venv\Scripts\python -m yumodi.grant 0781234567 --remove   back to a normal account
 ..\ai\.venv\Scripts\python -m yumodi.grant --list                show the admins
 ```

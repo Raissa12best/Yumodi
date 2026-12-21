@@ -1,6 +1,7 @@
 """Tests of the marketplace, cooks' recipes, feedback and the admin pages that run them."""
 import io
 import re
+import uuid
 from itertools import count
 
 import pytest
@@ -40,11 +41,12 @@ def market_id(api) -> int:
     return next(m["id"] for m in api.get("/market/markets").json() if m["name"] == "Kimironko")
 
 
-def stall(api, boss, delivers=True, prices=(("tomato", 800, "kg"), ("onion", 1000, "kg")), verify=True):
-    """A seller with a stall and prices, verified by the admin unless asked not to."""
+def stall(api, boss, delivers=True, prices=(("tomato", 800, "kg"), ("onion", 1000, "kg")), verify=True, public=True):
+    """A seller with a stall and prices, verified by the admin unless asked not to. It shows its WhatsApp number to
+    buyers unless public=False."""
     x = person(api, "Test seller")
     r = x.post("/seller", json={"business": "Test stall", "market_id": market_id(api), "whatsapp": x.me["phone"],
-                                "delivers": delivers, "fee": 500})
+                                "delivers": delivers, "fee": 500, "whatsapp_public": public})
     assert r.status_code == 200, r.text
     x.sid = r.json()["id"]
     assert x.put("/seller/listings", json={"items": [{"food": f, "rwf": p, "unit": u} for f, p, u in prices]}).status_code == 200
@@ -54,8 +56,9 @@ def stall(api, boss, delivers=True, prices=(("tomato", 800, "kg"), ("onion", 100
 
 
 def order(buyer, x, method="pickup", lines=(("tomato", 2),), pay="cash_pickup", **kw):
+    """Places an order. Each call is a new checkout (a new key) unless a key is given."""
     return buyer.post("/orders", json={"lines": [{"food": f, "qty": q, "seller_id": x.sid} for f, q in lines], "method": method,
-                                       "pay_mode": pay, **kw})
+                                       "pay_mode": pay, "key": str(uuid.uuid4()), **kw})
 
 
 def step(who, ref, status, reason=""):
@@ -121,7 +124,7 @@ def test_orders_are_priced_by_the_server_and_split_per_seller(api, boss, user):
     r = user.post("/orders", json={"lines": [{"food": "tomato", "qty": 2, "seller_id": a.sid, "rwf": 1},
                                              {"food": "onion", "qty": 1, "seller_id": a.sid},
                                              {"food": "tomato", "qty": 3, "seller_id": b.sid}],
-                                   "method": "pickup", "pay_mode": "cash_pickup"})
+                                   "method": "pickup", "pay_mode": "cash_pickup", "key": str(uuid.uuid4())})
     assert r.status_code == 200, r.text
     one, two = sorted(r.json(), key=lambda o: o["total"])
     assert one["total"] == 2 * 800 + 1000 and one["fee"] == 0  # a price sent by the browser is ignored
@@ -356,3 +359,250 @@ def test_sellers_and_admins_cannot_become_cooks(api, boss):
     assert x.post("/me/cook").status_code == 422
     assert boss.post("/me/cook").status_code == 422
     assert boss.post("/seller", json={"business": "Boss stall", "market_id": market_id(api), "whatsapp": boss.me["phone"]}).status_code == 422
+
+
+# ---- Stage 1: suspended sellers, repeated checkouts, paid orders, WhatsApp choice, money, accounts -----------------
+def suspend(boss, x):
+    assert boss.post(f"/admin/sellers/{x.sid}", json={"status": "suspended", "reason": "Test"}).status_code == 200
+
+
+def test_a_suspended_seller_cannot_accept_new_orders_or_see_who_placed_them(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x).json()[0]["ref"]
+    suspend(boss, x)
+    r = step(x, ref, "confirmed")
+    assert r.status_code == 403 and "suspended" in r.json()["detail"]
+    assert x.post(f"/orders/{ref}/payment", json={"status": "paid"}).status_code == 403
+    assert x.get(f"/orders/{ref}").json()["buyer"] == {"name": "", "phone": ""}
+    assert next(o for o in x.get("/seller/orders").json() if o["ref"] == ref)["buyer"]["phone"] == ""
+    assert step(x, ref, "declined", "Stall closed").json()["status"] == "declined"  # but may still tell the buyer no
+
+
+def test_a_suspended_seller_can_still_finish_orders_already_under_way(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x).json()[0]["ref"]
+    step(x, ref, "confirmed")
+    suspend(boss, x)
+    assert step(x, ref, "preparing").status_code == 200
+    assert x.get(f"/orders/{ref}").json()["buyer"]["phone"] == user.me["phone"]  # needed to hand the order over
+    assert x.post(f"/orders/{ref}/payment", json={"status": "paid"}).status_code == 200
+
+
+def test_the_same_checkout_sent_twice_makes_one_order(api, boss, user):
+    x = stall(api, boss)
+    key = str(uuid.uuid4())
+    first, again = order(user, x, key=key), order(user, x, key=key)
+    assert first.status_code == again.status_code == 200
+    assert [o["ref"] for o in first.json()] == [o["ref"] for o in again.json()]
+    assert len([o for o in user.get("/orders").json() if o["ref"] == first.json()[0]["ref"]]) == 1
+    stranger = person(api)  # the same key from someone else is their own checkout and never returns these orders
+    assert order(stranger, x, key=key).json()[0]["ref"] != first.json()[0]["ref"]
+
+
+def test_an_order_needs_a_checkout_key(api, boss, user):
+    x = stall(api, boss)
+    r = user.post("/orders", json={"lines": [{"food": "tomato", "qty": 1, "seller_id": x.sid}], "method": "pickup",
+                                   "pay_mode": "cash_pickup"})
+    assert r.status_code == 422
+
+
+def test_a_paid_order_cannot_be_cancelled_until_the_refund_is_recorded(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x).json()[0]["ref"]
+    step(x, ref, "confirmed")
+    assert x.post(f"/orders/{ref}/payment", json={"status": "paid"}).status_code == 200
+    assert "refund" in step(user, ref, "cancelled").json()["detail"]
+    assert "refund" in step(x, ref, "cancelled", "Out of tomatoes").json()["detail"]
+    assert x.post(f"/orders/{ref}/payment", json={"status": "refunded"}).status_code == 200
+    done = step(x, ref, "cancelled", "Out of tomatoes").json()
+    assert (done["status"], done["pay_status"]) == ("cancelled", "refunded")
+
+
+def test_whatsapp_is_hidden_until_the_seller_chooses_to_show_it(api, boss, user):
+    x = stall(api, boss, public=False)
+    phone = x.me["phone"]
+
+    def shown():
+        return [o["seller"]["whatsapp"] for o in api.get("/market/food/tomato").json()["offers"] if o["seller"]["id"] == x.sid]
+    assert shown() == [""]
+    quote = user.post("/market/quote", json={"items": [{"food": "tomato", "qty": 1}]}).json()
+    assert phone not in str(quote) and phone not in api.get("/market/today").text
+    ref = order(user, x).json()[0]["ref"]
+    assert user.get(f"/orders/{ref}").json()["seller"]["whatsapp"] == ""
+    step(x, ref, "confirmed")
+    assert "WhatsApp" not in PdfReader(io.BytesIO(user.get(f"/orders/{ref}/invoice").content)).pages[0].extract_text()
+    me = x.get("/seller/me").json()
+    assert (me["whatsapp"], me["whatsapp_public"]) == (phone, False)  # the seller still sees their own number
+    body = {"business": "Test stall", "market_id": me["market_id"], "whatsapp": phone, "delivers": True, "fee": 500}
+    assert x.patch("/seller", json={**body, "whatsapp_public": True}).json()["whatsapp_public"] is True
+    assert shown() == [phone] and user.get(f"/orders/{ref}").json()["seller"]["whatsapp"] == phone
+    x.patch("/seller", json={**body, "whatsapp_public": False})
+    assert shown() == [""]
+    assert next(s for s in boss.get("/admin/sellers").json() if s["id"] == x.sid)["whatsapp"] == phone  # admins see it
+
+
+def test_a_payment_recorded_by_the_seller_says_so(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x, pay="mtn").json()[0]["ref"]
+    step(x, ref, "confirmed")
+    x.post(f"/orders/{ref}/payment", json={"status": "paid"})
+    text = PdfReader(io.BytesIO(user.get(f"/orders/{ref}/receipt").content)).pages[0].extract_text()
+    assert "confirmed by the seller" in text
+    with SessionLocal() as s:
+        assert "recorded by the seller" in s.query(Audit).filter(Audit.target == ref, Audit.action == "payment_paid").one().detail
+
+
+def test_money_figures_count_paid_orders_only_and_refunds_apart(api, boss, user):
+    def cards():
+        return {c["key"]: c["value"] for c in boss.get("/admin/market/summary?period=all").json()["cards"]}
+    before = cards()
+    x = stall(api, boss)
+    unpaid, paid, back = (order(user, x).json()[0]["ref"] for _ in range(3))
+    for ref in (unpaid, paid, back):
+        for who, st in ((x, "confirmed"), (x, "preparing"), (x, "ready"), (user, "delivered")):
+            assert step(who, ref, st).status_code == 200
+    for ref in (paid, back):
+        x.post(f"/orders/{ref}/payment", json={"status": "paid"})
+    x.post(f"/orders/{back}/payment", json={"status": "refunded"})
+    with SessionLocal() as s:  # as if outside test mode, so the "real" figures move
+        s.query(Order).filter(Order.ref.in_([unpaid, paid, back])).update({"test": False})
+        s.commit()
+    after = cards()
+    assert after["delivered"] - before["delivered"] == 3
+    assert after["gmv_real"] - before["gmv_real"] == 1600  # only the paid order; not the unpaid or the refunded one
+    assert after["refunded"] - before["refunded"] == 1600
+
+
+def test_admin_can_suspend_and_reactivate_an_account_with_a_reason(api, boss, user):
+    uid = user.me["id"]
+    assert user.post(f"/admin/customers/{uid}", json={"status": "suspended", "reason": "Spam"}).status_code == 403
+    assert boss.post(f"/admin/customers/{uid}", json={"status": "suspended", "reason": ""}).status_code == 422
+    assert boss.post(f"/admin/customers/{uid}", json={"status": "suspended", "reason": "Fake orders"}).status_code == 200
+    r = user.get("/me")
+    assert r.status_code == 403 and "suspended" in r.json()["detail"]
+    code = api.post("/login/code", json={"phone": user.me["phone"]}).json()["test_code"]
+    assert api.post("/login", json={"phone": user.me["phone"], "code": code}).status_code == 403
+    listed = next(c for c in boss.get("/admin/customers?status=suspended").json() if c["id"] == uid)
+    assert listed["status"] == "suspended" and "***" in listed["phone"]
+    assert boss.post(f"/admin/customers/{uid}", json={"status": "suspended", "reason": "Again"}).status_code == 422
+    assert boss.post(f"/admin/customers/{uid}", json={"status": "active", "reason": "Checked with them"}).status_code == 200
+    assert user.get("/me").status_code == 200
+    with SessionLocal() as s:
+        assert {a.action for a in s.query(Audit).filter(Audit.target == f"user {uid}")} == {"account_suspended", "account_active"}
+
+
+def test_admins_cannot_be_suspended_from_the_dashboard(api, boss):
+    other = admin_of(api)
+    assert boss.post(f"/admin/customers/{other.me['id']}", json={"status": "suspended", "reason": "Test"}).status_code == 422
+
+
+def test_admin_payments_list_keeps_test_money_apart(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x).json()[0]["ref"]
+    step(x, ref, "confirmed")
+    x.post(f"/orders/{ref}/payment", json={"status": "paid"})
+    assert user.get("/admin/payments").status_code == 403
+    d = boss.get("/admin/payments?period=all&state=paid").json()
+    row = next(r for r in d["rows"] if r["ref"] == ref)
+    assert (row["pay_status"], row["test"], d["checked_by"]) == ("paid", True, "seller")
+    assert d["totals"]["paid"]["test_rwf"] >= 1600
+
+
+def test_order_steps_share_one_request_limit(api, boss, user):
+    from yumodi import main
+    x = stall(api, boss)
+    refs = [order(user, x).json()[0]["ref"] for _ in range(3)]
+    main.LIMITS["/orders/{ref}/status"] = 2
+    try:  # three different orders still count as one route
+        assert [step(x, r, "confirmed").status_code for r in refs] == [200, 200, 429]
+    finally:
+        main.LIMITS.clear()
+        main._hits.clear()
+
+
+# ---- Account suspension and the seller's stall; invoice privacy ------------------------------------------------------
+def suspend_account(boss, who, status="suspended"):
+    r = boss.post(f"/admin/customers/{who.me['id']}", json={"status": status, "reason": "Test"})
+    assert r.status_code == 200, r.text
+
+
+def listed(api, user, x) -> dict:
+    """Where buyers can find this stall: the food page, a basket quote and today's prices."""
+    return {"food": any(o["seller"]["id"] == x.sid for o in api.get("/market/food/tomato").json()["offers"]),
+            "quote": any(o["seller"]["id"] == x.sid for o in user.post("/market/quote", json={"items": [{"food": "tomato", "qty": 1}]}).json()["items"][0]["offers"]),
+            "today": x.sid in {i["best"]["seller"]["id"] for i in api.get("/market/today").json()["items"]}}
+
+
+def admin_row(boss, x) -> dict:
+    return next(s for s in boss.get("/admin/sellers").json() if s["id"] == x.sid)
+
+
+def test_suspending_a_sellers_account_hides_the_stall_and_stops_new_orders(api, boss, user):
+    x = stall(api, boss, prices=(("tomato", 11, "kg"),))  # the cheapest tomato, so it would be in today's prices
+    assert listed(api, user, x) == {"food": True, "quote": True, "today": True}
+    suspend_account(boss, x)
+    assert listed(api, user, x) == {"food": False, "quote": False, "today": False}
+    assert order(user, x).status_code == 404
+    row = admin_row(boss, x)
+    assert (row["status"], row["account"]) == ("verified", "suspended")  # the stall's own setting is untouched
+    suspend_account(boss, x, "active")
+    assert listed(api, user, x)["food"] and order(user, x).status_code == 200
+
+
+def test_reactivating_an_account_does_not_reopen_a_stall_suspended_on_its_own(api, boss, user):
+    x = stall(api, boss)
+    assert boss.post(f"/admin/sellers/{x.sid}", json={"status": "suspended", "reason": "Test"}).status_code == 200
+    suspend_account(boss, x)
+    suspend_account(boss, x, "active")
+    assert (admin_row(boss, x)["status"], listed(api, user, x)["food"]) == ("suspended", False)
+    assert order(user, x).status_code == 404
+
+
+def test_an_admin_can_cancel_orders_stuck_by_a_suspended_account_and_the_history_stays(api, boss, user):
+    x = stall(api, boss)
+    busy, paid = order(user, x).json()[0]["ref"], order(user, x).json()[0]["ref"]
+    for ref in (busy, paid):
+        step(x, ref, "confirmed"), step(x, ref, "preparing")
+    x.post(f"/orders/{paid}/payment", json={"status": "paid"})
+    suspend_account(boss, x)
+    assert step(user, busy, "cancelled").status_code == 422  # the buyer cannot cancel an order being prepared
+    rows = {o["ref"]: o for o in boss.get("/admin/orders?period=all").json()}
+    assert rows[busy]["stuck"] and rows[paid]["stuck"]
+    assert user.post(f"/admin/orders/{busy}/cancel", json={"reason": "Seller suspended"}).status_code == 403
+    assert boss.post(f"/admin/orders/{busy}/cancel", json={"reason": ""}).status_code == 422
+    done = boss.post(f"/admin/orders/{busy}/cancel", json={"reason": "Seller suspended"}).json()
+    assert (done["status"], done["steps"][-1]["by"], done["steps"][-1]["reason"]) == ("cancelled", "admin", "Seller suspended")
+    assert [s["status"] for s in done["steps"]] == ["new", "confirmed", "preparing", "cancelled"]  # nothing rewritten
+    assert "money back" in boss.post(f"/admin/orders/{paid}/cancel", json={"reason": "Seller suspended"}).json()["detail"]
+    back = boss.post(f"/admin/orders/{paid}/cancel", json={"reason": "Seller suspended", "refunded": True}).json()
+    assert (back["status"], back["pay_status"], back["receipt"]) == ("cancelled", "refunded", rows[paid]["receipt"])
+    mine = user.get(f"/orders/{busy}").json()  # the buyer still has the order and its timeline
+    assert mine["status"] == "cancelled" and mine["steps"][-1]["by"] == "admin"
+    with SessionLocal() as s:
+        assert s.query(Audit).filter(Audit.action == "order_cancelled_by_admin", Audit.target.in_([busy, paid])).count() == 2
+    assert boss.post(f"/admin/orders/{busy}/cancel", json={"reason": "Again"}).status_code == 422  # finished
+
+
+def test_an_admin_cannot_cancel_an_order_the_seller_can_still_move(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x).json()[0]["ref"]
+    assert boss.post(f"/admin/orders/{ref}/cancel", json={"reason": "Test"}).status_code == 422
+    suspend(boss, x)  # a suspended stall (not account) can still decline it itself
+    assert boss.post(f"/admin/orders/{ref}/cancel", json={"reason": "Test"}).status_code == 422
+
+
+def test_a_stall_that_is_not_active_cannot_download_invoices_or_receipts(api, boss, user):
+    x = stall(api, boss)
+    ref = order(user, x, "delivery", address="KG 11 Ave, house 4", pay="cash_delivery").json()[0]["ref"]
+    for who, st in ((x, "confirmed"), (x, "preparing"), (x, "out"), (user, "delivered")):
+        step(who, ref, st)
+    x.post(f"/orders/{ref}/payment", json={"status": "paid"})
+    suspend(boss, x)
+    for kind in ("invoice", "receipt"):
+        r = x.get(f"/orders/{ref}/{kind}")
+        assert r.status_code == 403 and "suspended" in r.json()["detail"], kind
+        assert user.get(f"/orders/{ref}/{kind}").status_code == 200  # the buyer keeps their documents
+        assert boss.get(f"/orders/{ref}/{kind}").status_code == 200  # and admins can still open them
+    assert x.get(f"/orders/{ref}").json()["documents"] is False and user.get(f"/orders/{ref}").json()["documents"] is True
+    assert boss.post(f"/admin/sellers/{x.sid}", json={"status": "verified"}).status_code == 200
+    assert x.get(f"/orders/{ref}/invoice").status_code == 200

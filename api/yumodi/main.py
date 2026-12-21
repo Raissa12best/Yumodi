@@ -1,4 +1,5 @@
 """Yumodi API. Start with: uvicorn yumodi.main:app"""
+import re
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -24,19 +25,22 @@ app = FastAPI(title="Yumodi API", version="1.0", lifespan=start)
 # Limits per phone/computer, per minute, for the routes that cost the most or could be abused.
 # They are kept in this process's memory: with several servers, set the same limits in the load balancer.
 LIMITS = {"/login/code": 5, "/login": 20, "/snap": 30, "/chat": 60, "/try/match": 120, "/orders": 20, "/feedback": 10,
-          "/market/quote": 60, "/cook/posts": 30, "/seller": 10}
+          "/market/quote": 60, "/cook/posts": 30, "/seller": 10,
+          "/orders/{ref}/status": 60, "/orders/{ref}/pay": 20, "/orders/{ref}/payment": 30}
 _hits: dict[tuple, deque] = defaultdict(deque)
 
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
     path = request.url.path
-    limit = LIMITS.get(path)
+    # Every order's steps share one counter per person, so trying many order references does not get round it.
+    path_key = re.sub(r"^/orders/[^/]+/(status|pay|payment)$", r"/orders/{ref}/\1", path)
+    limit = LIMITS.get(path_key)
     if limit and request.method == "POST" and ENV != "test":
         t = time.monotonic()
         if len(_hits) > 50_000:
             _hits.clear()
-        q = _hits[(request.client.host if request.client else "", path)]
+        q = _hits[(request.client.host if request.client else "", path_key)]
         while q and q[0] < t - 60:
             q.popleft()
         if len(q) >= limit:

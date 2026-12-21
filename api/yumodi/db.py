@@ -1,7 +1,7 @@
 """Database tables. SQLite on a laptop, PostgreSQL in production: only DATABASE_URL changes."""
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint, create_engine, event, inspect, text, true
+from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint, create_engine, event, false, inspect, text, true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from .config import DATABASE_URL
@@ -30,6 +30,8 @@ class User(Base):
     created: Mapped[datetime] = mapped_column(default=now)
     # "user", "cook" (chosen in the app), "seller" (after registering a stall) or "admin" (given by grant.py)
     role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")
+    # "active" or "suspended" (by an admin, with the reason in the audit log). A suspended account cannot log in.
+    status: Mapped[str] = mapped_column(String(10), default="active", server_default="active")
 
 
 class Code(Base):
@@ -137,6 +139,8 @@ class Seller(Base):
     fee: Mapped[int] = mapped_column(default=0)  # delivery fee, RWF
     areas: Mapped[str] = mapped_column(String(120), default="")
     status: Mapped[str] = mapped_column(String(10), default="pending")  # pending, verified, suspended
+    # The seller's own choice. Off until they turn it on, so a number given before this switch existed stays private.
+    whatsapp_public: Mapped[bool] = mapped_column(default=False, server_default=false())
     demo: Mapped[bool] = mapped_column(default=False)  # made by the demo script, always shown as "Demo"
     created: Mapped[datetime] = mapped_column(default=now)
 
@@ -213,6 +217,16 @@ class Order(Base):
     test: Mapped[bool] = mapped_column(default=True)
     demo: Mapped[bool] = mapped_column(default=False)
     at: Mapped[datetime] = mapped_column(default=now, index=True)
+
+
+class OrderKey(Base):
+    """The key the app sends with a checkout, so a double tap or a network retry returns the first orders instead of
+    making new ones. The key is "<user id>:<app key>", so one person's key can never find another's orders."""
+    __tablename__ = "order_keys"
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    user_id: Mapped[int] = owner(index=True)
+    refs: Mapped[list] = mapped_column(JSON)
+    at: Mapped[datetime] = mapped_column(default=now)
 
 
 class Counter(Base):
@@ -322,8 +336,9 @@ def session():
 
 # Columns added after the first release. create_all makes new tables but never changes an existing one,
 # so these are added here with a default for the rows already there. Nothing is removed or rewritten.
-ADDED = {"users": {"role": "VARCHAR(10) NOT NULL DEFAULT 'user'"},
-         "payments": {"test": "BOOLEAN NOT NULL DEFAULT TRUE"}}
+ADDED = {"users": {"role": "VARCHAR(10) NOT NULL DEFAULT 'user'", "status": "VARCHAR(10) NOT NULL DEFAULT 'active'"},
+         "payments": {"test": "BOOLEAN NOT NULL DEFAULT TRUE"},
+         "sellers": {"whatsapp_public": "BOOLEAN NOT NULL DEFAULT FALSE"}}
 
 
 UPGRADE_LOCK = 734_150_221  # any fixed number: the PostgreSQL lock every server takes while upgrading

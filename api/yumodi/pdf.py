@@ -575,7 +575,7 @@ def invoice(d: dict) -> bytes:
     if d["notes"]:
         rows.append(["Notes", d["notes"]])
     doc.grid(["Payment and delivery", ""], rows, [50, 128], size=9)
-    if receipt and d["pay_status"] == "Paid":  # the PAID mark, turned a little, left of the totals
+    if receipt and d["pay_status"].startswith("Paid"):  # the PAID mark, turned a little, left of the totals
         after = doc.get_y()
         with doc.rotation(10, 48, top + 14):
             doc.set_draw_color(*GREEN)

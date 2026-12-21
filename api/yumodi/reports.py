@@ -52,8 +52,9 @@ def platform(s: Session, r: Range, q: str) -> dict:
     count = lambda stmt: s.scalar(stmt) or 0  # noqa: E731
     since = s.scalar(select(func.min(Event.at)))
 
-    users_total = count(select(func.count(User.id)).where(*where(mine(User.id), User.created < r.end if r.end else None)))
-    new_users = count(select(func.count(User.id)).where(*where(mine(User.id)), *within(User.created, r)))
+    person = User.role != "deleted"  # the placeholder that keeps deleted accounts' orders is not a person
+    users_total = count(select(func.count(User.id)).where(person, *where(mine(User.id), User.created < r.end if r.end else None)))
+    new_users = count(select(func.count(User.id)).where(person, *where(mine(User.id)), *within(User.created, r)))
     active = count(select(func.count(distinct(Event.user_id))).where(*where(mine(Event.user_id)), *within(Event.at, r)))
     unlocks = count(select(func.count(Mark.id)).where(Mark.kind == "unlock", *where(mine(Mark.user_id)), *within(Mark.at, r)))
     credits = count(select(func.sum(Event.credits)).where(Event.kind == "unlock", *where(mine(Event.user_id)), *within(Event.at, r)))

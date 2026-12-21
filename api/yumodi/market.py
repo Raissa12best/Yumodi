@@ -15,9 +15,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import activity, ai, pdf
-from .account import clean_phone, current
+from .account import DELETED, clean_phone, current
 from .config import DEV
-from .db import Audit, Counter, Listing, Market, Order, PriceChange, RefPrice, Seller, Setting, User, now, session
+from .db import (Audit, Counter, Listing, Market, Order, OrderKey, PriceChange, RefPrice, Seller, Setting, User, now,
+                 session)
 
 router = APIRouter(tags=["market"])
 PRIVATE = {"Cache-Control": "no-store"}
@@ -36,6 +37,9 @@ FLOW = {"new": {"confirmed": "seller", "declined": "seller", "cancelled": "both"
         "preparing": {"out": "seller", "ready": "seller", "cancelled": "seller"},
         "out": {"delivered": "both"}, "ready": {"delivered": "both"}}
 OPEN_ORDER = {"new", "confirmed", "preparing", "out", "ready"}
+# Orders a seller has already accepted. A suspended or unchecked seller may still finish these (so no buyer is left
+# waiting) and keeps the buyer's number for them, but cannot accept new orders or see who placed them.
+UNDER_WAY = {"confirmed", "preparing", "out", "ready"}
 
 
 def unit_of(food: str) -> str:
@@ -101,11 +105,14 @@ def ratings(s: Session, ids) -> dict[int, tuple[float, int]]:
 
 
 def seller_out(x: Seller, m: Market | None, rate: tuple[float, int] | None = None, private: bool = False) -> dict:
+    """A seller as buyers see them. The WhatsApp number is "" unless the seller chose to show it; private=True (the
+    seller themselves, or an admin) always gets it, with the choice."""
     d = {"id": x.id, "business": x.business, "market": m.name if m else "", "market_id": x.market_id,
          "stall": x.stall, "hours": x.hours, "delivers": x.delivers, "fee": x.fee, "areas": x.areas, "demo": x.demo,
-         "stars": rate[0] if rate else None, "ratings": rate[1] if rate else 0, "whatsapp": x.whatsapp}
+         "stars": rate[0] if rate else None, "ratings": rate[1] if rate else 0,
+         "whatsapp": x.whatsapp if x.whatsapp_public or private else ""}
     if private:
-        d.update(status=x.status, created=activity.stamp(x.created))
+        d.update(status=x.status, created=activity.stamp(x.created), whatsapp_public=x.whatsapp_public)
     return d
 
 
@@ -114,9 +121,11 @@ def stale(at: datetime, days: int) -> bool:
 
 
 def offers(s: Session, foods: list[str]) -> dict[str, list[dict]]:
-    """Every verified seller's price for these foods, cheapest first."""
+    """Every verified seller's price for these foods, cheapest first. A stall whose owner's account is suspended is
+    left out too, without changing the stall's own status (see open_to_buyers)."""
     q = (select(Listing, Seller, Market).join(Seller, Seller.id == Listing.seller_id).join(Market, Market.id == Seller.market_id)
-         .where(Listing.food.in_(foods), Seller.status == "verified").order_by(Listing.rwf))
+         .join(User, User.id == Seller.user_id)
+         .where(Listing.food.in_(foods), Seller.status == "verified", User.status == "active").order_by(Listing.rwf))
     rows, days = s.execute(q).all(), settings(s)["stale_days"]
     rate = ratings(s, {x.id for _, x, _ in rows})
     out: dict[str, list[dict]] = {f: [] for f in foods}
@@ -236,6 +245,7 @@ class SellerIn(BaseModel):
     delivers: bool = False
     fee: int = Field(0, ge=0, le=20_000)
     areas: str = Field("", max_length=120)
+    whatsapp_public: bool = False  # buyers see the number only when the seller turns this on
 
 
 def my_stall(u: User, s: Session) -> Seller | None:
@@ -250,11 +260,25 @@ def stall(u: User = Depends(current), s: Session = Depends(session)) -> Seller:
     return x
 
 
-def active_stall(x: Seller = Depends(stall)) -> Seller:
-    if x.status != "verified":
-        raise HTTPException(403, "Your stall is waiting for a Yumodi admin to check it." if x.status == "pending"
-                            else "Your stall is suspended. Please contact Yumodi.")
-    return x
+def open_to_buyers(x: Seller | None, s: Session) -> bool:
+    """A stall buyers may see and order from: verified by an admin, and its owner's account not suspended. The two
+    switches stay separate, so reactivating an account never reopens a stall that was suspended on its own."""
+    owner = s.get(User, x.user_id) if x else None
+    return bool(x and owner) and x.status == "verified" and owner.status == "active"
+
+
+def stuck(o: Order, s: Session) -> bool:
+    """An open order nobody on the seller's side can move: the stall is gone, or its owner's account is suspended
+    (a suspended account cannot log in). An admin may then cancel it (manage.admin_cancel)."""
+    x = s.get(Seller, o.seller_id) if o.seller_id else None
+    owner = s.get(User, x.user_id) if x else None
+    return o.status in OPEN_ORDER and (not owner or owner.status == "suspended")
+
+
+def not_active(x: Seller | None) -> str:
+    """Why this stall may not take new orders, or "" when it may."""
+    return ("" if x and x.status == "verified" else "Your stall is waiting for a Yumodi admin to check it."
+            if x and x.status == "pending" else "Your stall is suspended. Please contact Yumodi.")
 
 
 @router.get("/seller/me")
@@ -356,7 +380,7 @@ def seller_orders(response: Response, status: str | None = Query(None, pattern="
     if status:
         q = q.where(Order.status.in_(OPEN_ORDER) if status == "open" else Order.status == status)
     rows = s.scalars(q.order_by(Order.at.desc()).limit(200)).all()
-    return [order_out(o, s, as_seller=True) for o in rows]
+    return [order_out(o, s, as_seller=True, contact=may_contact(o, x)) for o in rows]
 
 
 @router.get("/seller/dashboard")
@@ -365,7 +389,7 @@ def seller_dashboard(response: Response, x: Seller = Depends(stall), s: Session 
     rows = s.scalars(select(Order).where(Order.seller_id == x.id)).all()
     sold: dict[str, int] = {}
     for o in rows:
-        if o.status == "delivered":
+        if o.pay_status == "paid":  # best sellers by money the seller confirmed, not by orders still unpaid
             for ln in o.lines:
                 sold[ln["food"]] = sold.get(ln["food"], 0) + ln["total"]
     by = {}
@@ -396,13 +420,20 @@ class OrderIn(BaseModel):
     notes: str = Field("", max_length=300)
     recipe: str = Field("", max_length=80)
     pay_mode: str = Field(pattern="^(cash_delivery|cash_pickup|mtn|airtel|bank)$")
+    # Made by the app once per checkout and sent again on every retry of it.
+    key: str = Field(min_length=8, max_length=40, pattern=r"^[A-Za-z0-9\-]+$")
 
 
 def new_ref() -> str:
     return "YO-" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
 
 
-def order_out(o: Order, s: Session, as_seller: bool = False) -> dict:
+def may_contact(o: Order, x: Seller | None) -> bool:
+    """Whether this order's seller may see the buyer's name and number (see UNDER_WAY)."""
+    return bool(x) and (x.status == "verified" or o.status in UNDER_WAY)
+
+
+def order_out(o: Order, s: Session, as_seller: bool = False, contact: bool = True) -> dict:
     x = s.get(Seller, o.seller_id) if o.seller_id else None
     m = s.get(Market, x.market_id) if x else None
     d = {"ref": o.ref, "at": activity.stamp(o.at), "status": o.status, "seller": seller_out(x, m) if x else {"business": o.seller_name},
@@ -411,14 +442,19 @@ def order_out(o: Order, s: Session, as_seller: bool = False) -> dict:
          "pay_ref": o.pay_ref, "invoice": o.invoice_no, "receipt": o.receipt_no, "stars": o.stars, "test": o.test, "demo": o.demo,
          "steps": [{"status": st, "at": at, "by": by, "reason": why} for st, at, by, why in o.steps]}
     if as_seller:  # the buyer chose to order from this seller, so the seller may contact them
-        b = s.get(User, o.user_id)
-        d["buyer"] = {"name": b.name if b else "", "phone": b.phone if b else ""}
+        b = s.get(User, o.user_id) if contact else None
+        d["buyer"] = {"name": b.name if b else "", "phone": b.phone if b and b.phone != DELETED else ""}
     return d
 
 
 @router.post("/orders")
 def place(body: OrderIn, u: User = Depends(current), s: Session = Depends(session)):
-    """Splits the basket into one order per seller, priced from the sellers' own lists right now."""
+    """Splits the basket into one order per seller, priced from the sellers' own lists right now.
+
+    The same key twice (a double tap, a retry after a lost answer) returns the orders the first one made."""
+    key = f"{u.id}:{body.key}"
+    if done := earlier(s, key):
+        return done
     if {ln.food for ln in body.lines} - set(ai.FOODS):
         raise HTTPException(422, "Unknown food.")
     if body.method == "delivery" and len(body.address.strip()) < 3:
@@ -429,7 +465,7 @@ def place(body: OrderIn, u: User = Depends(current), s: Session = Depends(sessio
     made, t, lang = [], now(), (u.prefs or {}).get("lang", "en")
     for sid, lines in groups.items():
         x = s.get(Seller, sid)
-        if not x or x.status != "verified":
+        if not open_to_buyers(x, s):
             raise HTTPException(404, "This seller is not available.")
         if x.user_id == u.id:
             raise HTTPException(422, "You cannot order from your own stall.")
@@ -450,16 +486,32 @@ def place(body: OrderIn, u: User = Depends(current), s: Session = Depends(sessio
                   pay_mode=body.pay_mode, test=DEV, at=t)
         s.add(o)
         made.append(o)
-    s.commit()
+    s.add(OrderKey(key=key, user_id=u.id, refs=[o.ref for o in made]))
+    try:
+        s.commit()
+    except IntegrityError:  # the same key arrived twice at once and the other request won: nothing of this one is kept
+        s.rollback()
+        if done := earlier(s, key):
+            return done
+        raise
     for o in made:
         activity.record(s, u.id, "order", ref=o.ref, status="new", key=f"order:{o.ref}")
     return [order_out(o, s) for o in made]
+
+
+def earlier(s: Session, key: str) -> list[dict] | None:
+    k = s.get(OrderKey, key)
+    return [order_out(o, s) for o in s.scalars(select(Order).where(Order.ref.in_(k.refs)).order_by(Order.id))] if k else None
 
 
 @router.get("/orders")
 def my_orders(response: Response, u: User = Depends(current), s: Session = Depends(session)):
     response.headers.update(PRIVATE)
     return [order_out(o, s) for o in s.scalars(select(Order).where(Order.user_id == u.id).order_by(Order.at.desc()).limit(100))]
+
+
+def contact_of(o: Order, who: str, u: User, s: Session) -> bool:
+    return who != "seller" or may_contact(o, my_stall(u, s))
 
 
 def find(ref: str, u: User, s: Session) -> tuple[Order, str]:
@@ -480,7 +532,8 @@ def find(ref: str, u: User, s: Session) -> tuple[Order, str]:
 def one_order(ref: str, response: Response, u: User = Depends(current), s: Session = Depends(session)):
     response.headers.update(PRIVATE)
     o, who = find(ref, u, s)
-    return {**order_out(o, s, as_seller=who != "buyer"), "as": who}
+    return {**order_out(o, s, as_seller=who != "buyer", contact=contact_of(o, who, u, s)), "as": who,
+            "documents": who != "seller" or not not_active(my_stall(u, s))}
 
 
 class StepIn(BaseModel):
@@ -500,11 +553,19 @@ def step(ref: str, body: StepIn, u: User = Depends(current), s: Session = Depend
         raise HTTPException(422, "Please give a reason.")
     if body.status == "out" and o.method == "pickup" or body.status == "ready" and o.method == "delivery":
         raise HTTPException(422, "This order cannot move to that step now.")
+    if who == "seller" and body.status == "confirmed" and (why := not_active(my_stall(u, s))):
+        raise HTTPException(403, why)
+    stop = body.status in ("cancelled", "declined")
+    if stop and o.pay_status == "paid":
+        raise HTTPException(422, "This order is paid. Please record the refund before cancelling it." if who == "seller"
+                            else "This order is paid. Please ask the seller for a refund first.")
     extra = {}
     if body.status == "confirmed":
         extra["invoice_no"] = f"YUM-INV-{next_number(s, 'invoice'):06d}"
     steps = [*o.steps, [body.status, activity.stamp(now()), who, body.reason.strip()]]
-    moved = s.execute(update(Order).where(Order.id == o.id, Order.status == o.status)
+    # A cancel checks the payment in the same UPDATE, so a payment recorded at the same moment cannot slip past.
+    paid = [Order.pay_status != "paid"] if stop else []
+    moved = s.execute(update(Order).where(Order.id == o.id, Order.status == o.status, *paid)
                       .values(status=body.status, steps=steps, **extra)).rowcount
     if not moved:
         s.rollback()
@@ -512,7 +573,7 @@ def step(ref: str, body: StepIn, u: User = Depends(current), s: Session = Depend
     s.commit()
     s.refresh(o)
     activity.record(s, u.id, "order_step", ref=o.ref, status=body.status, key=f"step:{o.ref}:{body.status}")
-    return {**order_out(o, s, as_seller=who != "buyer"), "as": who}
+    return {**order_out(o, s, as_seller=who != "buyer", contact=contact_of(o, who, u, s)), "as": who}
 
 
 class PayIn(BaseModel):
@@ -545,11 +606,14 @@ class PaidIn(BaseModel):
 def record_payment(ref: str, body: PaidIn, u: User = Depends(current), s: Session = Depends(session)):
     """The seller records that the money arrived (or did not). A receipt number is given the first time it is paid.
 
-    In test mode this is a simulated confirmation: no money moves and it is never counted as revenue.
+    The buyer pays the seller directly, so "paid" means "confirmed by the seller", never by a payment company; the
+    app and the documents say so. In test mode no money moves and it is never counted as revenue.
     """
     o, who = find(ref, u, s)
     if who != "seller" or o.status in ("cancelled", "declined") and body.status == "paid":
         raise HTTPException(422, "You cannot record this payment.")
+    if o.status == "new" and (why := not_active(my_stall(u, s))):  # only orders already under way, as in step()
+        raise HTTPException(403, why)
     before = {"paid": ("unpaid", "pending", "failed"), "failed": ("unpaid", "pending"), "refunded": ("paid",)}[body.status]
     extra = {"receipt_no": f"YUM-RCT-{next_number(s, 'receipt'):06d}"} if body.status == "paid" and not o.receipt_no else {}
     moved = s.execute(update(Order).where(Order.id == o.id, Order.pay_status.in_(before))
@@ -557,11 +621,12 @@ def record_payment(ref: str, body: PaidIn, u: User = Depends(current), s: Sessio
     if not moved:
         s.rollback()
         raise HTTPException(422, "This payment is already recorded.")
-    audit(s, u.id, f"payment_{body.status}", o.ref, f"{o.total} RWF, {o.pay_mode}" + (" (test mode)" if o.test else ""))
+    audit(s, u.id, f"payment_{body.status}", o.ref,
+          f"{o.total} RWF, {o.pay_mode}, recorded by the seller" + (" (test mode)" if o.test else ""))
     s.commit()
     s.refresh(o)
     activity.record(s, u.id, "order_pay", ref=o.ref, status=body.status, key=f"pay:{o.ref}:{body.status}")
-    return {**order_out(o, s, as_seller=True), "as": who}
+    return {**order_out(o, s, as_seller=True, contact=contact_of(o, who, u, s)), "as": who}
 
 
 class StarsIn(BaseModel):
@@ -582,7 +647,7 @@ def rate_seller(ref: str, body: StarsIn, u: User = Depends(current), s: Session 
 NAMES = {"cash_delivery": "Cash on delivery", "cash_pickup": "Cash at pickup", "mtn": "MTN Mobile Money",
          "airtel": "Airtel Money", "bank": "Bank transfer", "delivery": "Delivery by the seller",
          "pickup": "Pickup at the market", "courier": "Courier arranged by the buyer",
-         "unpaid": "Unpaid", "pending": "Pending confirmation", "paid": "Paid", "refunded": "Refunded", "failed": "Failed"}
+         "unpaid": "Unpaid", "pending": "Pending confirmation", "paid": "Paid (confirmed by the seller)", "refunded": "Refunded", "failed": "Failed"}
 
 
 def document(o: Order, s: Session, kind: str) -> bytes:
@@ -593,7 +658,8 @@ def document(o: Order, s: Session, kind: str) -> bytes:
     return pdf.invoice({
         "kind": kind, "number": o.invoice_no if kind == "invoice" else o.receipt_no, "order": o.ref,
         "date": f"{when + timedelta(hours=2):%d %b %Y}", "made": datetime.now(activity.KIGALI).replace(tzinfo=None),
-        "seller": [o.seller_name, *([f"{m.name} market" + (f", stall {x.stall}" if x.stall else ""), f"WhatsApp {x.whatsapp}"] if x else [])],
+        "seller": [o.seller_name, *([f"{m.name} market" + (f", stall {x.stall}" if x.stall else "")] if x else []),
+                   *([f"WhatsApp {x.whatsapp}"] if x and x.whatsapp_public else [])],  # the number only by the seller's choice
         "buyer": [b.name or "Buyer" if b else "Buyer", activity.mask(b.phone) if b else "", o.address if o.method != "pickup" else ""],
         "lines": [[ai.FOODS.get(ln["food"], {"en": [ln["food"]]})["en"][0].capitalize(), str(ln["qty"]), ln["unit"],
                    f"{ln['rwf']:,}", f"{ln['total']:,}"] for ln in o.lines],
@@ -605,6 +671,10 @@ def document(o: Order, s: Session, kind: str) -> bytes:
 def doc_route(kind: str):
     def get(ref: str, u: User = Depends(current), s: Session = Depends(session)):
         o, who = find(ref, u, s)
+        # Both documents show the buyer's name, number and address, so a stall that is not active cannot open them.
+        # The buyer and admins still can.
+        if who == "seller" and (why := not_active(my_stall(u, s))):
+            raise HTTPException(403, f"{why} Invoices and receipts open again once your stall is active.")
         number = o.invoice_no if kind == "invoice" else o.receipt_no
         if not number:
             raise HTTPException(404, "The invoice is made when the seller confirms the order." if kind == "invoice"

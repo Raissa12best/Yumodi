@@ -96,7 +96,7 @@ try {
   check("Test admin made with the grant command", g.status === 0, g.stderr || g.stdout);
   const kim = (await call("/market/markets")).body.find(m => m.name === "Kimironko");
   const shop = `Browser Test Stall ${Date.now() % 100000}`; // other runs may have left stalls on this server
-  const stall = await call("/seller", seller.token, {business: shop, market_id: kim.id, whatsapp: seller.phone, delivers: true, fee: 500});
+  const stall = await call("/seller", seller.token, {business: shop, market_id: kim.id, whatsapp: seller.phone, delivers: true, fee: 500, whatsapp_public: true});
   await call("/seller/listings", seller.token, {items: [{food: "tomato", rwf: 800, unit: "kg"}, {food: "onion", rwf: 900, unit: "kg"}, {food: "eggplant", rwf: 700, unit: "kg"}, {food: "garlic", rwf: 3000, unit: "kg"}]}, "PUT");
   check("Admin verifies the stall", (await call(`/admin/sellers/${stall.body.id}`, boss.token, {status: "verified"})).status === 200);
 
@@ -155,6 +155,13 @@ try {
     const before = downloads(); await click(`[data-doc=${kind}]`); const f = await newFile(before);
     check(`The ${kind} downloads as a PDF`, !!f && f.toLowerCase().includes(kind) && readFileSync(join(saved, f)).subarray(0, 4).toString() === "%PDF", f ?? "nothing saved");
   }
+  check("Admin suspends the stall", (await call(`/admin/sellers/${stall.body.id}`, boss.token, {status: "suspended", reason: "Browser test"})).status === 200);
+  await screen("seller/orders", "#tb"); await screen(`order/${ref}`, "ol li"); // a different screen first, so the order is drawn again
+  check("A suspended stall sees no Invoice or Receipt button, and is told why", await until("!document.querySelector('[data-doc]') && /open again once your stall is active/.test(document.body.textContent)"));
+  check("The invoice endpoint itself refuses the suspended stall (403), but not the admin", (await call(`/orders/${ref}/invoice`, seller.token)).status === 403 && (await call(`/orders/${ref}/receipt`, seller.token)).status === 403 && (await fetch(`${base}/orders/${ref}/invoice`, {headers: {Authorization: "Bearer " + boss.token}})).status === 200);
+  check("Admin verifies the stall again", (await call(`/admin/sellers/${stall.body.id}`, boss.token, {status: "verified"})).status === 200);
+  await screen("seller/orders", "#tb"); await screen(`order/${ref}`, "ol li");
+  check("The buttons come back once the stall is active", await until("!!document.querySelector('[data-doc=invoice]')"));
   await screen("seller/prices");
   check("Today's prices: one field per food, with units", await until("document.querySelectorAll('[data-rwf]').length === 4 && document.querySelectorAll('[data-unit]').length === 4"));
   await pageChecks("Seller prices (phone)");
@@ -189,6 +196,10 @@ try {
   await pageChecks("Write a recipe (phone)");
   await js("document.querySelector('#wf').requestSubmit()");
   check("A published recipe is saved", await until("location.hash.startsWith('#write/') && location.hash !== '#write/new'"));
+  await js(`localStorage.setItem("yb", '{"tomato":2}'); localStorage.setItem("ybs", '{"tomato":1}'); localStorage.setItem("yaddr", "KG 11 Ave")`);
+  await screen("me", "#lo"); await click("#lo");
+  check("Log out forgets this person's basket, chosen sellers and delivery address", await until("location.hash === '#welcome'") && await js("!localStorage.getItem('yt') && !localStorage.getItem('yb') && !localStorage.getItem('ybs') && !localStorage.getItem('yaddr')"));
+  await as(buyer.token, "/app#me");
 
   /* ---- Light theme and other sizes ---- */
   step = "sizes";

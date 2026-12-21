@@ -1,5 +1,6 @@
 """Tests of what must never break: safety, money, login, privacy, and the AI answers."""
 import io
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -286,8 +287,8 @@ def delete_account(api, token, body={"confirm": "DELETE"}):
     return api.request("DELETE", "/me", json=body, headers={"Authorization": "Bearer " + token} if token else {})
 
 
-def fill_every_table(api, user):
-    """Gives the person at least one row in every table that can hold their data."""
+def fill_every_table(api, user) -> str:
+    """Gives the person at least one row in every table that can hold their data. Returns their order's reference."""
     rid = next(iter(ai.RECIPES))
     assert user.post("/pantry", json={"foods": ["tomato"]}).status_code == 200
     assert user.post(f"/plan/{WEEK}", json={}).status_code == 200
@@ -301,7 +302,8 @@ def fill_every_table(api, user):
     assert api.post("/login/code", json={"phone": user.me["phone"]}).status_code == 200  # a code still waiting
     assert user.post("/feedback", json={"category": "idea", "message": "More recipes please"}).status_code == 200
     # One person cannot be buyer, seller, cook and admin at once, so the rest is written directly.
-    from yumodi.db import (Audit, Listing, Market, Order, Post, PriceChange, ReportLog, Review, Seller, SessionLocal)
+    from yumodi.db import (Audit, Listing, Market, Order, OrderKey, Post, PriceChange, ReportLog, Review, Seller, SessionLocal)
+    ref = "YO-T" + uuid.uuid4().hex[:8].upper()  # kept orders outlive the account, so each test needs its own
     with SessionLocal() as s:
         uid = user.me["id"]
         x = Seller(user_id=uid, business="Stall", market_id=s.query(Market).first().id, whatsapp=user.me["phone"])
@@ -310,11 +312,13 @@ def fill_every_table(api, user):
         s.flush()
         s.add_all([Listing(user_id=uid, seller_id=x.id, food="tomato", rwf=800, unit="kg"),
                    PriceChange(user_id=uid, seller_id=x.id, food="tomato", rwf=800, unit="kg"),
-                   Order(ref=f"YO-T{uid:05d}", user_id=uid, seller_id=x.id, seller_name="Stall", lines=[], subtotal=0, total=0,
-                         method="pickup", pay_mode="cash_pickup"),
+                   Order(ref=ref, user_id=uid, seller_id=x.id, seller_name="Stall", lines=[], subtotal=0, total=0,
+                         method="delivery", address="KG 11 Ave, house 4", notes="Call me", pay_mode="cash_pickup"),
+                   OrderKey(key=f"{uid}:{ref}", user_id=uid, refs=[ref]),
                    Review(user_id=uid, post_id=p.id, stars=5), Audit(user_id=uid, action="test"),
                    ReportLog(user_id=uid, kind="test", ref="T")])
         s.commit()
+    return ref
 
 
 def rows_of(user) -> dict[str, int]:
@@ -334,11 +338,39 @@ def test_delete_account_removes_everything(api, user):
     before = rows_of(user)
     # A new table must be added here on purpose, so its deletion is tested too.
     assert set(before) == {"users", "codes", "pantry", "marks", "plans", "payments", "events", "price_reports", "sellers",
-                           "listings", "price_history", "orders", "posts", "reviews", "feedback", "audit", "report_history"}
+                           "listings", "price_history", "orders", "posts", "reviews", "feedback", "audit", "report_history",
+                           "order_keys"}
     assert all(before.values()), before  # every table really held this person's data, so "0 after" means something
     assert delete_account(api, user.token).json()["ok"]
     assert user.get("/me").status_code == 401
     assert not any(rows_of(user).values()), rows_of(user)
+
+
+def test_deleting_an_account_keeps_orders_and_audit_lines_without_the_person(api, user):
+    """Sellers keep their orders and invoice numbers, admins keep the audit trail; the person's details go."""
+    from sqlalchemy import select
+
+    from yumodi.db import Audit, Order, SessionLocal, User
+    ref = fill_every_table(api, user)
+    assert delete_account(api, user.token).json()["ok"]
+    with SessionLocal() as s:
+        o = s.scalar(select(Order).where(Order.ref == ref))
+        gone = s.get(User, o.user_id)
+        assert (gone.phone, gone.name, o.address, o.notes, o.seller_id) == ("deleted", "Deleted account", "", "", None)
+        assert s.scalar(select(Audit).where(Audit.user_id == gone.id, Audit.action == "test"))
+    # The placeholder is not a person: it cannot log in and is not counted as an account.
+    assert api.post("/login/code", json={"phone": "deleted"}).status_code == 422
+
+
+def test_two_deleted_accounts_share_one_placeholder(api, user):
+    from sqlalchemy import func, select
+
+    from yumodi.db import SessionLocal, User
+    code = api.post("/login/code", json={"phone": "0788800021"}).json()["test_code"]
+    other = api.post("/login", json={"phone": "0788800021", "code": code}).json()["token"]
+    assert delete_account(api, user.token).status_code == delete_account(api, other).status_code == 200
+    with SessionLocal() as s:
+        assert s.scalar(select(func.count()).select_from(User).where(User.phone == "deleted")) == 1
 
 
 def test_a_failed_deletion_keeps_the_whole_account(api, user, monkeypatch):

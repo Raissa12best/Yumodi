@@ -113,7 +113,7 @@ From `api\`:
 ..\ai\.venv\Scripts\python -m pytest -q
 ```
 
-Expected at the time of writing: **221 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
+Expected at the time of writing: **241 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
 `conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
 `api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
 
@@ -135,8 +135,8 @@ Lint (there is no project ruff config; this is the check that matters):
 ..\ai\.venv\Scripts\python -m ruff check yumodi tests --select E9,F
 ```
 
-A plain `ruff check` reports ~99 style hits from a global config; 69 are B008 on FastAPI `Depends(...)`, which is
-how FastAPI works. Do not "fix" those.
+A plain `ruff check` reports ~216 style hits from the global config on this machine (2026-12-21); 185 are B008 on
+FastAPI `Depends(...)`, which is how FastAPI works. Do not "fix" those.
 
 Browser navigation suite (any change to `app.js`, `admin.html` or routing). Start a **second** server on a throwaway
 database, in `api\`:
@@ -204,9 +204,37 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
 - **Roles:** `users.role` is `user`, `cook` (self-chosen in Me), `seller` (after registering; the stall stays
   `pending` and hidden until an admin verifies it) or `admin` (grant.py only). Seller routes depend on `stall`
   (the stall of the token's account); order routes use `market.find()` (buyer, that order's seller, or admin, else 404).
+  A pending or suspended stall cannot confirm a new order or see who placed it (`not_active`, `may_contact`), but can
+  decline it and finish orders already under way (`UNDER_WAY`). `users.status` is `active` or `suspended`: an admin
+  suspends with a reason (`POST /admin/customers/{id}`, audited; admins only via grant.py), and `current` and `/login`
+  then answer 403. That route, `GET /admin/customers` and `GET /admin/payments` have no admin screen yet.
+- **Suspending a stall vs an account** (two separate switches; neither changes the other's stored value):
+
+  | | Stall suspended (`POST /admin/sellers/{id}`, Sellers page) | Account suspended (`POST /admin/customers/{id}`, API only) |
+  |---|---|---|
+  | Login | Works; the person can still shop as a buyer | Refused (403); every request with an old token is 403 |
+  | Shown to buyers, new orders | Hidden; new orders refused | Hidden and refused too (`market.open_to_buyers`); the stall's own status is kept |
+  | New orders already placed | Can decline or cancel only; buyer details hidden | Cannot see them; the buyer can cancel; an admin can cancel |
+  | Orders under way | Can finish them, sees the buyer's number | Stuck for the seller; an admin cancels them (below) |
+  | Invoices and receipts | Refused (403) on the PDF routes; buyer and admins still get them | Refused (no login) |
+  | Reason | Optional (audited if given) | Required, audited |
+
+  Reactivating an account reopens the stall only if the stall itself is still `verified`. Stuck orders
+  (`market.stuck`: open, and the stall is gone or its owner's account is suspended) can be cancelled by an admin with
+  `POST /admin/orders/{ref}/cancel` (reason required; the admin Orders panel has a button). A paid one also needs
+  `refunded: true`, the admin confirming the money went back outside Yumodi: it becomes `refunded`, never a payment.
+  The step (by `admin`, with the reason) is added to the order's timeline and to the audit log; nothing is deleted.
+  Any other order is refused (422): sellers move their own orders.
+- **Seller WhatsApp:** `sellers.whatsapp_public` is the seller's own choice (My stall), off by default and off for every
+  stall made before it existed. `seller_out` returns `"whatsapp": ""` unless it is on; only the seller and admins
+  (`private=True`) always see the number. The invoice prints it only when it is on.
 - **Marketplace money:** whole RWF, prices always from the seller's listing on the server, order status and payment
   steps changed with one conditional UPDATE (`FLOW` in market.py), invoice/receipt numbers from `next_number()`.
   Test-mode orders (`test=True`) are never revenue. No payment gateway: `PROVIDERS` is where Mobile Money plugs in.
+  Buyers pay sellers directly, so `pay_status="paid"` means "confirmed by the seller" and is labelled so everywhere;
+  never present it as a payment company's confirmation. Money figures count `paid` orders only, refunds apart. A paid
+  order cannot be cancelled or declined until the seller records the refund. `POST /orders` needs a `key` (one per
+  checkout, made by the app): the same key again returns the first orders (`order_keys` table).
   Dish pictures stay marked as AI. Cooks have no pictures. Every recipe keeps its source credit.
 - **Auth and permissions:** the phone-code flow, try limits, the `admin` dependency on every `/admin/*` route,
   `/me/*` routes taking the user only from the token, masked phone numbers in reports, the fresh-code and DELETE
@@ -243,7 +271,8 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   until it expires (no server-side logout).
 - Tokens carry an issue time (`iat`) since 2026-12-20; older tokens are refused, so everyone logs in once again.
 - Marketplace (2026-12-21), not built: live Mobile Money, SMS/push notifications (the buyer sees status in the order
-  timeline only), screenshots on feedback, admin user suspension, product catalogue editing (the catalogue is the 66
+  timeline only), screenshots on feedback, admin screens for customers and payments (the API exists), product
+  catalogue editing (the catalogue is the 66
   AI foods), the other report types (only Platform Activity and Marketplace Sales & Orders exist), offline saved
   recipes (the service worker caches only the app shell and public data, never personal data), P1/P2 extras. The admin
   pages and many marketplace texts are English only; the new Kinyarwanda in `market.js` needs a native speaker's check.
@@ -251,8 +280,13 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   token from a code entered in the last 10 minutes (`FRESH_LOGIN`, else 403; the screen then asks for a new code).
   It empties every table with a `user_id` column by name in one transaction (not relying on CASCADE), so a new table
   holding personal data needs a `user_id` column and a row in the list in `test_delete_account_removes_everything`.
-  Everything goes, payments included: fine for test mode, but real Mobile Money payments may have to be kept
-  (anonymised) for accounting before going live. Its Kinyarwanda and French texts still need a native speaker's check.
+  Except `account.KEPT` (orders, audit, report history): those rows move to one "Deleted account" placeholder user
+  (phone `deleted`, role `deleted`, cannot log in, not counted as an account), the buyer's address and notes are
+  wiped, and orders to the person's stall lose their seller link but keep the stall name. Credit payments still go:
+  real Mobile Money payments may have to be kept (anonymised) for accounting before going live. Its Kinyarwanda and
+  French texts still need a native speaker's check.
+- Stage 1 of `MARKETPLACE_AUDIT.md` is done (2026-12-21); its "Remaining after Stage 1" list holds the open gaps.
+  Its Stage 2 onwards is not started and waits for the owner.
 
 ## Git workflow
 

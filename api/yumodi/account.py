@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import activity, ai
 from .config import BUNDLES, DEV, SECRET, UNLOCK_COST, WELCOME_CREDITS
-from .db import Base, Code, Mark, PantryItem, Payment, User, now, session
+from .db import Base, Code, Mark, Order, PantryItem, Payment, Seller, User, now, session
 
 router = APIRouter(tags=["account"])
 # How long each food usually keeps at home, in days. Used for "use soon" reminders.
@@ -75,6 +75,9 @@ def login(body: CodeIn, s: Session = Depends(session)):
         raise HTTPException(401, "That code is not right. Please check it and try again.")
     s.execute(delete(Code).where(Code.phone == phone))
     user = s.scalar(select(User).where(User.phone == phone))
+    if user and user.status == "suspended":
+        s.commit()  # the code is used up either way
+        raise HTTPException(403, SUSPENDED)
     new = user is None
     if new:
         user = User(phone=phone, credits=WELCOME_CREDITS, prefs={})
@@ -102,12 +105,17 @@ def claims_of(authorization: str = Header("")) -> dict:
     return claims
 
 
+SUSPENDED = "Your account is suspended. Please contact Yumodi."
+
+
 def current(claims: dict = Depends(claims_of), s: Session = Depends(session)) -> User:
     user = s.get(User, int(claims["sub"]))
     # SQLite gives a deleted account's number to the next new one. A token made before this account existed
     # belongs to someone else, so it is refused.
     if not user or claims["iat"] < stamp(user.created):
         raise HTTPException(401, "Please log in.")
+    if user.status == "suspended":  # checked on every request, so a token made before the suspension stops working
+        raise HTTPException(403, SUSPENDED)
     return user
 
 
@@ -155,11 +163,30 @@ class DeleteIn(BaseModel):
 # Deleting needs a code entered in the last few minutes, not just a token kept on the phone for 30 days:
 # someone who picks up an unlocked phone cannot delete the account without the owner's SIM.
 FRESH_LOGIN = timedelta(minutes=10)
+# Records other people rely on outlive the account: a seller's orders and invoice numbers, and the audit trail of what
+# an admin or seller did. They are moved to one "Deleted account" placeholder instead of being deleted, and the buyer's
+# address and notes are wiped. The placeholder's phone is not a phone number, so nobody can ever log in to it.
+KEPT = {"orders", "audit", "report_history"}
+DELETED = "deleted"
+
+
+def deleted_account(s: Session) -> int:
+    """The placeholder's id, made the first time an account is deleted (once, even if two deletions run at once)."""
+    uid = s.scalar(select(User.id).where(User.phone == DELETED))
+    if uid is None:
+        try:
+            with s.begin_nested():
+                s.add(User(phone=DELETED, name="Deleted account", role="deleted"))
+        except IntegrityError:  # another deletion made it first
+            pass
+        uid = s.scalar(select(User.id).where(User.phone == DELETED))
+    return uid
 
 
 @router.delete("/me")
 def delete_me(body: DeleteIn, claims: dict = Depends(claims_of), u: User = Depends(current), s: Session = Depends(session)):
     """Deletes the person and everything linked to them, including a login code still waiting for their number.
+    Orders, audit lines and report history are kept without the person (see KEPT).
 
     The account is the one in the token, never one named by the browser.
     """
@@ -171,9 +198,15 @@ def delete_me(body: DeleteIn, claims: dict = Depends(claims_of), u: User = Depen
     # behind even where the database does not cascade (SQLite with foreign keys off, or an old table without CASCADE).
     # If any step fails, nothing is committed and the account stays whole.
     try:
+        gone_id = deleted_account(s)
+        s.execute(update(Order).where(Order.user_id == u.id).values(address="", notes=""))
+        # Orders to the person's stall keep the stall's name; the link goes, so a later stall that gets the same
+        # number (SQLite reuses them) can never open them. Done here too in case foreign keys are off.
+        s.execute(update(Order).where(Order.seller_id.in_(select(Seller.id).where(Seller.user_id == u.id))).values(seller_id=None))
         for table in reversed(Base.metadata.sorted_tables):
             if "user_id" in table.c:
-                s.execute(delete(table).where(table.c.user_id == u.id))
+                s.execute(update(table).where(table.c.user_id == u.id).values(user_id=gone_id) if table.name in KEPT
+                          else delete(table).where(table.c.user_id == u.id))
         gone = s.execute(delete(User).where(User.id == u.id)).rowcount
         s.execute(delete(Code).where(Code.phone == u.phone))
         s.commit()

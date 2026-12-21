@@ -6,14 +6,14 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from . import activity, ai, pdf
 from .activity import KIGALI, Range, date_range, mask, stamp, within
 from .db import Audit, Feedback, Listing, Market, Order, Post, RefPrice, ReportLog, Seller, Setting, User, maps_link, now, session
 from .market import (NAMES, OPEN_ORDER, SELLABLE, audit, market_out, next_number, order_out, ratings, seller_out, settings, stale,
-                     unit_of)
+                     stuck, unit_of)
 from .reports import PRIVATE, admin, fill, pdf_file, period_text
 
 router = APIRouter(tags=["admin"])
@@ -32,32 +32,38 @@ def overview(s: Session, r: Range, market_id: int | None = None) -> dict:
         q = q.join(Seller, Seller.id == Order.seller_id).where(Seller.market_id == market_id)
     orders = s.scalars(q).all()
     done = [o for o in orders if o.status == "delivered"]
+    # Money counts only orders whose payment the seller confirmed. A refund recorded later turns "paid" into
+    # "refunded", so refunded orders drop out of the paid figures and are shown on their own.
+    paid = [o for o in orders if o.pay_status == "paid"]
+    back = [o for o in orders if o.pay_status == "refunded"]
     status, products, sellers, markets, days = {}, {}, {}, {}, {}
     mk = {x.id: (x, s.get(Market, x.market_id)) for x in s.scalars(select(Seller))}
     for o in orders:
         status[o.status] = status.get(o.status, 0) + 1
         k = str((o.at + timedelta(hours=2)).date())
         days[k] = days.get(k, 0) + 1
-    for o in done:
+    for o in paid:
         x, m = mk.get(o.seller_id, (None, None))
         sellers[o.seller_name] = sellers.get(o.seller_name, 0) + o.total
         if m:
             markets[m.name] = markets.get(m.name, 0) + o.total
         for ln in o.lines:
             products[ln["food"]] = products.get(ln["food"], 0) + ln["total"]
-    roles = dict(s.execute(select(User.role, func.count()).group_by(User.role)).all())
+    roles = dict(s.execute(select(User.role, func.count()).where(User.role != "deleted").group_by(User.role)).all())
     feedback = dict(s.execute(select(Feedback.status, func.count()).group_by(Feedback.status)).all())
     st = dict(s.execute(select(Seller.status, func.count()).group_by(Seller.status)).all())
-    real = [o for o in done if not o.test]
+    real = [o for o in paid if not o.test]
     return {
         "range": {"period": r.period, "from": r.first and r.first.isoformat(), "to": r.last and r.last.isoformat()},
         "cards": [
             {"key": "orders", "label": "Orders placed", "value": len(orders), "note": "Orders started in the range."},
             {"key": "delivered", "label": "Orders delivered", "value": len(done), "note": "Of those, delivered by now."},
-            {"key": "gmv", "label": "Sales value (test mode)", "value": sum(o.total for o in done if o.test), "unit": "RWF",
+            {"key": "gmv", "label": "Paid value (test mode)", "value": sum(o.total for o in paid if o.test), "unit": "RWF",
              "note": "Test mode: no money moved. Never revenue."},
-            {"key": "gmv_real", "label": "Sales value (real)", "value": sum(o.total for o in real), "unit": "RWF",
-             "note": "Delivered orders outside test mode."},
+            {"key": "gmv_real", "label": "Paid value (real)", "value": sum(o.total for o in real), "unit": "RWF",
+             "note": "Payments confirmed by the sellers, outside test mode. Refunded and unpaid orders are not included."},
+            {"key": "refunded", "label": "Refunded (real)", "value": sum(o.total for o in back if not o.test), "unit": "RWF",
+             "note": "Refunds the sellers recorded, outside test mode."},
             {"key": "buyers", "label": "Buyers", "value": len({o.user_id for o in orders}), "note": "Different people who ordered."},
             {"key": "sellers", "label": "Verified sellers", "value": st.get("verified", 0),
              "note": f"Waiting for a check: {st.get('pending', 0)}. Suspended: {st.get('suspended', 0)}."},
@@ -95,7 +101,7 @@ def sellers(response: Response, status: str | None = Query(None, pattern="^(pend
     rows = s.execute(q.where(Seller.status == status) if status else q).all()
     rate = ratings(s, {x.id for x, *_ in rows})
     count = dict(s.execute(select(Listing.seller_id, func.count()).group_by(Listing.seller_id)).all())
-    return [{**seller_out(x, m, rate.get(x.id), private=True), "owner": u.name, "phone": mask(u.phone),
+    return [{**seller_out(x, m, rate.get(x.id), private=True), "owner": u.name, "phone": mask(u.phone), "account": u.status,
              "listings": count.get(x.id, 0)} for x, m, u in sorted(rows, key=lambda t: (t[0].status != "pending", t[0].business))]
 
 
@@ -246,10 +252,104 @@ def orders(response: Response, r: Range = Depends(date_range), state: str | None
         q = q.join(Seller, Seller.id == Order.seller_id).where(Seller.market_id == market)
     out = []
     for o in s.scalars(q.order_by(Order.at.desc()).limit(300)):
-        d = order_out(o, s, as_seller=True)
-        d["buyer"]["phone"] = mask(d["buyer"]["phone"])  # an admin list does not need the whole number
-        out.append(d)
+        out.append(admin_order(o, s))
     return out
+
+
+def admin_order(o: Order, s: Session) -> dict:
+    d = order_out(o, s, as_seller=True)
+    d["buyer"]["phone"] = mask(d["buyer"]["phone"])  # an admin list does not need the whole number
+    d["stuck"] = stuck(o, s)
+    return d
+
+
+class CancelIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=200)
+    refunded: bool = False  # for a paid order: the admin confirms the buyer has their money back
+
+
+@router.post("/admin/orders/{ref}/cancel")
+def admin_cancel(ref: str, body: CancelIn, u: User = Depends(admin), s: Session = Depends(session)):
+    """Cancels an order the seller can no longer move because their account is suspended (or their stall is gone).
+    Only then: otherwise the seller acts on their own orders. A paid order needs the admin to confirm the refund was
+    made outside Yumodi; it is recorded as refunded, never as a payment. The order and its steps are kept."""
+    o = s.scalar(select(Order).where(Order.ref == ref))
+    if not o:
+        raise HTTPException(404, "Order not found.")
+    if not stuck(o, s):
+        raise HTTPException(422, "The seller can still act on this order. Only orders stuck by a suspended account can be cancelled here.")
+    paid = o.pay_status == "paid"
+    if paid and not body.refunded:
+        raise HTTPException(422, "This order is paid. Confirm that the buyer has their money back, then cancel it.")
+    steps = [*o.steps, ["cancelled", stamp(now()), "admin", body.reason.strip()]]
+    moved = s.execute(update(Order).where(Order.id == o.id, Order.status == o.status, Order.pay_status == o.pay_status)
+                      .values(status="cancelled", steps=steps, **({"pay_status": "refunded"} if paid else {}))).rowcount
+    if not moved:
+        s.rollback()
+        raise HTTPException(409, "This order was just changed. Please look again.")
+    audit(s, u.id, "order_cancelled_by_admin", o.ref, f"{o.status} to cancelled. {body.reason.strip()}"
+          + (" Refund made outside Yumodi, confirmed by the admin." if paid else ""))
+    s.commit()
+    s.refresh(o)
+    activity.record(s, u.id, "order_step", ref=o.ref, status="cancelled", key=f"step:{o.ref}:cancelled")
+    return admin_order(o, s)
+
+
+# ---- Payments on orders ------------------------------------------------------------------------------------------
+@router.get("/admin/payments")
+def payments(response: Response, r: Range = Depends(date_range), state: str | None = Query(None, pattern="^(unpaid|pending|paid|failed|refunded)$"),
+             _: User = Depends(admin), s: Session = Depends(session)):
+    """Every order's payment, with totals per payment state. Buyers pay sellers directly, so "paid" and "refunded"
+    are what the seller recorded; no payment company has confirmed them. Test-mode money is counted apart."""
+    response.headers.update(PRIVATE)
+    rows = s.scalars(select(Order).where(*within(Order.at, r)).order_by(Order.at.desc())).all()
+    totals: dict[str, dict] = {}
+    for o in rows:
+        t = totals.setdefault(o.pay_status, {"orders": 0, "rwf": 0, "test_rwf": 0})
+        t["orders"] += 1
+        t["test_rwf" if o.test else "rwf"] += o.total
+    shown = [o for o in rows if not state or o.pay_status == state][:300]
+    return {"totals": totals, "checked_by": "seller",
+            "rows": [{"ref": o.ref, "at": stamp(o.at), "seller": o.seller_name, "total": o.total, "pay_mode": o.pay_mode,
+                      "pay_status": o.pay_status, "pay_ref": o.pay_ref, "receipt": o.receipt_no, "order_status": o.status,
+                      "test": o.test, "demo": o.demo} for o in shown]}
+
+
+# ---- Customers ----------------------------------------------------------------------------------------------------
+@router.get("/admin/customers")
+def customers(response: Response, q: str = Query("", max_length=40), status: str | None = Query(None, pattern="^(active|suspended)$"),
+              _: User = Depends(admin), s: Session = Depends(session)):
+    """Accounts, newest first, with masked numbers. Never codes or tokens."""
+    response.headers.update(PRIVATE)
+    query = select(User).where(User.role != "deleted")
+    if (who := activity.people(q)) is not None:
+        query = query.where(User.id.in_(who))
+    if status:
+        query = query.where(User.status == status)
+    return [{"id": x.id, "name": x.name, "phone": mask(x.phone), "role": x.role, "status": x.status, "joined": stamp(x.created)}
+            for x in s.scalars(query.order_by(User.created.desc()).limit(300))]
+
+
+class AccountIn(BaseModel):
+    status: str = Field(pattern="^(active|suspended)$")
+    reason: str = Field(min_length=3, max_length=200)
+
+
+@router.post("/admin/customers/{uid}")
+def set_customer(uid: int, body: AccountIn, u: User = Depends(admin), s: Session = Depends(session)):
+    """Suspends or reactivates an account, with a reason kept in the audit log. Admins are managed with grant.py."""
+    x = s.get(User, uid)
+    if not x or x.role == "deleted":
+        raise HTTPException(404, "Account not found.")
+    if x.role == "admin":
+        raise HTTPException(422, "Admin accounts cannot be suspended here. Use grant.py to remove the admin role first.")
+    moved = s.execute(update(User).where(User.id == uid, User.status != body.status).values(status=body.status)).rowcount
+    if not moved:
+        s.rollback()
+        raise HTTPException(422, f"This account is already {body.status}.")
+    audit(s, u.id, f"account_{body.status}", f"user {uid}", body.reason.strip())
+    s.commit()
+    return {"id": x.id, "status": body.status}
 
 
 # ---- Complaints and feedback ------------------------------------------------------------------------------------------
@@ -386,7 +486,7 @@ def market_report(r: Range = Depends(date_range), market: int | None = Depends(m
     summary_lines = [
         f"{len(rows):,} orders were placed in this period, and {count('delivered'):,} of them have been delivered.",
         f"{count('cancelled') + count('declined'):,} orders were cancelled or declined; {sum(count(x) for x in OPEN_ORDER):,} are still open.",
-        f"The best-selling food by value was {best}." if best else "No order was delivered in this period.",
+        f"The best-selling food by paid value was {best}." if best else "No payment was confirmed in this period.",
         f"{cards['sellers']['value']:,} sellers are verified. {cards['open']['value']:,} complaints are still open.",
     ]
     data = {
@@ -399,7 +499,9 @@ def market_report(r: Range = Depends(date_range), market: int | None = Depends(m
         "sellers": [(x["name"], x["rwf"]) for x in o["sellers"]],
         "rows": [[f"{o.at + timedelta(hours=2):%d %b %Y}", o.ref, o.seller_name, activity.STEPS.get(o.status, o.status),
                   NAMES[o.pay_mode], NAMES[o.pay_status], f"{o.total:,}"] for o in rows],
-        "notes": ["Sales values add up delivered orders only. Orders made in test mode moved no money and are never revenue.",
+        "notes": [("Sales values add up orders whose payment the seller confirmed; unpaid and refunded orders are not "
+                   "included. Yumodi does not handle the money: buyers pay sellers directly. Orders made in test mode moved "
+                   "no money and are never revenue."),
                   "Seller prices are set by the sellers themselves. Reference prices are entered by Yumodi admins.",
                   "Buyers' phone numbers are not shown in this report."]
                  + (["This database holds demo data made by the demo script (sellers, orders and prices marked Demo). "

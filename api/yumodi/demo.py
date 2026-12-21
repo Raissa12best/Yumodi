@@ -73,13 +73,14 @@ def main() -> int:
         for m in mk.values():
             m.hours = m.hours or "Demo hours: Mon-Sun 6:00-19:00"
 
-        # Sellers: the demo seller account owns the first stall; one more waits for an admin check.
+        # Sellers: the demo seller account owns the first stall; one more waits for an admin check. The sample stalls
+        # show their (made-up) WhatsApp numbers, so the WhatsApp step of the demo works; real sellers choose this.
         sellers = []
         for n, (market, business, stall, delivers) in enumerate(STALLS):
             u = made["seller"] if n == 0 else owners[n - 1]
             sellers.append(Seller(user_id=u.id, business=business, market_id=mk[market].id, stall=stall, whatsapp=u.phone,
                                   hours="Mon-Sat 7:00-19:00", delivers=delivers, fee=1000 if delivers else 0,
-                                  areas="Remera, Kimironko, Kacyiru" if delivers else "", status="verified", demo=True,
+                                  areas="Remera, Kimironko, Kacyiru" if delivers else "", status="verified", demo=True, whatsapp_public=True,
                                   created=t0 - timedelta(days=95)))
         sellers.append(Seller(user_id=owners[-1].id, business="Demo New Stall (waiting)", market_id=mk["Kimironko"].id,
                               stall="Row A, stall 1", whatsapp=owners[-1].phone, status="pending", demo=True))
