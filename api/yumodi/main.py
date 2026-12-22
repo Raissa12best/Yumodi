@@ -10,7 +10,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import account, community, food, manage, market, reports
+from . import account, community, food, manage, market, reports, shop
 from .config import BASE, ENV, ORIGINS
 from .db import create_tables
 
@@ -26,7 +26,8 @@ app = FastAPI(title="Yumodi API", version="1.0", lifespan=start)
 # They are kept in this process's memory: with several servers, set the same limits in the load balancer.
 LIMITS = {"/login/code": 5, "/login": 20, "/snap": 30, "/chat": 60, "/try/match": 120, "/orders": 20, "/feedback": 10,
           "/market/quote": 60, "/cook/posts": 30, "/seller": 10,
-          "/orders/{ref}/status": 60, "/orders/{ref}/pay": 20, "/orders/{ref}/payment": 30}
+          "/orders/{ref}/status": 60, "/orders/{ref}/pay": 20, "/orders/{ref}/payment": 30,
+          "/orders/{ref}/simulate": 20, "/seller/products": 30, "/shop/quote": 60}
 _hits: dict[tuple, deque] = defaultdict(deque)
 
 
@@ -34,7 +35,7 @@ _hits: dict[tuple, deque] = defaultdict(deque)
 async def guard(request: Request, call_next):
     path = request.url.path
     # Every order's steps share one counter per person, so trying many order references does not get round it.
-    path_key = re.sub(r"^/orders/[^/]+/(status|pay|payment)$", r"/orders/{ref}/\1", path)
+    path_key = re.sub(r"^/orders/[^/]+/(status|pay|payment|simulate)$", r"/orders/{ref}/\1", path)
     limit = LIMITS.get(path_key)
     if limit and request.method == "POST" and ENV != "test":
         t = time.monotonic()
@@ -62,6 +63,7 @@ app.include_router(account.router)
 app.include_router(food.router)
 app.include_router(reports.router)
 app.include_router(market.router)
+app.include_router(shop.router)
 app.include_router(community.router)
 app.include_router(manage.router)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")

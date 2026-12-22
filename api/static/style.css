@@ -23,3 +23,15 @@ svg.i{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.9;st
 .nopic{display:grid;place-items:center;background:linear-gradient(140deg,var(--tint),var(--raise));color:var(--ontint);font-weight:700;text-align:center;padding:10px;line-height:1.2}
 .aimark{position:absolute;right:10px;bottom:10px;background:rgb(21 19 16/.72);color:#fff;border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* Shop: products have no photos, so each shows its category's drawing; storefronts show the business's initials. */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px;text-align:left;min-height:44px}
+.pcard .pill{margin-top:6px}
+.pimg{display:grid;place-items:center;aspect-ratio:4/3;width:100%;border-radius:15px;background:linear-gradient(140deg,var(--tint),var(--raise));color:var(--ontint)}
+.item .pimg{width:64px;flex:none;aspect-ratio:1}
+.pimg svg{width:42%;height:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pimg.big{aspect-ratio:16/9;border-radius:24px}.pimg.big svg{width:26%}
+.logo-tile{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:16px;background:var(--tint);color:var(--ontint);font-weight:800;font-size:18px}
+.logo-tile.big{width:72px;height:72px;font-size:24px;border-radius:22px}
+#demo-banner{margin:0;padding:6px 14px;background:var(--tint);color:var(--ontint);font-size:12.5px;line-height:1.35;text-align:center;border-bottom:1px solid var(--line)}

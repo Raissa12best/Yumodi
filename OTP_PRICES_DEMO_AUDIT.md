@@ -24,6 +24,30 @@ before any code depends on it.
 
 Stage order: 1 OTP, 2 prices, 2b catalogue, 3 demo data, 4 integration. Each stops for review.
 
+## Stages 2, 2b and 3 status (2026-12-22): built together for the shop showcase
+
+The owner's "complete marketplace showcase" brief (2026-12-22) asked for the remaining stages in one go, without
+stopping between them. Done and tested (pytest 309 passed, 1 skipped; browser suites below):
+
+- **2 Prices:** `price_observations` (append-only: never updated or deleted) and `price_imports`. Kinds `historical`
+  (WFP/HDX months from the copy in `data/prices.json`, CC BY-IGO, imported by admin > Prices > *Import WFP history*
+  or by the demo seed; a re-import adds nothing), `manual` (admin form: food, market, RWF, unit, date seen, source,
+  verified or not, notes; every reference-price change also adds one) and `demo`. Shown in admin > Prices > *Price
+  history* with the kind on every row. **Not done:** the customer price page does not show the history yet; no
+  freshness rule per kind (the old `stale_days` still applies to seller and reference prices); no CSV adapter for
+  other sources; no e-Soko or IFPRI (no permission). No live feed exists.
+- **2b Catalogue:** `products`, `variants` (price and stock each), `stock_moves`; 12 categories (5 food, 7 kitchen);
+  storefront fields on `sellers`; stock taken on the seller's confirm and given back on cancel; products in the same
+  checkout as foods. See `CLAUDE.md` > Rules.
+- **3 Demo data:** `python -m yumodi.demo` adds 10 verified demo stalls/shops (+1 waiting), 80 products with 1 to 4
+  variants, 20 product orders in every delivery state with simulated payments (paid, failed, refunded) and made-up
+  riders, demo price observations and the WFP months. `--reset` deletes only the demo file (resolved-path check against
+  `api/yumodi.db`; the name must contain "demo"; SQLite only) and fills it again. A fifth demo login, `0780000005`,
+  owns the kitchen shop. Demo numbers stay `+2507800000xx` behind the screen-only code lock (decision 6).
+- **Also:** simulated Mobile Money screen (test-mode orders on a test-mode server only), delivery steps with a rider,
+  admin > Shop section, "Demonstration mode" strip. Decision 7 (no server-side baskets) was kept: the basket stays on
+  the phone and is cleared on logout.
+
 ## Stage 1 status (2026-12-21): login codes done, real SMS ready but off
 
 **Done and tested:** 5-minute single-use codes kept as hashes; 5 wrong tries; 60 seconds between codes; at most 3

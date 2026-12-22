@@ -23,7 +23,8 @@ KINDS = {"join": "Account created", "login": "Logged in", "unlock": "Recipe unlo
          "pass_renew": "Weekly pass extended", "order": "Order placed", "order_step": "Order status changed",
          "order_pay": "Order payment recorded", "document": "Invoice or receipt downloaded", "seller": "Stall registered",
          "post": "Recipe posted", "review": "Review posted", "feedback": "Feedback sent"}
-STEPS = {"new": "New", "confirmed": "Confirmed", "preparing": "Preparing", "out": "Out for delivery",
+STEPS = {"new": "New", "confirmed": "Confirmed", "preparing": "Preparing", "assigned": "Rider assigned",
+         "picked": "Picked up by the rider", "out": "Out for delivery",
          "ready": "Ready for pickup", "delivered": "Delivered", "cancelled": "Cancelled", "declined": "Declined",
          "paid": "Paid", "failed": "Failed", "refunded": "Refunded", "pending": "Pending"}
 LANGS = {"en": "English", "rw": "Kinyarwanda", "fr": "French"}

@@ -12,8 +12,8 @@ Everything is served by **one FastAPI process** on one origin (default http://12
 | URL | File | What it is |
 |---|---|---|
 | `/` | `api/static/landing.html` | Marketing landing page. Plain HTML/CSS/JS, no build. Live demos call `/catalog`, `/prices`, `/ai/report`, `/try/match`, `/snap` (no login). Links go to `/app`, `/app#wallet`, `/app#recipe/<id>`. |
-| `/app` | `api/static/app.html` + `app.js` + `market.js` | The "phone app": a single-page app in a phone-shaped frame. Hash routing (`#home`, `#explore`, `#recipe/<id>`, `#login?next=…`). `market.js` (loaded after `app.js`) adds the marketplace, seller, cook and feedback screens to `SCREENS` (`#market`, `#price/<food>`, `#basket`, `#checkout`, `#orders`, `#order/<ref>`, `#seller/<tab>`, `#kitchen`, `#write/<id>`, `#post/<id>`, `#feedback`). Installable PWA: `/manifest.webmanifest`, `/sw.js`. |
-| `/admin` | `api/static/admin.html` | Admin dashboard. The HTML is public; all its data comes from `/admin/*`, which checks the role on every request. Activity is the first page; the other sections are hash views (`#market`, `#sellers`, `#prices`, `#orders`, `#complaints`, `#content`, `#reports`, `#settings`, `#audit`). |
+| `/app` | `api/static/app.html` + `app.js` + `market.js` + `shop.js` | The "phone app": a single-page app in a phone-shaped frame. Hash routing (`#home`, `#explore`, `#recipe/<id>`, `#login?next=…`). `market.js` (loaded after `app.js`) adds the marketplace, seller, cook and feedback screens to `SCREENS` (`#market`, `#price/<food>`, `#basket`, `#checkout`, `#orders`, `#order/<ref>`, `#seller/<tab>`, `#kitchen`, `#write/<id>`, `#post/<id>`, `#feedback`). `shop.js` (loaded last) adds the product shop (`#goods?c=&q=&s=&lo=&hi=&sort=`; `#shop` is the older weekly shopping list, `#product/<id>`, `#stores`, `#store/<id>`, `#pay/<ref>` the test-mode payment screen, `#item/<id|new>` the seller's product editor, `#seller/products`) and the demonstration-mode strip. Installable PWA: `/manifest.webmanifest`, `/sw.js`. |
+| `/admin` | `api/static/admin.html` | Admin dashboard. The HTML is public; all its data comes from `/admin/*`, which checks the role on every request. Activity is the first page; the other sections are hash views (`#market`, `#shop`, `#sellers`, `#prices`, `#orders`, `#complaints`, `#content`, `#reports`, `#settings`, `#audit`). |
 | `/docs` | FastAPI | Generated API docs. |
 
 Because the pages and the API share one origin, there is no cross-domain session work: the app stores the JWT in
@@ -56,20 +56,26 @@ api/yumodi/
   ai.py               loads data/models; recommend(), plan_week(), understand(), see(), recipe_cost()
   activity.py         the events log (record()), filters (date_range), Rwanda-time helpers
   reports.py          admin summary/activity/CSV/PDF and the person's own activity + PDF
-  market.py           markets, sellers, listings + price history, basket quote, orders, payments, invoice/receipt
+  market.py           markets, sellers, listings + price history, basket quote, orders (food and product lines), stock
+                      taken/given back (take_stock, give_back), delivery steps, simulated payments, invoice/receipt
+  shop.py             product catalogue: CATEGORIES, products with variants and stock, storefronts, product quote,
+                      the seller's products and stock
   community.py        cook role, cooks' posts, reviews, feedback/complaints
-  manage.py           admin: marketplace summary, seller checks, markets, reference prices (+CSV), orders, complaints,
-                      recipe moderation, settings (signatories), audit log, report history, Marketplace PDF
-  demo.py             fills a SEPARATE demo database (name must contain "demo") with data marked Demo
+  manage.py           admin: marketplace summary, shop overview (/admin/shop), seller checks, markets, reference prices
+                      (+CSV), price history (/admin/observations, WFP import), orders, complaints, recipe moderation,
+                      settings (signatories), audit log, report history, Marketplace PDF
+  demo.py             fills a SEPARATE demo database (SQLite, name must contain "demo", never api/yumodi.db) with
+                      data marked Demo, incl. the shop catalogue; --reset deletes that file and fills it again
   pdf.py              PDF layout only (letterhead with both logos, signatures, reports, invoices/receipts)
   grant.py            CLI: make or remove admins
 api/data/             recipes, foods (EN/RW/FR names, flags), prices (WFP), cooks, photos licences, fonts
 api/models/ reports/  trained models and their test results
-api/static/           landing.html, app.html, app.js, market.js, admin.html, style.css, sw.js, manifest.webmanifest,
+api/static/           landing.html, app.html, app.js, market.js, shop.js, admin.html, style.css, sw.js, manifest.webmanifest,
                       offline.html, icons/ (PWA, made from icon.svg), logos/ (add university-of-rwanda.png), photos/
 api/tests/            conftest.py (temp DB + logged-in user fixture), safe_db.py (which database tests may use),
                       test_api.py, test_reports.py, test_pdf.py, test_production.py, test_db_safety.py,
-                      test_market.py, test_words.py, browser/navigation.mjs, browser/journeys.mjs, browser/market.mjs
+                      test_market.py, test_shop.py, test_otp.py, test_words.py, browser/navigation.mjs,
+                      browser/journeys.mjs, browser/market.mjs, browser/shop.mjs
 ai/                   training scripts (download, build_catalog, foods, train_*, make_pictures)
 app/                  unused Expo starter (see above)
 ```
@@ -117,7 +123,8 @@ From `api\`:
 ..\ai\.venv\Scripts\python -m pytest -q
 ```
 
-Expected at the time of writing: **277 passed, 1 skipped** (the skip needs scikit-learn from `ai/requirements.txt`).
+Expected at the time of writing (2026-12-22): **309 passed, 1 skipped** (the skip needs scikit-learn from
+`ai/requirements.txt`).
 `conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
 `api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
 
@@ -174,6 +181,24 @@ between codes for one number), so it takes several minutes. Expected: no `FAIL` 
 
 The marketplace path (buyer, seller, admin; page checks at 360/390/768/1280; PWA files), same server and `JOURNEY_DB`:
 `node tests\browser\market.mjs "<edge.exe>" http://127.0.0.1:8002`. It uses 3 login codes. Expected: `ALL PASSED`.
+
+The shop showcase on the **demo** database (buyer browses, picks a pot size and a food from another seller, checks
+out, simulated payment fails then succeeds, kitchen seller confirms and sends it with a rider, buyer confirms delivery,
+seller and admin see it; stock/repeat/hidden-stall refusals; phone and desktop page checks). Its own server, on a
+scratch demo file, never `api/demo-market.db` you want to keep (the run adds orders and changes stock). In `api\`:
+
+```
+set DATABASE_URL=sqlite:///%TEMP%\shop-demo.db
+set YUMODI_ENV=dev
+..\ai\.venv\Scripts\python -m yumodi.demo --reset
+..\ai\.venv\Scripts\python -m uvicorn yumodi.main:app --port 8003
+node tests\browser\shop.mjs "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" http://127.0.0.1:8003
+```
+
+It uses 4 login codes (the demo numbers) and changes the demo data (orders, stock). The same number gets at most 3
+codes in 15 minutes (counted in the database), so a fourth run within 15 minutes is refused at login: stop the
+server, `--reset` the scratch file (or use a new file name) and start it again. Expected: `ALL PASSED` (93 checks on
+2026-12-22).
 
 For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dark, at phone width and desktop width.
 
@@ -233,6 +258,28 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
 - **Seller WhatsApp:** `sellers.whatsapp_public` is the seller's own choice (My stall), off by default and off for every
   stall made before it existed. `seller_out` returns `"whatsapp": ""` unless it is on; only the seller and admins
   (`private=True`) always see the number. The invoice prints it only when it is on.
+- **Products and stock** (`shop.py`, `market.py`): a product belongs to one stall and has 1 to 12 variants, each with
+  its own price and stock. Buyers see a product only when its stall is open to buyers (`market.open_to_buyers` rules)
+  and it is `active`. Checkout checks stock and the smallest order but does **not** take stock; the seller's
+  **confirm** takes it with one conditional UPDATE per line (`stock >= qty`, else 409 and nothing kept) and sets
+  `orders.stock_taken`; a cancel/decline (or the admin's stuck-order cancel) gives it back once. Every change is a
+  `stock_moves` row. A refund alone does not change stock. Order lines for products carry `variant`, `product` and
+  `name`; food lines keep `food` only. Use `market.line_name` / `line_key` (Python) and `lineName` (JS) to show them.
+- **Simulated payments** (`POST /orders/{ref}/simulate`): only the buyer, only MTN/Airtel orders, only when the
+  server is `DEV` **and** the order is `test`. It sets `pay_source="simulated"`, a `SIM-…` reference, a receipt, a
+  timeline step "by the simulation" and an audit line. Shown as "Paid (simulated)" everywhere. Never possible on a
+  real order; never revenue (test mode). Seller-recorded payments keep `pay_source=""`.
+- **Delivery steps:** `preparing → assigned (rider named; delivery only) → picked → out → delivered`, or the old
+  `preparing → out` and pickup `preparing → ready → delivered`. `orders.delivery` holds partner, rider, `DL-…` ref,
+  ETA and `simulated` (= the order is test mode). No courier company is connected.
+- **Demo database rules:** `config.DEMO_DB` is true when the database file name contains "demo". Then everything
+  made in it is marked `demo=True`, `/shop/info` says `demo`, the app and admin show a "Demonstration mode" strip, and
+  an admin may move a **demo** order as its seller would (`market.acting`, audited as `demo_order_step`, "by the admin
+  (demo)"). Nowhere else do admins move orders.
+- **Price history:** `price_observations` is append-only (never updated or deleted). Kinds: `historical` (WFP months
+  from `data/prices.json`, imported by `manage.import_wfp`, one row per market/item/month, re-imports skipped by
+  `key`), `manual` (an admin's checked price with market, date, source, verified; every reference-price change adds
+  one too) and `demo`. Import runs go to `price_imports`. No live price feed exists; never label WFP data current.
 - **Marketplace money:** whole RWF, prices always from the seller's listing on the server, order status and payment
   steps changed with one conditional UPDATE (`FLOW` in market.py), invoice/receipt numbers from `next_number()`.
   Test-mode orders (`test=True`) are never revenue. No payment gateway: `PROVIDERS` is where Mobile Money plugs in.
@@ -255,6 +302,9 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
 - **Auth and permissions:** the phone-code flow, try limits, the `admin` dependency on every `/admin/*` route,
   `/me/*` routes taking the user only from the token, masked phone numbers in reports, the fresh-code and DELETE
   checks on account deletion.
+- **New tables (2026-12-22):** `products`, `variants`, `stock_moves` (all with the seller's `user_id`, emptied on account
+  deletion), `price_observations`, `price_imports`. New columns in `db.ADDED`: `sellers.about/city/district/sector/
+  pickup`, `orders.contact/district/delivery/pay_source/stock_taken` (the buyer's `contact` is wiped on deletion).
 - **Database compatibility:** never drop or rename columns. New columns on existing tables must be added to
   `db.ADDED` with a default so `upgrade()` brings old databases up to date. Never delete or reset `api/yumodi.db`;
   it holds the demo's accounts.
@@ -301,6 +351,11 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   wiped, and orders to the person's stall lose their seller link but keep the stall name. Credit payments still go:
   real Mobile Money payments may have to be kept (anonymised) for accounting before going live. Its Kinyarwanda and
   French texts still need a native speaker's check.
+- Shop showcase (2026-12-22), built in one session on the owner's "one-hour showcase" brief: product catalogue,
+  storefronts, simulated payments and deliveries, admin Shop section, price history, demo seed of 80 products. Not
+  built: product photos (category drawings instead), product search in Kinyarwanda/French names, a server-side basket
+  (still on the phone, cleared on logout), seller sales reports per product, editing categories in the admin, live
+  courier or Mobile Money, notifications. New Kinyarwanda in `shop.js` needs a native speaker's check.
 - Stage 1 of `MARKETPLACE_AUDIT.md` is done (2026-12-21); its "Remaining after Stage 1" list holds the open gaps.
   Its Stage 2 onwards is not started and waits for the owner.
 - `OTP_PRICES_DEMO_AUDIT.md` Stage 1 (login codes) is done (2026-12-21): real SMS is ready for InTouchSMS but off

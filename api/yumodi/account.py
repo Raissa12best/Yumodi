@@ -251,7 +251,7 @@ def delete_me(body: DeleteIn, claims: dict = Depends(claims_of), u: User = Depen
     # If any step fails, nothing is committed and the account stays whole.
     try:
         gone_id = deleted_account(s)
-        s.execute(update(Order).where(Order.user_id == u.id).values(address="", notes=""))
+        s.execute(update(Order).where(Order.user_id == u.id).values(address="", notes="", contact=""))
         # Orders to the person's stall keep the stall's name; the link goes, so a later stall that gets the same
         # number (SQLite reuses them) can never open them. Done here too in case foreign keys are off.
         s.execute(update(Order).where(Order.seller_id.in_(select(Seller.id).where(Seller.user_id == u.id))).values(seller_id=None))

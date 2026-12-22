@@ -37,6 +37,8 @@ def otp_mode(env: dict, dev: bool, url: str) -> str:
 
 
 OTP_MODE = otp_mode(os.environ, DEV, DATABASE_URL)
+# A demo database: everything made in it is marked Demo, and admins may move demo orders' delivery steps.
+DEMO_DB = demo_database(DATABASE_URL)
 SMS_PROVIDER = os.getenv("YUMODI_SMS_PROVIDER", "").strip().lower()  # its keys come from its own variables (sms.py)
 # Login codes: how long one works, how soon a new one may be asked for, how many per phone, how many wrong tries.
 OTP_MINUTES = 5

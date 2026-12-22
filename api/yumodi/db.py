@@ -155,6 +155,12 @@ class Seller(Base):
     whatsapp_public: Mapped[bool] = mapped_column(default=False, server_default=false())
     demo: Mapped[bool] = mapped_column(default=False)  # made by the demo script, always shown as "Demo"
     created: Mapped[datetime] = mapped_column(default=now)
+    # The storefront: what the business is, where it is, and whether buyers may collect there.
+    about: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    city: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    district: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    sector: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    pickup: Mapped[bool] = mapped_column(default=True, server_default=true())
 
 
 class Listing(Base):
@@ -229,6 +235,96 @@ class Order(Base):
     test: Mapped[bool] = mapped_column(default=True)
     demo: Mapped[bool] = mapped_column(default=False)
     at: Mapped[datetime] = mapped_column(default=now, index=True)
+    # Who receives it (name and number, as typed at checkout) and the district, for the seller once they may see it.
+    contact: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    district: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # The delivery once the seller hands it to a rider: {partner, rider, ref, eta, simulated}.
+    delivery: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
+    # "simulated" when the buyer used the test-mode payment screen; "" when the seller recorded it (or nobody yet).
+    pay_source: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    # True once the seller confirmed and the products' stock was taken, so a cancel gives back exactly that once.
+    stock_taken: Mapped[bool] = mapped_column(default=False, server_default=false())
+
+
+# ---- Product catalogue: food and kitchen goods with variants and stock -----------------------------------
+class Product(Base):
+    """Something a seller sells beyond the 66 AI foods' price list: a pot, a knife set, a 5 kg bag of rice. Its
+    prices and stock live on its variants (sizes, colours, packs); every product has at least one. user_id is the
+    seller's account."""
+    __tablename__ = "products"
+    __table_args__ = (Index("ix_products_seller", "seller_id"), Index("ix_products_category", "category"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    seller_id: Mapped[int] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(80))
+    about: Mapped[str] = mapped_column(String(500), default="")
+    category: Mapped[str] = mapped_column(String(20))  # a key of shop.CATEGORIES
+    sub: Mapped[str] = mapped_column(String(40), default="")  # subcategory, as the seller writes it
+    unit: Mapped[str] = mapped_column(String(10), default="piece")
+    min_qty: Mapped[int] = mapped_column(default=1)
+    specs: Mapped[dict] = mapped_column(JSON, default=dict)  # {"Material": "Aluminium", ...}
+    food: Mapped[str] = mapped_column(String(30), default="")  # the AI food it is, if any (rice, beans…)
+    status: Mapped[str] = mapped_column(String(10), default="active")  # active, hidden (by the seller)
+    demo: Mapped[bool] = mapped_column(default=False)
+    created: Mapped[datetime] = mapped_column(default=now)
+    updated: Mapped[datetime] = mapped_column(default=now)
+
+
+class Variant(Base):
+    """One size, colour or pack of a product, with its own price and stock. user_id is the seller's account."""
+    __tablename__ = "variants"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    label: Mapped[str] = mapped_column(String(40))
+    rwf: Mapped[int]
+    stock: Mapped[int] = mapped_column(default=0)
+    updated: Mapped[datetime] = mapped_column(default=now)
+
+
+class StockMove(Base):
+    """Every change to a variant's stock: set by the seller, taken by a confirmed order, given back by a cancel."""
+    __tablename__ = "stock_moves"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = owner()
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variants.id", ondelete="CASCADE"), index=True)
+    change: Mapped[int]
+    why: Mapped[str] = mapped_column(String(10))  # seller, order, cancel
+    ref: Mapped[str] = mapped_column(String(16), default="")  # the order, when an order moved it
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
+# ---- Market price history (append-only) ------------------------------------------------------------------
+class PriceSeen(Base):
+    """One price observed somewhere, never changed or removed: a WFP survey month (historical), a price an admin
+    checked at a market (manual), or a sample price (demo). The kind is always shown with it."""
+    __tablename__ = "price_observations"
+    __table_args__ = (Index("ix_price_observations_food", "food", "observed"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    food: Mapped[str] = mapped_column(String(30))  # catalogue id, or "" when the source's item has none
+    item: Mapped[str] = mapped_column(String(80))  # the item as the source names it
+    market: Mapped[str] = mapped_column(String(60))
+    rwf: Mapped[int]
+    unit: Mapped[str] = mapped_column(String(16))
+    observed: Mapped[str] = mapped_column(String(10))  # "2026-08" (monthly source) or "2026-12-21"
+    kind: Mapped[str] = mapped_column(String(12))  # historical, manual, demo
+    source: Mapped[str] = mapped_column(String(80))
+    verified: Mapped[str] = mapped_column(String(12), default="unverified")  # verified, unverified
+    notes: Mapped[str] = mapped_column(String(300), default="")
+    key: Mapped[str | None] = mapped_column(String(120), unique=True)  # an imported row's identity: no duplicates
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
+class PriceImport(Base):
+    """One import run of a price source: what it read, added and skipped, and any errors."""
+    __tablename__ = "price_imports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(40))
+    read: Mapped[int] = mapped_column(default=0)
+    added: Mapped[int] = mapped_column(default=0)
+    skipped: Mapped[int] = mapped_column(default=0)
+    errors: Mapped[list] = mapped_column(JSON, default=list)
+    at: Mapped[datetime] = mapped_column(default=now)
 
 
 class OrderKey(Base):
@@ -350,7 +446,12 @@ def session():
 # so these are added here with a default for the rows already there. Nothing is removed or rewritten.
 ADDED = {"users": {"role": "VARCHAR(10) NOT NULL DEFAULT 'user'", "status": "VARCHAR(10) NOT NULL DEFAULT 'active'"},
          "payments": {"test": "BOOLEAN NOT NULL DEFAULT TRUE"},
-         "sellers": {"whatsapp_public": "BOOLEAN NOT NULL DEFAULT FALSE"}}
+         "sellers": {"whatsapp_public": "BOOLEAN NOT NULL DEFAULT FALSE", "about": "VARCHAR(300) NOT NULL DEFAULT ''",
+                     "city": "VARCHAR(40) NOT NULL DEFAULT ''", "district": "VARCHAR(40) NOT NULL DEFAULT ''",
+                     "sector": "VARCHAR(40) NOT NULL DEFAULT ''", "pickup": "BOOLEAN NOT NULL DEFAULT TRUE"},
+         "orders": {"contact": "VARCHAR(80) NOT NULL DEFAULT ''", "district": "VARCHAR(40) NOT NULL DEFAULT ''",
+                    "delivery": "JSON NOT NULL DEFAULT '{}'", "pay_source": "VARCHAR(10) NOT NULL DEFAULT ''",
+                    "stock_taken": "BOOLEAN NOT NULL DEFAULT FALSE"}}
 
 
 UPGRADE_LOCK = 734_150_221  # any fixed number: the PostgreSQL lock every server takes while upgrading

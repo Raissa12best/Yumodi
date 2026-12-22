@@ -272,9 +272,10 @@ def test_upgrade_keeps_sellers_whatsapp_numbers_but_hides_them(tmp_path):
                        "demo BOOLEAN NOT NULL, created DATETIME NOT NULL)"))
         c.execute(text("INSERT INTO sellers VALUES (1, 1, 'Old stall', 1, '', '+250781234567', '', 0, 0, '', 'verified', 0, "
                        "'2026-01-01 10:00:00')"))
-    assert db.upgrade(eng) == ["sellers.whatsapp_public"]
+    # the storefront columns came later and are added in the same way
+    assert db.upgrade(eng) == [f"sellers.{c}" for c in ("whatsapp_public", "about", "city", "district", "sector", "pickup")]
     with eng.connect() as c:
-        assert c.execute(text("SELECT whatsapp, whatsapp_public FROM sellers")).one() == ("+250781234567", 0)
+        assert c.execute(text("SELECT whatsapp, whatsapp_public, pickup FROM sellers")).one() == ("+250781234567", 0, 1)
 
 
 # ---- My activity ----

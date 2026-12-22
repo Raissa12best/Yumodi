@@ -7,11 +7,24 @@ Two ways to start, both from the repo folder:
 | `run-demo.bat` | `api/yumodi.db` (real accounts, no demo data) | The AI demo in `README.md`. |
 | `run-market-demo.bat` | `api/demo-market.db` (made on first start, **everything marked Demo**) | The marketplace, seller, cook and admin demo below. |
 
-The demo database holds sample sellers, sample prices, orders, reviews and complaints so the dashboards and reports
-have something to show. Every seller, order, recipe, review and complaint in it says **Demo**. The people are called
-"Demo …". It is not real trading, and the main Kigali markets have no official survey prices since 2015, so the
-seller prices are sample numbers. Say this if asked. To start it again from scratch, close the window and delete
-`api/demo-market.db*`.
+The demo database holds sample sellers and shops, a catalogue of 80 food and kitchen products (sizes, colours, packs,
+stock), sample prices, orders (with simulated payments and deliveries), reviews and complaints so every screen,
+dashboard and report has something to show. Every seller, product, order, recipe, review and complaint in it says
+**Demo**, and the app and admin show a **Demonstration mode** strip at the top. The people are called "Demo …"; the
+shops ("Demo Kigali Kitchen Supplies", "Demo Remera Home & Kitchen", "Demo Huye Food and Kitchen Store", "Demo Musanze
+Fresh Produce") are made up, not registered businesses. It is not real trading, and the main Kigali markets have no
+official survey prices since 2015, so the seller prices are sample numbers. Say this if asked.
+
+**Start again from scratch** (after a rehearsal): close the demo window, then from the `api` folder:
+
+```
+set DATABASE_URL=sqlite:///%CD%\demo-market.db
+..\ai\.venv\Scripts\python -m yumodi.demo --reset
+```
+
+It deletes only the demo file (and its `-wal`/`-shm`) and fills it again; it refuses any database without "demo" in
+its name and `api\yumodi.db` itself. Then double-click `run-market-demo.bat` as usual. A `demo-market.db` made before
+2026-12-22 gets the shop catalogue added the next time `run-market-demo.bat` starts.
 
 **WhatsApp numbers are private unless the seller turns them on** (My stall > *Show my WhatsApp number to buyers*).
 The sample stalls have it on. A `demo-market.db` made before 2026-12-21 has it off for every stall, so step 5 shows
@@ -29,6 +42,7 @@ screen. (Test mode: no SMS company is connected, so the code is displayed.)
 | Cook | `0780000002` | Demo Cook |
 | Seller | `0780000003` | Demo Seller (owns *Demo Kimironko Fresh Stall*) |
 | Admin | `0780000004` | Demo Admin |
+| Kitchen shop seller | `0780000005` | Demo Kitchen Seller (owns *Demo Kigali Kitchen Supplies*) |
 
 The server allows 5 login codes a minute from one computer, and one number may ask for a new code only after 60
 seconds (at most 3 in 15 minutes). A code works for 5 minutes. Log in each role once, in different browser profiles
@@ -49,6 +63,28 @@ or windows (for example Edge for the buyer, an InPrivate window for the seller, 
 | 9 | Cook | Me > **My kitchen**: numbers, reviews, **Reply**. **Write a recipe**: food names link to the market. | Cooks post recipes; readers can buy the ingredients. |
 | 10 | Admin | Me > Admin dashboard (or `/admin`). Section bar: **Marketplace**, **Sellers** (verify *Demo New Stall (waiting)*), **Prices** (outliers, reference prices, CSV import), **Complaints**, **Audit log**. | Every check, price change, payment and report is logged. |
 | 11 | Admin | **Reports** > Marketplace Sales & Orders Report > *Last 30 days* > **Download PDF**. | Both logos, the period and report number at the top, signing officials at the end. |
+
+## Shop showcase (about 8 minutes)
+
+Payments and deliveries here are **simulated**: no money moves, no PIN is asked, nothing goes to MTN, Airtel or a
+courier. Every screen says so.
+
+| # | Who | Do this | Say this |
+|---|---|---|---|
+| 1 | Buyer | Me > **Shop** (or Market > *Shop food and kitchen goods*). Tap a category chip, search `pot`, open **Filter** (seller, price, sort). | 80 products from 10 checked sellers, food and kitchen goods. |
+| 2 | Buyer | Open **Aluminium cooking pot**: choose **5 litres** (17,000 RWF), note the stock, **Add to basket**. Scroll to *Other sellers*. | Each size has its own price and stock; compare the same product elsewhere. |
+| 3 | Buyer | Tap the seller card > the shop page (location, hours, delivery fee, pickup). | Every storefront: who, where, when, how. |
+| 4 | Buyer | Shop > search `Tomatoes` > the one from *Demo Kimironko Fresh Stall* > **Add to basket**. | A food from a second seller. |
+| 5 | Buyer | Basket (both items, seller on each line) > **Order from sellers**. Name and number are filled in; pick *Gasabo*, type an address, choose **MTN Mobile Money** > **Place order**. | One order per seller, delivery fee per seller. |
+| 6 | Buyer | *Order placed* > **Pay now (simulated)** on the pot order. Tap **Simulate a failed payment**, then **Simulate a successful payment**. | Pending, failed, paid: a receipt number is made. A pretend screen; real Mobile Money is not connected. |
+| 7 | Kitchen seller | Log in as `0780000005` in a second window: Me > My stall > My orders > the order > **Confirm** > **Preparing** > **Assign a rider** (made-up company and rider) > **Picked up by the rider** > **Out for delivery**. | Stock goes down on Confirm. The delivery card shows company, rider, reference and expected time. |
+| 8 | Buyer | Open the order: *Tracking* lists each step with its time and the steps still to come. **I received it**. | Order placed → accepted → payment (simulated) → prepared → rider → picked up → in transit → delivered. |
+| 9 | Seller | `0780000003`: My stall > **My orders** shows the tomato order. **Products** tab: stock per size, low stock in red, **Add a product**. | Sellers manage sizes, prices and stock. |
+| 10 | Admin | `/admin` > **Shop**: cards (products, active sellers, orders, waiting, completed, deliveries, simulated payments, low stock), deliveries with riders, products and stock, payments, customers. Then **Prices** > *Price history*. | Simulated and test money are kept apart from real money. WFP months are historical, never "current"; demo prices say Demo. |
+
+One presenter alone: as the admin, open any demo order (Admin > Orders > Open > *Move this demo order in the app*) to
+move it as its seller would. This works only on a demo database, only for demo orders, and is written in the audit
+log.
 
 ## Make a sample report and invoice
 
@@ -82,6 +118,9 @@ Share > **Add to Home Screen** (Me shows this hint). Desktop Edge/Chrome: the in
 To check installability: F12 > **Application** > Manifest (it lists any problem) and Service workers.
 
 ## If something fails during the demo
+
+- **"Only 2 left" or "Out of stock" in the basket:** someone bought them in a rehearsal. Choose another size, or reset
+  the demo database (above).
 
 - **No internet:** everything except WhatsApp, Maps and outside links runs on the laptop. If WhatsApp does not open,
   the order is still made: show the *Order placed* screen and the seller's order list.

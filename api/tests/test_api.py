@@ -303,7 +303,8 @@ def fill_every_table(api, user) -> str:
     assert "test_code" in new_code(api, user.me["phone"])  # a code still waiting
     assert user.post("/feedback", json={"category": "idea", "message": "More recipes please"}).status_code == 200
     # One person cannot be buyer, seller, cook and admin at once, so the rest is written directly.
-    from yumodi.db import (Audit, Listing, Market, Order, OrderKey, Post, PriceChange, ReportLog, Review, Seller, SessionLocal)
+    from yumodi.db import (Audit, Listing, Market, Order, OrderKey, Post, PriceChange, Product, ReportLog, Review, Seller,
+                           SessionLocal, StockMove, Variant)
     ref = "YO-T" + uuid.uuid4().hex[:8].upper()  # kept orders outlive the account, so each test needs its own
     with SessionLocal() as s:
         uid = user.me["id"]
@@ -314,10 +315,18 @@ def fill_every_table(api, user) -> str:
         s.add_all([Listing(user_id=uid, seller_id=x.id, food="tomato", rwf=800, unit="kg"),
                    PriceChange(user_id=uid, seller_id=x.id, food="tomato", rwf=800, unit="kg"),
                    Order(ref=ref, user_id=uid, seller_id=x.id, seller_name="Stall", lines=[], subtotal=0, total=0,
-                         method="delivery", address="KG 11 Ave, house 4", notes="Call me", pay_mode="cash_pickup"),
+                         method="delivery", address="KG 11 Ave, house 4", notes="Call me", pay_mode="cash_pickup",
+                         contact="Me, +250780000999"),
                    OrderKey(key=f"{uid}:{ref}", user_id=uid, refs=[ref]),
                    Review(user_id=uid, post_id=p.id, stars=5), Audit(user_id=uid, action="test"),
                    ReportLog(user_id=uid, kind="test", ref="T")])
+        g = Product(user_id=uid, seller_id=x.id, name="Pot", category="pots")
+        s.add(g)
+        s.flush()
+        v = Variant(user_id=uid, product_id=g.id, label="5 litres", rwf=17000, stock=3)
+        s.add(v)
+        s.flush()
+        s.add(StockMove(user_id=uid, variant_id=v.id, change=3, why="seller"))
         s.commit()
     return ref
 
@@ -340,7 +349,7 @@ def test_delete_account_removes_everything(api, user):
     # A new table must be added here on purpose, so its deletion is tested too.
     assert set(before) == {"users", "codes", "pantry", "marks", "plans", "payments", "events", "price_reports", "sellers",
                            "listings", "price_history", "orders", "posts", "reviews", "feedback", "audit", "report_history",
-                           "order_keys"}
+                           "order_keys", "products", "variants", "stock_moves"}
     assert all(before.values()), before  # every table really held this person's data, so "0 after" means something
     assert delete_account(api, user.token).json()["ok"]
     assert user.get("/me").status_code == 401
@@ -357,7 +366,7 @@ def test_deleting_an_account_keeps_orders_and_audit_lines_without_the_person(api
     with SessionLocal() as s:
         o = s.scalar(select(Order).where(Order.ref == ref))
         gone = s.get(User, o.user_id)
-        assert (gone.phone, gone.name, o.address, o.notes, o.seller_id) == ("deleted", "Deleted account", "", "", None)
+        assert (gone.phone, gone.name, o.address, o.notes, o.contact, o.seller_id) == ("deleted", "Deleted account", "", "", "", None)
         assert s.scalar(select(Audit).where(Audit.user_id == gone.id, Audit.action == "test"))
     # The placeholder is not a person: it cannot log in and is not counted as an account.
     assert api.post("/login/code", json={"phone": "deleted"}).status_code == 422

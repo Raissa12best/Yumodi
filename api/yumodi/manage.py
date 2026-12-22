@@ -11,10 +11,11 @@ from sqlalchemy.orm import Session
 
 from . import activity, ai, pdf, sms
 from .activity import KIGALI, Range, date_range, mask, stamp, within
-from .db import (Audit, Feedback, Listing, Market, Order, OtpSend, Post, RefPrice, ReportLog, Seller, Setting, User, maps_link,
-                 now, session)
-from .market import (NAMES, OPEN_ORDER, SELLABLE, audit, market_out, next_number, order_out, ratings, seller_out, settings, stale,
-                     stuck, unit_of)
+from .config import DEMO_DB
+from .db import (Audit, Feedback, Listing, Market, Order, OtpSend, Post, PriceImport, PriceSeen, Product, RefPrice, ReportLog,
+                 Seller, Setting, User, Variant, maps_link, now, session)
+from .market import (LOW_STOCK, NAMES, OPEN_ORDER, SELLABLE, audit, give_back, line_key, market_out, next_number, order_out,
+                     ratings, seller_out, settings, stale, stuck, unit_of)
 from .reports import PRIVATE, admin, fill, pdf_file, period_text
 
 router = APIRouter(tags=["admin"])
@@ -49,7 +50,7 @@ def overview(s: Session, r: Range, market_id: int | None = None) -> dict:
         if m:
             markets[m.name] = markets.get(m.name, 0) + o.total
         for ln in o.lines:
-            products[ln["food"]] = products.get(ln["food"], 0) + ln["total"]
+            products[line_key(ln)] = products.get(line_key(ln), 0) + ln["total"]
     roles = dict(s.execute(select(User.role, func.count()).where(User.role != "deleted").group_by(User.role)).all())
     feedback = dict(s.execute(select(Feedback.status, func.count()).group_by(Feedback.status)).all())
     st = dict(s.execute(select(Seller.status, func.count()).group_by(Seller.status)).all())
@@ -198,6 +199,10 @@ def set_ref(s: Session, body: RefIn) -> RefPrice:
         r = RefPrice(market_id=body.market_id, food=body.food, rwf=body.rwf, unit=body.unit)
         s.add(r)
     r.rwf, r.unit, r.updated, r.demo = body.rwf, body.unit, now(), False
+    # The reference price is the latest one; the history keeps every price ever entered (see PriceSeen).
+    m = s.get(Market, body.market_id)
+    s.add(PriceSeen(food=body.food, item=name(body.food), market=m.name, rwf=body.rwf, unit=body.unit, kind="manual",
+                    observed=str(activity.today()), source="Entered by a Yumodi admin", verified="verified"))
     return r
 
 
@@ -283,8 +288,11 @@ def admin_cancel(ref: str, body: CancelIn, u: User = Depends(admin), s: Session 
     if paid and not body.refunded:
         raise HTTPException(422, "This order is paid. Confirm that the buyer has their money back, then cancel it.")
     steps = [*o.steps, ["cancelled", stamp(now()), "admin", body.reason.strip()]]
+    if o.stock_taken:
+        give_back(s, o, u.id)
     moved = s.execute(update(Order).where(Order.id == o.id, Order.status == o.status, Order.pay_status == o.pay_status)
-                      .values(status="cancelled", steps=steps, **({"pay_status": "refunded"} if paid else {}))).rowcount
+                      .values(status="cancelled", steps=steps, stock_taken=False,
+                              **({"pay_status": "refunded"} if paid else {}))).rowcount
     if not moved:
         s.rollback()
         raise HTTPException(409, "This order was just changed. Please look again.")
@@ -314,6 +322,152 @@ def payments(response: Response, r: Range = Depends(date_range), state: str | No
             "rows": [{"ref": o.ref, "at": stamp(o.at), "seller": o.seller_name, "total": o.total, "pay_mode": o.pay_mode,
                       "pay_status": o.pay_status, "pay_ref": o.pay_ref, "receipt": o.receipt_no, "order_status": o.status,
                       "test": o.test, "demo": o.demo} for o in shown]}
+
+
+# ---- Shop: products, stock, deliveries, demo status --------------------------------------------------------------
+DELIVERING = ("confirmed", "preparing", "assigned", "picked", "out")
+
+
+@router.get("/admin/shop")
+def shop_overview(response: Response, _: User = Depends(admin), s: Session = Depends(session)):
+    """The catalogue and its orders at a glance. Simulated and test-mode money is shown apart and is never revenue."""
+    from .shop import CATEGORIES  # shop imports market, which manage also uses: imported here to keep the order simple
+    response.headers.update(PRIVATE)
+    rows = s.execute(select(Product, Seller).join(Seller, Seller.id == Product.seller_id)).all()
+    vs: dict[int, list] = {}
+    for v in s.scalars(select(Variant)):
+        vs.setdefault(v.product_id, []).append(v)
+    orders = s.scalars(select(Order)).all()
+    paid = [o for o in orders if o.pay_status == "paid"]
+    low = [(p, x, v) for p, x in rows for v in vs.get(p.id, []) if p.status == "active" and v.stock <= LOW_STOCK]
+    st = dict(s.execute(select(Seller.status, func.count()).group_by(Seller.status)).all())
+    cards = [
+        {"key": "products", "label": "Products on sale", "value": sum(p.status == "active" for p, _ in rows),
+         "note": f"{len(rows)} in all, {sum(len(v) for v in vs.values())} variants."},
+        {"key": "sellers", "label": "Active sellers", "value": st.get("verified", 0), "note": f"Waiting for a check: {st.get('pending', 0)}."},
+        {"key": "orders", "label": "Orders", "value": len(orders), "note": "Every order, any date."},
+        {"key": "pending", "label": "Waiting for the seller", "value": sum(o.status == "new" for o in orders), "note": "New orders not confirmed yet."},
+        {"key": "done", "label": "Completed", "value": sum(o.status == "delivered" for o in orders), "note": "Delivered or collected."},
+        {"key": "deliveries", "label": "Deliveries under way", "value": sum(o.status in DELIVERING and o.method == "delivery" for o in orders),
+         "note": "Confirmed delivery orders not delivered yet."},
+        {"key": "simulated", "label": "Simulated payments", "value": sum(o.total for o in paid if o.pay_source == "simulated"), "unit": "RWF",
+         "note": "Test-mode payment screen. No money moved. Never revenue."},
+        {"key": "test", "label": "Paid value (test mode)", "value": sum(o.total for o in paid if o.test), "unit": "RWF",
+         "note": "Every test-mode order marked paid, simulated or seller confirmed. Never revenue."},
+        {"key": "real", "label": "Paid value (real)", "value": sum(o.total for o in paid if not o.test), "unit": "RWF",
+         "note": "Payments sellers confirmed outside test mode."},
+        {"key": "low", "label": "Low stock", "value": len(low), "note": f"Variants with {LOW_STOCK} or fewer left."},
+    ]
+    count: dict[str, int] = {}
+    for p, _ in rows:
+        count[p.category] = count.get(p.category, 0) + 1
+    going = [o for o in orders if o.method == "delivery" and (o.status in DELIVERING or o.delivery)]
+    return {
+        "cards": cards, "demo": {"database": DEMO_DB, "sellers": sum(x.demo for x in s.scalars(select(Seller))),
+                                 "products": sum(p.demo for p, _ in rows), "orders": sum(o.demo for o in orders)},
+        "categories": [{"key": k, "name": c[0], "kind": c[3], "count": count.get(k, 0)} for k, c in CATEGORIES.items()],
+        "products": [{"id": p.id, "name": p.name, "seller": x.business, "category": CATEGORIES[p.category][0], "status": p.status,
+                      "variants": len(vs.get(p.id, [])), "stock": sum(v.stock for v in vs.get(p.id, [])),
+                      "low": any(v.stock <= LOW_STOCK for v in vs.get(p.id, [])), "from": min((v.rwf for v in vs.get(p.id, [])), default=0),
+                      "to": max((v.rwf for v in vs.get(p.id, [])), default=0), "demo": p.demo}
+                     for p, x in sorted(rows, key=lambda r: (r[0].category, r[0].name))],
+        "low": [{"product": p.name, "variant": v.label, "seller": x.business, "stock": v.stock} for p, x, v in sorted(low, key=lambda r: r[2].stock)],
+        "deliveries": [{"ref": o.ref, "at": stamp(o.at), "seller": o.seller_name, "status": o.status, "district": o.district,
+                        "delivery": o.delivery or {}, "test": o.test, "demo": o.demo}
+                       for o in sorted(going, key=lambda o: o.at, reverse=True)[:100]],
+    }
+
+
+# ---- Price history: every observation, append-only ----------------------------------------------------------------
+KINDS = {"historical": "Historical source data", "manual": "Checked at the market", "demo": "Demo sample price"}
+
+
+@router.get("/admin/observations")
+def observations(response: Response, food: str = Query("", max_length=30), kind: str = Query("", pattern="^(|historical|manual|demo)$"),
+                 _: User = Depends(admin), s: Session = Depends(session)):
+    response.headers.update(PRIVATE)
+    q = select(PriceSeen)
+    if food:
+        q = q.where(PriceSeen.food == food)
+    if kind:
+        q = q.where(PriceSeen.kind == kind)
+    count = dict(s.execute(select(PriceSeen.kind, func.count()).group_by(PriceSeen.kind)).all())
+    return {"counts": {k: count.get(k, 0) for k in KINDS}, "kinds": KINDS,
+            "rows": [{"id": x.id, "food": x.food, "item": x.item, "market": x.market, "rwf": x.rwf, "unit": x.unit, "observed": x.observed,
+                      "kind": x.kind, "source": x.source, "verified": x.verified, "notes": x.notes, "at": stamp(x.at)}
+                     for x in s.scalars(q.order_by(PriceSeen.observed.desc(), PriceSeen.id.desc()).limit(300))],
+            "imports": [{"source": i.source, "at": stamp(i.at), "read": i.read, "added": i.added, "skipped": i.skipped, "errors": i.errors}
+                        for i in s.scalars(select(PriceImport).order_by(PriceImport.at.desc()).limit(10))]}
+
+
+class SeenIn(BaseModel):
+    food: str = Field(max_length=30)
+    market: str = Field(min_length=2, max_length=60)
+    rwf: int = Field(ge=10, le=500_000)
+    unit: str = Field(pattern="^(kg|g|piece|bunch|litre)$")
+    observed: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    source: str = Field(min_length=2, max_length=80)
+    verified: str = Field("unverified", pattern="^(verified|unverified)$")
+    notes: str = Field("", max_length=300)
+
+
+@router.post("/admin/observations")
+def add_observation(body: SeenIn, u: User = Depends(admin), s: Session = Depends(session)):
+    """A price an admin saw or was told, with where, when and from whom. Added to the history; nothing is replaced."""
+    if body.food not in ai.FOODS:
+        raise HTTPException(404, "Unknown food.")
+    try:
+        day = datetime.strptime(body.observed, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(422, "Please give a real date.") from None
+    if day > activity.today():
+        raise HTTPException(422, "The date cannot be in the future.")
+    x = PriceSeen(food=body.food, item=name(body.food), market=body.market.strip(), rwf=body.rwf, unit=body.unit, observed=body.observed,
+                  kind="manual", source=body.source.strip(), verified=body.verified, notes=body.notes.strip())
+    s.add(x)
+    s.flush()
+    audit(s, u.id, "price_observed", f"price {x.id}", f"{body.food}: {body.rwf} RWF per {body.unit} at {x.market} on {body.observed} ({body.verified})")
+    s.commit()
+    return {"id": x.id}
+
+
+def import_wfp(s: Session) -> PriceImport:
+    """Adds the World Food Programme's monthly retail prices (HDX, CC BY-IGO) from the copy shipped with Yumodi
+    (data/prices.json, made offline by ai/download.py) as historical observations. Rows already imported are skipped,
+    so running it again adds nothing. It never goes online and never calls the data current."""
+    have = set(s.scalars(select(PriceSeen.key).where(PriceSeen.key.like("wfp:%"))))
+    mk = {m["id"]: m for m in ai.PRICES["markets"]}
+    food_of = {f["price"]: fid for fid, f in ai.FOODS.items() if f.get("price")}
+    run = PriceImport(source="wfp_hdx", read=0, added=0, skipped=0, errors=[])
+    month = f"{activity.today():%Y-%m}"
+    for p in ai.PRICES["prices"]:
+        m = mk.get(p["market_id"])
+        for observed, rwf in p.get("history", []):
+            run.read += 1
+            key = f"wfp:{p['market_id']}:{p['food_id']}:{observed}"
+            if key in have:
+                run.skipped += 1
+                continue
+            if not m or not isinstance(rwf, (int, float)) or rwf <= 0 or len(observed) != 7 or observed > month:
+                run.skipped += 1
+                if len(run.errors) < 20:
+                    run.errors.append(f"{p['food']} {observed}: not a valid price, market or month")
+                continue
+            s.add(PriceSeen(food=food_of.get(p["food"], ""), item=p["food"][:80], market=f"{m['name']} ({m['district']})", rwf=round(rwf),
+                            unit=p["unit"].lower()[:16], observed=observed, kind="historical", source=ai.PRICES["source"][:80],
+                            verified="verified", key=key))
+            have.add(key)
+            run.added += 1
+    s.add(run)
+    return run
+
+
+@router.post("/admin/observations/wfp")
+def wfp(u: User = Depends(admin), s: Session = Depends(session)):
+    run = import_wfp(s)
+    audit(s, u.id, "price_import", "wfp_hdx", f"read {run.read}, added {run.added}, skipped {run.skipped}")
+    s.commit()
+    return {"read": run.read, "added": run.added, "skipped": run.skipped, "errors": run.errors}
 
 
 # ---- Customers ----------------------------------------------------------------------------------------------------

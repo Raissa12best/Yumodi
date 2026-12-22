@@ -219,7 +219,7 @@ try {
   await size(1366, 900, false);
   await as(boss.token, "/admin");
   check("Admin: the Activity page still opens first, with its eight cards", await until("document.querySelectorAll('#cards .card').length === 8", 10000));
-  check("Admin: the sections bar appears for an admin", await until("!document.querySelector('#nav').hidden && document.querySelectorAll('#nav a').length === 10"));
+  check("Admin: the sections bar appears for an admin", await until("!document.querySelector('#nav').hidden && document.querySelectorAll('#nav a').length === 11")); // Activity, Marketplace, Shop and the other eight
   for (const [v, ready] of [["market", "#mcards .card"], ["sellers", "table, .state"], ["prices", "#rf"], ["orders", "table"], ["complaints", "[data-fsave]"], ["content", "table"], ["reports", "#rm"], ["settings", "#sf"], ["audit", "table"]]) {
     await js(`location.hash = "${v}"`);
     check(`Admin ${v}: opens`, await until(`!!document.querySelector(${S(ready)})`, 10000));

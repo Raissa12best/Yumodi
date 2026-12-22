@@ -77,7 +77,10 @@ Full reports: `api/reports/`. Training code: `ai/`.
 - The cooks are listed from public sources. They are **not** partners and have not agreed to anything.
 - The phone app runs in the browser and can be installed from it (a PWA: Me > Install the app, or Add to Home Screen
   on an iPhone). Installing and the camera on a phone need HTTPS, so on a phone it needs a tunnel; see `DEMO.md`.
-- Market sellers: none are real yet. The marketplace demo uses sample sellers and prices, all marked Demo.
+- Market sellers: none are real yet. The marketplace demo uses sample sellers, shops, products and prices, all
+  marked Demo; the shops ("Demo Kigali Kitchen Supplies"…) are made up, not registered businesses.
+- Deliveries: no courier company is connected. Riders and delivery companies in the demo are made up and labelled
+  simulated.
 - The design follows the first Figma file: its screens, order, colours and flow. Figma did not let us read exact details, photos or the Make prototype, so it is not pixel-perfect. Invented facts in the design were replaced by true ones. Video lessons and voice control are not built.
 
 ## Marketplace, sellers and cooks
@@ -89,6 +92,17 @@ the seller and shown as "Paid (seller confirmed)" (Yumodi moves no money; test m
 numbered invoice and receipt PDFs. Sellers register in the app and stay hidden until an admin
 verifies them. Cooks can post their own recipes and answer reviews. The admin dashboard has new sections for all of
 this, a complaints inbox, an audit log and a Marketplace PDF report with both logos and signatories.
+
+**Shop (2026-12-22).** Sellers can also sell products beyond the 66 AI foods: pots, knives, plates, storage boxes,
+appliances, cleaning things, and packed food (rice by the bag, oil by the bottle). Each product has sizes, colours or
+packs with their own price and stock. Buyers browse 12 categories, search, filter by seller and price, compare the
+same product at other sellers and visit each seller's shop page (location, hours, delivery or pickup). One checkout
+holds foods and products from several sellers and makes one order per seller. Stock goes down when the seller
+confirms and comes back if the order is cancelled. In test mode, MTN and Airtel open a **simulated** payment screen
+(success or failure; no money moves, no PIN), and a delivery can go through a (made-up) rider: assigned, picked up,
+in transit, delivered. Admin > Shop shows products, stock, deliveries, payments and customers, with simulated money
+apart from real money. Admin > Prices keeps an append-only price history (WFP months as historical, checked market
+prices with source and date, demo prices marked Demo).
 
 **Honesty of data.** The normal database (`run-demo.bat`) has no invented sellers, prices, orders or reviews: they
 appear only when real people add them. For the presentation, `run-market-demo.bat` starts a **separate** database
