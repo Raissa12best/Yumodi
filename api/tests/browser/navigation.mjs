@@ -94,7 +94,7 @@ check("Back on My activity (after a refresh) still goes to Me", await until("loc
 await fresh("/app#activity?period=all", one.token); await until("!!document.querySelector('#pdf')");
 await send("Browser.setDownloadBehavior", {behavior: "allow", downloadPath: profile}).catch(() => {});
 await js(`document.querySelector("#pdf").click()`); await sleep(300);
-check("Export PDF keeps the person on My activity", await until(`document.querySelector("#pdf").textContent === "Export PDF"`) && (await where()) === "#activity?period=all", await where());
+check("Export PDF keeps the person on My activity", await until(`document.querySelector("#pdf").textContent === "PDF"`) && (await where()) === "#activity?period=all", await where());
 
 step = "explore and recipe";
 await fresh("/app#explore", one.token);

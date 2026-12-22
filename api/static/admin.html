@@ -62,11 +62,11 @@ const keep = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); 
 const token = keep("yt"), num = n => Number(n).toLocaleString("en");
 const when = new Intl.DateTimeFormat("en-GB", {timeZone: "Africa/Kigali", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"});
 const day = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {day: "numeric", month: "short", timeZone: "UTC"});
-const PERIODS = [["today", "Today"], ["7d", "Last 7 days"], ["month", "This month"], ["all", "All time"], ["custom", "Custom"]];
+const PERIODS = [["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"], ["year", "This year"], ["all", "All time"], ["custom", "Custom"]];
 const MOOD = {comfort:"Comfort", quick:"Quick", budget:"Low cost", fresh:"Fresh & light", strong:"High protein", family:"Family", festive:"Party"};
 const SOURCE = {records: "Full history", tracked: "Since tracking began", now: "Right now"};
-const DEFAULT = {period: "7d", from: "", to: "", kind: "", status: "", q: "", sort: "new", page: "1", size: "25"};
-let F = {...DEFAULT}, KINDS = {}, busy = 0;
+const DEFAULT = {period: "7d", from: "", to: "", kind: "", group: "", status: "", q: "", sort: "new", page: "1", size: "25"};
+let F = {...DEFAULT}, KINDS = {}, GROUPS = {}, STATES = {}, busy = 0;
 
 function theme(x) { document.documentElement.dataset.theme = x; keep("yd", x); $("#theme").textContent = x === "dark" ? "Light" : "Dark"; }
 theme(keep("yd") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
@@ -91,29 +91,30 @@ function frame() {
     <div class="seg" id="per">${PERIODS.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join("")}</div>
     <div class="custom" id="cus"><label class="f">From<input class="in" type="date" id="from"></label><label class="f">To<input class="in" type="date" id="to"></label><button class="btn small" id="apply">Apply</button></div>
     <label class="f">Activity<select class="in" id="kind"><option value="">All activity</option></select></label>
-    <label class="f">Payment status<select class="in" id="status"><option value="">Any status</option><option value="waiting">Waiting</option><option value="paid">Paid</option></select></label>
+    <label class="f">Status<select class="in" id="status"><option value="">Any status</option></select></label>
     <label class="f" style="flex:1;min-width:180px">Search<input class="in" type="search" id="q" maxlength="40" placeholder="Name or phone number" autocomplete="off"></label>
     <button class="btn small grey" id="reset">Reset filters</button>
   </div>
-  <p id="err" class="warn b" role="alert"></p><div id="track"></div>
+  <p id="shown" class="small" aria-live="polite"></p><p id="err" class="warn b" role="alert"></p><div id="track"></div>
   <div class="cards" id="cards" aria-live="polite"></div>
   <div class="charts" id="charts"></div>
-  <section class="card pad tbl"><div class="top"><h2>Activity list <span class="mute small" id="count"></span></h2><div class="act"><button class="btn small line" id="csv">Export CSV</button><button class="btn small" id="pdf">Export PDF</button></div></div><div id="list"></div></section>`;
+  <section class="card pad tbl"><div class="top"><h2>Activity list <span class="mute small" id="count"></span></h2><div class="act"><span class="small b">Export filtered report</span><button class="btn small" id="pdf">PDF</button><button class="btn small line" id="csv">CSV</button></div></div><div id="list"></div></section>`;
   $$("#per [data-p]").forEach(b => b.onclick = () => { F.period = b.dataset.p; F.page = "1"; if (F.period !== "custom") reload(); else sync(); });
   $("#apply").onclick = () => { F.from = $("#from").value; F.to = $("#to").value; F.page = "1"; reload(); };
-  $("#kind").onchange = e => { F.kind = e.target.value; F.page = "1"; reload(); };
+  $("#kind").onchange = e => { const v = e.target.value; [F.kind, F.group] = v.startsWith("g:") ? ["", v.slice(2)] : [v, ""]; F.page = "1"; reload(); };
   $("#status").onchange = e => { F.status = e.target.value; F.page = "1"; reload(); };
   let wait; $("#q").oninput = e => { clearTimeout(wait); wait = setTimeout(() => { F.q = e.target.value.trim(); F.page = "1"; reload(); }, 350); };
   $("#reset").onclick = () => { F = {...DEFAULT}; reload(); };
-  $("#csv").onclick = () => exportFile("#csv", "/admin/activity.csv", "Export CSV");
-  $("#pdf").onclick = () => exportFile("#pdf", "/admin/activity/report", "Export PDF");
+  $("#csv").onclick = () => exportFile("#csv", "/admin/activity.csv", "CSV");
+  $("#pdf").onclick = () => exportFile("#pdf", "/admin/activity/report", "PDF");
 }
 
 function sync() {
   $$("#per [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === F.period));
   $("#cus").classList.toggle("on", F.period === "custom");
-  $("#kind").innerHTML = `<option value="">All activity</option>` + Object.entries(KINDS).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
-  $("#from").value = F.from; $("#to").value = F.to; $("#kind").value = F.kind; $("#status").value = F.status;
+  $("#kind").innerHTML = `<option value="">All activity</option><optgroup label="Groups">${Object.entries(GROUPS).map(([k, n]) => `<option value="g:${k}">${esc(n)}</option>`).join("")}</optgroup><optgroup label="One kind">${Object.entries(KINDS).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</optgroup>`;
+  $("#status").innerHTML = `<option value="">Any status</option>` + Object.entries(STATES).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
+  $("#from").value = F.from; $("#to").value = F.to; $("#kind").value = F.group ? "g:" + F.group : F.kind; $("#status").value = F.status;
   if (document.activeElement !== $("#q")) $("#q").value = F.q;
 }
 
@@ -127,12 +128,15 @@ function unavailable(msg, retry) {
 
 async function reload() {
   writeUrl(); sync(); $("#err").textContent = "";
+  $("#shown").textContent = "";
   if (F.period === "custom" && !(F.from && F.to)) { ++busy; return unavailable("Choose a start and an end date, then press Apply."); }
   const n = ++busy; $("#main").setAttribute("aria-busy", "true");
   try {
-    const [s, a] = await Promise.all([api("/admin/summary?" + query(["period", "from", "to", "kind", "status", "q"])).then(r => r.json()), loadList()]);
+    const [s, a] = await Promise.all([api("/admin/summary?" + query(["period", "from", "to", "kind", "group", "status", "q"])).then(r => r.json()), loadList()]);
     if (n !== busy) return; // a newer filter change is already on its way
-    KINDS = s.kinds; sync(); summary(s); list(a);
+    KINDS = s.kinds; GROUPS = s.groups; STATES = s.statuses; sync(); summary(s); list(a);
+    // What the server applied, in its words: the count, the list and an export now all use exactly these filters.
+    $("#shown").innerHTML = `<b>${num(a.total)} matching activities</b> · ${s.filters.filter(([k, v]) => k === "Period" || !["all types", "any"].includes(v)).map(([k, v]) => esc(k === "Period" ? v : `${k}: ${v}`)).join(" · ")}`;
   } catch (e) {
     if (n !== busy) return;
     if (e.status === 401) return gate("Please log in", "Your login has ended. Log in again and you will come back here.", loginLink());
@@ -140,7 +144,7 @@ async function reload() {
     unavailable(e.msg ?? "Something went wrong.", reload);
   } finally { if (n === busy) $("#main").removeAttribute("aria-busy"); }
 }
-const loadList = () => api("/admin/activity?" + query(["period", "from", "to", "kind", "status", "q", "sort", "page", "size"])).then(r => r.json());
+const loadList = () => api("/admin/activity?" + query(["period", "from", "to", "kind", "group", "status", "q", "sort", "page", "size"])).then(r => r.json());
 async function page() {
   writeUrl(); $("#list").setAttribute("aria-busy", "true");
   try { list(await loadList()); }
@@ -153,7 +157,7 @@ function summary(s) {
   const since = s.tracking_since ? when.format(new Date(s.tracking_since)) : null;
   $("#track").innerHTML = `<p class="note"><b>About these numbers.</b> ${since ? `Activity has been recorded since ${since}.` : "No activity has been recorded yet."} Logins, chats and credit use from before then were never recorded, so cards marked <span class="src">Since tracking began</span> start there. Cards marked <span class="src records">Full history</span> come from accounts, unlocks and payments that were always kept.</p>`;
   $("#cards").innerHTML = s.cards.map(c => `<div class="card pad"><div class="ch"><span class="small b">${esc(c.label)}</span><span class="src ${c.source}">${SOURCE[c.source]}</span></div><div class="v">${num(c.value)}${c.unit ? ` <span class="small mute">${c.unit}</span>` : ""}</div><p class="tiny mute">${esc(c.note)}</p></div>`).join("");
-  const ch = s.charts, filt = F.kind || F.status ? " (with the activity and status filters)" : "";
+  const ch = s.charts, filt = F.kind || F.group || F.status ? " (with the activity and status filters)" : "";
   $("#charts").innerHTML = [
     panel("Activity per day" + filt, `${num(ch.activity.reduce((a, d) => a + d.events, 0))} activities`, cols(ch.activity, "events", d => `${day(d.day)}: ${d.events} activities by ${d.people} ${d.people === 1 ? "person" : "people"}`), "wide"),
     panel("Credits used per day", `${num(ch.credits.reduce((a, d) => a + d.credits, 0))} credits`, cols(ch.credits, "credits", d => `${day(d.day)}: ${d.credits} credits`)),
@@ -204,7 +208,8 @@ const loginLink = () => `<a class="btn" href="/app#login?next=${encodeURICompone
 async function exportFile(id, path, label) {
   const b = $(id); b.disabled = true; b.textContent = "Preparing…"; $("#err").textContent = "";
   try {
-    const r = await api(path + "?" + query(["period", "from", "to", "kind", "status", "q", "sort"]));
+    if (F.period === "custom" && !(F.from && F.to)) throw {msg: "Choose a start and an end date, then press Apply."};
+    const r = await api(path + "?" + query(["period", "from", "to", "kind", "group", "status", "q", "sort"]));
     const name = r.headers.get("x-report-filename") ?? /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "yumodi-activity";
     // In the page while clicked (Firefox ignores a detached link), and freed only after the browser has started saving it.
     const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(await r.blob()), download: name});
@@ -232,8 +237,8 @@ async function send(path, method, body) {
 const get = path => api(path).then(r => r.json());
 const food = id => CATALOG[id] ?? id;
 const seg = (id, items, on) => `<div class="seg" id="${id}">${items.map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === on}">${esc(n)}</button>`).join("")}</div>`;
-const range = () => G.period === "30d" ? (() => { const t = new Date(), f = new Date(t - 29 * 864e5), d = x => x.toLocaleDateString("sv", {timeZone: "Africa/Kigali"}); return `period=custom&from=${d(f)}&to=${d(t)}`; })() : `period=${G.period}`;
-const PER = [["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"], ["all", "All time"]];
+const range = () => `period=${G.period}`; // the server turns each period into Rwanda dates
+const PER = [["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"], ["year", "This year"], ["all", "All time"]];
 function nav() { const v = view(); $("#nav").hidden = false; $("#nav").innerHTML = VIEWS.map(([k, n]) => `<a href="${k ? "#" + k : "/admin"}" class="btn small ${k === v ? "" : "grey"}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join(""); }
 function failed(e, retry) {
   if (e.status === 401) { $("#nav").hidden = true; return gate("Please log in", "Your login has ended. Log in again and you will come back here.", loginLink()); }
@@ -304,7 +309,7 @@ const SECTIONS = {
   },
   async orders() {
     const st = G.ost ?? "", mk = await get("/market/markets"), list = await get(`/admin/orders?${range()}${st ? "&state=" + st : ""}${G.market ? "&market=" + G.market : ""}`);
-    show("Orders", "Every order between buyers and sellers. Buyers' numbers are partly hidden. Open one to see its steps and documents.", `<div class="bar">${seg("oper", PER, G.period)}${seg("ost", [["", "All"], ["open", "Open"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]], st)}<label class="f">Market<select class="in" id="omk"><option value="">All markets</option>${mk.map(m => `<option value="${m.id}" ${+G.market === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label></div><section class="card pad tbl">${table(["Placed", "Order", "Buyer", "Seller", "Total", "Status", "Payment", ""], list.map(o => [when.format(new Date(o.at)), `<span class="ref">${esc(o.ref)}</span>${demo(o)}`, `${esc(o.buyer.name || "No name")}<br><span class="tiny mute">${esc(o.buyer.phone)}</span>`, esc(o.seller.business), rwf(o.total) + (o.test ? '<br><span class="tiny mute">test mode</span>' : ""), `<span class="pill ${o.status === "delivered" ? "g" : ""}">${STATUS[o.status]}</span>`, `${PAYS[o.pay_mode]}<br><span class="tiny mute">${paidAs(o)}</span>`, `<button class="btn small grey" data-o="${esc(o.ref)}">Open</button>`]), "No orders match.")}</section><div id="od"></div>`);
+    show("Orders", "Every order between buyers and sellers. Buyers' numbers are partly hidden. Open one to see its steps and documents.", `<div class="bar">${seg("oper", PER, G.period)}${seg("ost", [["", "All"], ["open", "Open"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]], st)}<label class="f">Market<select class="in" id="omk"><option value="">All markets</option>${mk.map(m => `<option value="${m.id}" ${+G.market === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label><a class="btn small line" href="#reports?${new URLSearchParams({report: "orders", period: G.period, ...(st && {status: st}), ...(G.market && {market: G.market})})}">Export these orders</a></div>${list.length >= 300 ? '<p class="note">Only the newest 300 are listed here. <b>Export these orders</b> lists every one.</p>' : ""}<section class="card pad tbl">${table(["Placed", "Order", "Buyer", "Seller", "Total", "Status", "Payment", ""], list.map(o => [when.format(new Date(o.at)), `<span class="ref">${esc(o.ref)}</span>${demo(o)}`, `${esc(o.buyer.name || "No name")}<br><span class="tiny mute">${esc(o.buyer.phone)}</span>`, esc(o.seller.business), rwf(o.total) + (o.test ? '<br><span class="tiny mute">test mode</span>' : ""), `<span class="pill ${o.status === "delivered" ? "g" : ""}">${STATUS[o.status]}</span>`, `${PAYS[o.pay_mode]}<br><span class="tiny mute">${paidAs(o)}</span>`, `<button class="btn small grey" data-o="${esc(o.ref)}">Open</button>`]), "No orders match.")}</section><div id="od"></div>`);
     $$("#oper [data-v]").forEach(b => b.onclick = () => { G.period = b.dataset.v; SECTIONS.orders().catch(e => failed(e, SECTIONS.orders)); });
     $$("#ost [data-v]").forEach(b => b.onclick = () => { G.ost = b.dataset.v; SECTIONS.orders().catch(e => failed(e, SECTIONS.orders)); });
     $("#omk").onchange = e => { G.market = e.target.value; SECTIONS.orders().catch(e2 => failed(e2, SECTIONS.orders)); };
@@ -325,14 +330,79 @@ const SECTIONS = {
     show("Recipes by cooks", "Recipes cooks posted on Yumodi. A removed recipe disappears for everyone; the cook is told it was removed.", `<section class="card pad tbl">${table(["Posted", "Recipe", "Cook", "Views", "Status", ""], list.map(p => [when.format(new Date(p.at)), `<b>${esc(p.title)}</b>${demo(p)}`, esc(p.cook), num(p.views), `<span class="pill ${p.status === "published" ? "g" : ""}">${esc(p.status)}</span>`, p.status === "removed" ? `<button class="btn small grey" data-p="${p.id}" data-to="published">Restore</button>` : `<button class="btn small grey" data-p="${p.id}" data-to="removed">Remove</button>`]), "No recipes posted yet.")}</section>`);
     $$("[data-p]").forEach(b => b.onclick = async () => { const reason = b.dataset.to === "removed" ? prompt("Why is it removed? (kept in the audit log)") : ""; if (reason === null) return; try { await send("/admin/posts/" + b.dataset.p, "POST", {status: b.dataset.to, reason}); await SECTIONS.content(); } catch (e) { alert(e.msg); } });
   },
+  /* One report at a time: its own filters only (from the server), the matching records, their summary, and the PDF and
+     CSV of exactly those records. The report and its filters live in the address (#reports?report=orders&pay=paid),
+     written without a new history step, so a refresh or a link keeps them and Back leaves the section. */
   async reports() {
-    const [hist, mk] = await Promise.all([get("/admin/report-history"), get("/market/markets")]);
-    show("Reports", "PDF reports with both logos, the period and report number at the top, and the signing officials at the end (set them in Settings).", `<div class="charts">
-      <section class="card pad"><h2>Marketplace Sales &amp; Orders Report</h2><p class="tiny mute">Orders, sales by market, seller and food, every order listed.</p><div class="bar">${seg("rper", PER, G.period)}<label class="f">Market<select class="in" id="rmk"><option value="">All markets</option>${mk.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></label></div><button class="btn small" id="rm">Download PDF</button></section>
-      <section class="card pad"><h2>Platform Activity Report</h2><p class="tiny mute">Logins, unlocks, chats, payments and every activity, with filters by type, status and person. Made from the Activity page.</p><a class="btn small" href="/admin">Open Activity, then Export PDF</a></section></div>
-      <section class="card pad tbl"><h2>Report history</h2>${table(["Made", "By", "Report", "Number", "Filters"], hist.map(h => [when.format(new Date(h.at)), esc(h.who), esc(h.kind), `<span class="ref">${esc(h.ref)}</span>`, esc(Object.entries(h.filters).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(", "))]), "No reports made yet.")}</section>`);
-    $$("#rper [data-v]").forEach(b => b.onclick = () => { G.period = b.dataset.v; $$("#rper [data-v]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-    $("#rm").onclick = async () => { await saveFile("#rm", "/admin/market/report?" + range() + ($("#rmk").value ? "&market=" + $("#rmk").value : "")); SECTIONS.reports().catch(() => {}); };
+    const [spec, hist] = await Promise.all([get("/admin/reports"), get("/admin/report-history")]);
+    const u = new URLSearchParams(location.hash.split("?")[1] ?? "");
+    const R = spec.reports.find(r => r.key === u.get("report")) ?? spec.reports[0];
+    const keys = ["period", "from", "to", "sort", ...R.filters.map(f => f.key)];
+    const S = Object.fromEntries(keys.map(k => [k, u.get(k) ?? ""])); S.period ||= "30d";
+    const TITLE = {...Object.fromEntries(spec.reports.map(r => [r.key, r.title])), platform: "Platform Activity", marketplace: "Marketplace overview (charts)"};
+    let page = 1, busy = 0;
+    const params = () => { const p = new URLSearchParams(); for (const k of keys) if (S[k] && (S.period === "custom" || !["from", "to"].includes(k))) p.set(k, S[k]); return p; };
+    const write = () => history.replaceState(null, "", "/admin#reports?" + new URLSearchParams({report: R.key, ...Object.fromEntries(params())}));
+    const filt = f => f.options
+      ? `<label class="f">${esc(f.label)}<select class="in" data-f="${f.key}"><option value="">Any</option>${f.options.map(([v, n]) => `<option value="${esc(v)}" ${S[f.key] === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`
+      : `<label class="f" style="flex:1;min-width:180px">${esc(f.label)}<input class="in" type="search" data-f="${f.key}" maxlength="40" value="${esc(S[f.key])}" autocomplete="off" placeholder="Press Enter to apply"></label>`;
+    const histTable = h => table(["Made", "By", "Report", "Number", "File", "Records", "Result", "Filters"], h.map(x => [when.format(new Date(x.at)), esc(x.who), esc(TITLE[x.kind] ?? x.kind), `<span class="ref">${esc(x.ref)}</span>`, esc((x.format ?? "pdf").toUpperCase()), num(x.records ?? 0), x.status === "made" ? "Made" : `<span class="warn">${x.status === "too_big" ? "Refused: too big" : "Failed"}</span>`, esc(Object.entries(x.filters).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(", "))]), "No reports made yet.");
+    show("Reports", "Choose a report and its filters, check the matching records, then export exactly those records. Signing officials are set in Settings.", `
+      <div class="bar"><label class="f">Report<select class="in" id="rk">${spec.reports.map(r => `<option value="${r.key}" ${r === R ? "selected" : ""}>${esc(r.title)}</option>`).join("")}<option value="activity">Platform Activity (opens the Activity page)</option></select></label></div>
+      <p class="small">${esc(R.about)}</p>
+      <div class="bar" role="group" aria-label="Report filters">${seg("rper", spec.periods, S.period)}
+        <div class="custom ${S.period === "custom" ? "on" : ""}" id="rcus"><label class="f">From<input class="in" type="date" id="rfrom" value="${esc(S.from)}"></label><label class="f">To<input class="in" type="date" id="rto" value="${esc(S.to)}"></label><button class="btn small" id="rapply">Apply</button></div>
+        ${R.filters.map(filt).join("")}
+        <label class="f">Order<select class="in" id="rsort">${R.sorts.map(([k, n]) => `<option value="${k}" ${(S.sort || R.sorts[0][0]) === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+        <button class="btn small grey" id="rreset">Reset filters</button></div>
+      ${R.filters.filter(f => f.note).map(f => `<p class="tiny mute">${esc(f.label)}: ${esc(f.note)}</p>`).join("")}
+      <p id="rshown" class="small" aria-live="polite"></p><p id="rerr" class="warn b" role="alert"></p>
+      <div class="cards" id="rcards"></div>
+      <section class="card pad tbl"><div class="top"><h2>Matching records <span class="mute small" id="rcount"></span></h2><div class="act"><span class="small b">Export filtered report</span><button class="btn small" id="rpdf">PDF</button><button class="btn small line" id="rcsv">CSV</button></div></div><div id="rlist"></div></section>
+      <p class="tiny mute" style="margin-top:12px">${spec.missing.map(esc).join(" ")}</p>
+      <section class="card pad tbl"><h2>Report history</h2><div id="rhist">${histTable(hist)}</div></section>`);
+    const off = on => ["#rpdf", "#rcsv"].forEach(id => $(id).disabled = on); // never export filters the page could not show
+    const empty = msg => { off(true); $("#rcards").innerHTML = $("#rshown").innerHTML = $("#rcount").textContent = ""; $("#rlist").innerHTML = msg; };
+    async function load() {
+      write(); $("#rerr").textContent = "";
+      if (S.period === "custom" && !(S.from && S.to)) return empty('<p class="state">Choose a start and an end date, then press Apply.</p>');
+      const n = ++busy, p = params(); p.set("page", page); $("#rlist").setAttribute("aria-busy", "true");
+      try {
+        const d = await get(`/admin/reports/${R.key}?${p}`);
+        if (n !== busy || !$("#rlist")) return; // a newer filter change is on its way, or the admin left
+        $("#rshown").innerHTML = `<b>${num(d.total)} matching records</b> · ${d.filters.map(([k, v]) => esc(k === "Period" ? v : `${k}: ${v}`)).join(" · ")}`;
+        $("#rcount").textContent = `(${num(d.total)})`;
+        $("#rcards").innerHTML = d.summary.map(c => `<div class="card pad"><span class="small b">${esc(c.label)}</span><div class="v">${num(c.value)}${c.unit ? ` <span class="small mute">${c.unit}</span>` : ""}</div><p class="tiny mute">${esc(c.note)}</p></div>`).join("");
+        $("#rlist").innerHTML = d.rows.length ? `<table><thead><tr>${d.heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${d.rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(d.heads[i])}"${d.numeric[i] ? ' class="t"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+          <div class="pager"><button class="btn small grey" id="rprev" ${d.page <= 1 ? "disabled" : ""}>Previous</button><span class="small">Page ${d.page} of ${d.pages}</span><button class="btn small grey" id="rnext" ${d.page >= d.pages ? "disabled" : ""}>Next</button></div>`
+          : `<p class="state">No records match these filters. An export now would say so and list nothing.</p>`;
+        if ($("#rprev")) { $("#rprev").onclick = () => { page--; load(); }; $("#rnext").onclick = () => { page++; load(); }; }
+        off(false);
+      } catch (e) {
+        if (n !== busy) return;
+        if (e.status === 401 || e.status === 403) return failed(e, SECTIONS.reports);
+        empty(`<div class="state" role="alert"><p class="warn b">${esc(e.msg ?? "Something went wrong.")}</p><p class="small">Your filters are kept. Nothing can be exported until the records load.</p><button class="btn small" id="rretry" style="margin-top:12px">Try again</button></div>`);
+        $("#rretry").onclick = load;
+      } finally { if (n === busy) $("#rlist")?.removeAttribute("aria-busy"); }
+    }
+    const change = (k, v) => { S[k] = v; page = 1; load(); };
+    $("#rk").onchange = e => { if (e.target.value === "activity") { location.href = "/admin"; return; } history.replaceState(null, "", "/admin#reports?" + new URLSearchParams({report: e.target.value, period: S.period, ...(S.period === "custom" && {from: S.from, to: S.to})})); SECTIONS.reports().catch(x => failed(x, SECTIONS.reports)); };
+    $$("#rper [data-v]").forEach(b => b.onclick = () => { $$("#rper [data-v]").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#rcus").classList.toggle("on", b.dataset.v === "custom"); change("period", b.dataset.v); });
+    $("#rapply").onclick = () => { S.from = $("#rfrom").value; S.to = $("#rto").value; page = 1; load(); };
+    $$("[data-f]").forEach(x => x.onchange = () => change(x.dataset.f, x.value.trim()));
+    $("#rsort").onchange = e => change("sort", e.target.value);
+    $("#rreset").onclick = () => { history.replaceState(null, "", "/admin#reports?report=" + R.key); SECTIONS.reports().catch(x => failed(x, SECTIONS.reports)); };
+    const save = (id, fmt) => async () => {
+      const b = $(id), label = b.textContent; b.disabled = true; b.textContent = "Preparing…"; $("#rerr").textContent = "";
+      try {
+        const r = await api(`/admin/reports/${R.key}/export?format=${fmt}&${params()}`); // the filters as they are now, checked again by the server
+        const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(await r.blob()), download: r.headers.get("x-report-filename") ?? `yumodi-report.${fmt}`});
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      } catch (e) { $("#rerr").textContent = e.msg ?? "Could not export."; }
+      finally { b.disabled = false; b.textContent = label; get("/admin/report-history").then(h => { if ($("#rhist")) $("#rhist").innerHTML = histTable(h); }).catch(() => {}); }
+    };
+    $("#rpdf").onclick = save("#rpdf", "pdf"); $("#rcsv").onclick = save("#rcsv", "csv");
+    await load();
   },
   async settings() {
     const [d, o] = await Promise.all([get("/admin/settings"), get("/admin/otp")]), signer = (x = {name: "", title: ""}, n) => `<div class="bar" style="margin:6px 0"><label class="f">Signer ${n + 1}: name<input class="in" data-sn maxlength="60" value="${esc(x.name)}"></label><label class="f" style="flex:1">Title<input class="in" data-st maxlength="80" value="${esc(x.title)}"></label></div>`;

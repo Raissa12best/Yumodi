@@ -220,7 +220,7 @@ try {
   await as(boss.token, "/admin");
   check("Admin: the Activity page still opens first, with its eight cards", await until("document.querySelectorAll('#cards .card').length === 8", 10000));
   check("Admin: the sections bar appears for an admin", await until("!document.querySelector('#nav').hidden && document.querySelectorAll('#nav a').length === 11")); // Activity, Marketplace, Shop and the other eight
-  for (const [v, ready] of [["market", "#mcards .card"], ["sellers", "table, .state"], ["prices", "#rf"], ["orders", "table"], ["complaints", "[data-fsave]"], ["content", "table"], ["reports", "#rm"], ["settings", "#sf"], ["audit", "table"]]) {
+  for (const [v, ready] of [["market", "#mcards .card"], ["sellers", "table, .state"], ["prices", "#rf"], ["orders", "table"], ["complaints", "[data-fsave]"], ["content", "table"], ["reports", "#rlist table, #rlist .state"], ["settings", "#sf"], ["audit", "table"]]) {
     await js(`location.hash = "${v}"`);
     check(`Admin ${v}: opens`, await until(`!!document.querySelector(${S(ready)})`, 10000));
     await pageChecks(`Admin ${v} (desktop)`);
@@ -228,10 +228,13 @@ try {
   await js(`location.hash = "settings"`); await until("!!document.querySelector('#sf')");
   await js(`document.querySelectorAll('[data-sn]')[0].value = 'Browser Signer'; document.querySelectorAll('[data-st]')[0].value = 'Test lead'; document.querySelector('#sf').requestSubmit()`);
   check("Admin settings: signatories saved", await until("/Saved/.test(document.querySelector('#sok').textContent)"));
-  await js(`location.hash = "reports"`); await until("!!document.querySelector('#rm')");
-  const before = downloads(); await click("#rm"); const f = await newFile(before);
-  check("Admin: the marketplace PDF report downloads", !!f && readFileSync(join(saved, f)).subarray(0, 4).toString() === "%PDF", f ?? "nothing saved");
-  check("Admin: the report is in the report history", await until("/marketplace/.test(document.body.textContent) && /YUM-RPT-/.test(document.body.textContent)", 8000));
+  await js(`location.hash = "reports?report=orders&period=all&pay=paid"`); await until("!document.querySelector('#rpdf').disabled && /matching records/.test(document.querySelector('#rshown').textContent)");
+  check("Admin reports: the filters from the address are applied", /Payment status: Paid/.test(await js("document.querySelector('#rshown').textContent")));
+  const before = downloads(); await click("#rpdf"); const f = await newFile(before);
+  check("Admin: the filtered orders PDF report downloads", !!f && readFileSync(join(saved, f)).subarray(0, 4).toString() === "%PDF", f ?? "nothing saved");
+  check("Admin: the report is in the report history", await until("/Marketplace Sales & Orders/.test(document.querySelector('#rhist').textContent) && /YMD-ORD-/.test(document.querySelector('#rhist').textContent)", 8000));
+  const before2 = downloads(); await click("#rcsv"); const f2 = await newFile(before2);
+  check("Admin: the filtered orders CSV downloads", !!f2 && readFileSync(join(saved, f2), "utf8").startsWith("﻿Placed,Order,Buyer"), f2 ?? "nothing saved");
   await js(`location.hash = "audit"`);
   check("Admin audit log lists the payment, the seller check and the report", await until("/payment paid/.test(document.body.textContent) && /seller verified/.test(document.body.textContent) && /report generated/.test(document.body.textContent)", 8000));
   await size(375, 812, true);

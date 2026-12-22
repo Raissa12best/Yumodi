@@ -409,7 +409,8 @@ class Audit(Base):
 
 
 class ReportLog(Base):
-    """Every PDF report an admin made: its kind, filters and number, so it can be made again."""
+    """Every report someone made (an admin's, or a person's own "personal" one): its kind, filters and number, so it
+    can be made again. Never its contents."""
     __tablename__ = "report_history"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = owner()
@@ -417,6 +418,9 @@ class ReportLog(Base):
     ref: Mapped[str] = mapped_column(String(40))
     filters: Mapped[dict] = mapped_column(JSON, default=dict)
     at: Mapped[datetime] = mapped_column(default=now, index=True)
+    fmt: Mapped[str] = mapped_column(String(4), default="pdf", server_default="pdf")  # pdf or csv
+    records: Mapped[int] = mapped_column(default=0, server_default="0")  # how many rows matched the filters
+    status: Mapped[str] = mapped_column(String(10), default="made", server_default="made")  # made, too_big, failed
 
 
 class Setting(Base):
@@ -455,7 +459,9 @@ ADDED = {"users": {"role": "VARCHAR(10) NOT NULL DEFAULT 'user'", "status": "VAR
          "price_observations": {"url": "VARCHAR(300) NOT NULL DEFAULT ''"},
          "orders": {"contact": "VARCHAR(80) NOT NULL DEFAULT ''", "district": "VARCHAR(40) NOT NULL DEFAULT ''",
                     "delivery": "JSON NOT NULL DEFAULT '{}'", "pay_source": "VARCHAR(10) NOT NULL DEFAULT ''",
-                    "stock_taken": "BOOLEAN NOT NULL DEFAULT FALSE"}}
+                    "stock_taken": "BOOLEAN NOT NULL DEFAULT FALSE"},
+         "report_history": {"fmt": "VARCHAR(4) NOT NULL DEFAULT 'pdf'", "records": "INTEGER NOT NULL DEFAULT 0",
+                            "status": "VARCHAR(10) NOT NULL DEFAULT 'made'"}}
 
 
 UPGRADE_LOCK = 734_150_221  # any fixed number: the PostgreSQL lock every server takes while upgrading

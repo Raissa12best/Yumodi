@@ -397,55 +397,65 @@ def personal(d: dict) -> bytes:
     doc.letterhead("Personal Activity Report", d["period"], [("Generated on", when(d["made"]) + " (Africa/Kigali)"),
                                                             ("Period covered", d["period"]), ("Report ID", d["ref"]),
                                                             ("Account holder", d["owner"])])
-    doc.section("A", "Report details", need=40)
-    doc.grid(["Detail", "Value"], [["Timezone", "Africa/Kigali (UTC+2)"], ["Filters", d["filters"]],
+    letter = iter("ABCDEFGH")
+    doc.section(next(letter), "Report details", need=40)
+    doc.grid(["Detail", "Value"], [["Timezone", "Africa/Kigali (UTC+2)"], *[[k, v] for k, v in d["filters"]],
                                    ["Phone", d["phone"]], ["Member since", d["joined"]]], [44, 134])
 
     t = d["totals"]
-    doc.section("B", "Summary", "Numbers for the reporting period. The activity and status filters apply only to the "
-                                "detailed history in section D.")
-    doc.tiles([("Recorded activities", num(t["events"]), "Everything recorded for you in the period."),
+    doc.section(next(letter), "Summary", "Worked out from the matching activities listed in the detailed history, "
+                                         "with every filter above applied.")
+    doc.tiles([("Matching activities", num(t["events"]), "Every activity that matches the filters."),
                ("Successful logins", num(t["logins"]), "Logins with a correct phone code."),
                ("Recipes unlocked", num(t["unlocks"]), "Guided recipes you opened."),
                ("Credits used", num(t["credits"]), "Credits spent on unlocking recipes."),
                ("Successful payments", num(t["paid"]), f"Approved real payments. Test-mode approvals: {t['paid_test']}."),
+               ("Orders placed", num(t["orders"]), "Marketplace orders you placed."),
                ("Weekly pass", t["pass"], "Your pass right now, whatever period is chosen.")])
 
-    doc.section("C", "Activity overview", need=70)
-    time_chart(doc, "Activities per day", "Every recorded activity, by day in Rwanda time.", d["daily"], "activity")
-    doc.bars("Activities by type", "How often each kind of activity was recorded in the period.", d["by_type"],
-             "No activity was recorded in this period.")
+    doc.section(next(letter), "Activity overview", need=70)
+    time_chart(doc, "Activities per day", "Matching activities, by day in Rwanda time.", d["daily"], "activity")
+    doc.bars("Activities by type", "How often each kind of matching activity was recorded.", d["by_type"],
+             "No activity matches these filters in this period.")
 
-    doc.section("D", "Detailed activity history", f"{num(len(d['rows']))} matching activities, oldest first. "
-                                                 "Every match is listed, not only one screen's worth.")
+    doc.section(next(letter), "Detailed activity history", f"{num(len(d['rows']))} matching activities, {d['order']}. "
+                                                          "Every match is listed, not only one screen's worth.")
     if d["rows"]:
         doc.grid(["Date and time", "Activity", "Description", "Status", "Reference"], d["rows"], [32, 30, 76, 18, 22])
     else:
         doc.text_block("No activity matches these filters in this period.", color=MUTE)
 
-    doc.section("E", "Recipes and credits", "Recipes you opened in the period. Credits are shown only where they were "
-                                            "recorded; unlocks from before tracking began show no credit figure.")
-    if d["unlocks"]:
-        doc.grid(["Recipe", "Unlocked on", "Credits used", "Status"], d["unlocks"], [74, 40, 40, 24])
+    if not d["whole"]:
+        doc.section(next(letter), "Recipes, payments and passes", need=30)
+        doc.text_block("Left out because a type, status or search filter is on: those tables cannot be narrowed by it. "
+                       "The matching activities are all in the detailed history above. Clear the filters for them.",
+                       color=MUTE)
     else:
-        doc.text_block("No recipes were unlocked in this period.", color=MUTE)
+        doc.section(next(letter), "Recipes and credits", "Recipes you opened in the period. Credits are shown only where "
+                                                         "they were recorded; unlocks from before tracking began show no "
+                                                         "credit figure.")
+        if d["unlocks"]:
+            doc.grid(["Recipe", "Unlocked on", "Credits used", "Status"], d["unlocks"], [74, 40, 40, 24])
+        else:
+            doc.text_block("No recipes were unlocked in this period.", color=MUTE)
 
-    doc.section("F", "Payment history", "Payments you started in the period, by the day they were started. Only "
-                                        "approved real payments moved money; test-mode payments never did.")
-    if d["payments"]:
-        doc.grid(["Transaction reference", "Started on", "Amount", "Currency", "Status", "Mode", "Real payment?"],
-                 d["payments"], [64, 26, 15, 17, 21, 12, 23], align=("LEFT", "LEFT", "RIGHT", "LEFT", "LEFT", "LEFT", "LEFT"),
-                 size=7.5)  # wide enough for a whole transaction reference on one line
-    else:
-        doc.text_block("No payments were started in this period.", color=MUTE)
+        doc.section(next(letter), "Payment history", "Payments you started in the period, by the day they were started. "
+                                                     "Only approved real payments moved money; test-mode payments never did.")
+        if d["payments"]:
+            doc.grid(["Transaction reference", "Started on", "Amount", "Currency", "Status", "Mode", "Real payment?"],
+                     d["payments"], [64, 26, 15, 17, 21, 12, 23],
+                     align=("LEFT", "LEFT", "RIGHT", "LEFT", "LEFT", "LEFT", "LEFT"),
+                     size=7.5)  # wide enough for a whole transaction reference on one line
+        else:
+            doc.text_block("No payments were started in this period.", color=MUTE)
 
-    doc.section("G", "Weekly pass history", f"Right now: {t['pass']}.")
-    if d["passes"]:
-        doc.grid(["Date and time", "Event", "Payment reference"], d["passes"], [40, 70, 68])
-    else:
-        doc.text_block("No weekly pass was started or extended in this period.", color=MUTE)
+        doc.section(next(letter), "Weekly pass history", f"Right now: {t['pass']}.")
+        if d["passes"]:
+            doc.grid(["Date and time", "Event", "Payment reference"], d["passes"], [40, 70, 68])
+        else:
+            doc.text_block("No weekly pass was started or extended in this period.", color=MUTE)
 
-    doc.section("H", "Notes and limits", need=50)
+    doc.section(next(letter), "Notes and limits", need=50)
     doc.bullets(d["notes"])
     return doc.pdf_bytes()
 
@@ -531,6 +541,40 @@ def marketplace(d: dict) -> bytes:
         doc.text_block("No orders were placed in this period.", color=MUTE)
 
     doc.section("E", "Notes on the data", need=40)
+    doc.bullets(d["notes"])
+    doc.signatures(d["signers"])
+    return doc.pdf_bytes()
+
+
+def dataset(d: dict) -> bytes:
+    """An admin report made from one filtered list (exports.py): the filters used, a summary worked out from the
+    listed records, then every record. The CSV holds the same records."""
+    doc = Report(f"Yumodi {d['title']} Report", d["ref"], d["made"],
+                 "Confidential - Yumodi. Internal report; phone numbers are partly hidden.")
+    doc.letterhead(f"{d['title']} Report", d["period"], [("Generated on", when(d["made"]) + " (Africa/Kigali)"),
+                                                         ("Period covered", d["period"]), ("Report ID", d["ref"]),
+                                                         ("Records", num(len(d["rows"]))), ("Prepared for", d["org"])],
+                   mark="DEMO DATA: sample records made for the demonstration" if d["demo"] else "")
+    doc.section("A", "Filters used", "Exactly the filters chosen on the Reports page. Every record in this report "
+                                     "matches all of them together.", need=40)
+    doc.grid(["Filter", "Value"], [["Timezone", "Africa/Kigali (UTC+2)"], *[[k, v] for k, v in d["filters"]]], [44, 134])
+
+    doc.section("B", "Summary", "Worked out from the records listed in section C, so the two always agree.")
+    shown = [(c["label"], num(c["value"]) + (" RWF" if c.get("unit") else ""), "") for c in d["summary"]]
+    doc.tiles(shown, per_row=3)
+    doc.grid(["Measure", "Value", "How it is worked out"], [[a, b, c["note"]] for (a, b, _), c in zip(shown, d["summary"])],
+             [44, 30, 104], align=("LEFT", "RIGHT", "LEFT"))
+
+    doc.section("C", "Detailed records", f"{num(len(d['rows']))} matching records, {d['order']}. Every match is listed: "
+                                         "the same records as the CSV export.")
+    if d["rows"]:
+        total = sum(d["widths"])
+        doc.grid(d["heads"], d["rows"], [178 * w / total for w in d["widths"]], align=d["align"],
+                 size=7 if len(d["heads"]) > 7 else 7.5)
+    else:
+        doc.text_block("No records match these filters. Nothing is left out: there is simply nothing to list.", color=MUTE)
+
+    doc.section("D", "Notes on the data", need=40)
     doc.bullets(d["notes"])
     doc.signatures(d["signers"])
     return doc.pdf_bytes()

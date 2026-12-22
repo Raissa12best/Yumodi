@@ -10,7 +10,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import account, community, food, manage, market, reports, shop
+from . import account, community, exports, food, manage, market, reports, shop
 from .config import BASE, ENV, ORIGINS
 from .db import create_tables
 
@@ -66,6 +66,7 @@ app.include_router(market.router)
 app.include_router(shop.router)
 app.include_router(community.router)
 app.include_router(manage.router)
+app.include_router(exports.router)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.mount("/photos", StaticFiles(directory=BASE / "static" / "photos"), name="photos")
 

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from . import activity, ai, sms
 from .config import (BUNDLES, DEV, OTP_LIMITS, OTP_MINUTES, OTP_RESEND_SECONDS, OTP_TRIES, SECRET, UNLOCK_COST,
                      WELCOME_CREDITS)
-from .db import Base, Code, Mark, Order, OtpSend, PantryItem, Payment, Seller, User, now, session
+from .db import Base, Code, Mark, Order, OtpSend, PantryItem, Payment, ReportLog, Seller, User, now, session
 
 router = APIRouter(tags=["account"])
 # How long each food usually keeps at home, in days. Used for "use soon" reminders.
@@ -256,6 +256,8 @@ def delete_me(body: DeleteIn, claims: dict = Depends(claims_of), u: User = Depen
         # Orders to the person's stall keep the stall's name; the link goes, so a later stall that gets the same
         # number (SQLite reuses them) can never open them. Done here too in case foreign keys are off.
         s.execute(update(Order).where(Order.seller_id.in_(select(Seller.id).where(Seller.user_id == u.id))).values(seller_id=None))
+        # The person's own reports are theirs alone and go with them; only admins' report history is kept (KEPT).
+        s.execute(delete(ReportLog).where(ReportLog.user_id == u.id, ReportLog.kind == "personal"))
         for table in reversed(Base.metadata.sorted_tables):
             if "user_id" in table.c:
                 s.execute(update(table).where(table.c.user_id == u.id).values(user_id=gone_id) if table.name in KEPT

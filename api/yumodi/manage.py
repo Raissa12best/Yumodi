@@ -18,7 +18,7 @@ from .db import (Audit, Feedback, Listing, Market, Order, OtpSend, Post, PriceIm
                  Seller, Setting, User, Variant, maps_link, now, session)
 from .market import (LOW_STOCK, NAMES, OPEN_ORDER, SELLABLE, audit, give_back, line_key, market_out, next_number, order_out,
                      ratings, seller_out, settings, stale, stuck, unit_of)
-from .reports import PRIVATE, admin, fill, pdf_file, period_text
+from .reports import PRIVATE, admin, fill, logged, pdf_file, period_text
 
 router = APIRouter(tags=["admin"])
 OUTLIER = 0.4  # a seller price 40% above or below the market's reference price is flagged for a look
@@ -708,15 +708,12 @@ def audit_log(response: Response, r: Range = Depends(date_range), _: User = Depe
 
 @router.get("/admin/report-history")
 def report_history(response: Response, _: User = Depends(admin), s: Session = Depends(session)):
+    """Admin reports only: a person's own reports ("personal") are theirs alone (GET /me/report-history)."""
     response.headers.update(PRIVATE)
-    rows = s.execute(select(ReportLog, User).join(User, User.id == ReportLog.user_id).order_by(ReportLog.at.desc()).limit(100)).all()
-    return [{"at": stamp(x.at), "who": u.name or mask(u.phone), "kind": x.kind, "ref": x.ref, "filters": x.filters} for x, u in rows]
-
-
-def logged(s: Session, u: User, kind: str, ref: str, filters: dict) -> None:
-    s.add(ReportLog(user_id=u.id, kind=kind, ref=ref, filters=filters))
-    audit(s, u.id, "report_generated", ref, kind)
-    s.commit()
+    rows = s.execute(select(ReportLog, User).join(User, User.id == ReportLog.user_id).where(ReportLog.kind != "personal")
+                     .order_by(ReportLog.at.desc(), ReportLog.id.desc()).limit(100)).all()
+    return [{"at": stamp(x.at), "who": u.name or mask(u.phone), "kind": x.kind, "ref": x.ref, "filters": x.filters,
+             "format": x.fmt, "records": x.records, "status": x.status} for x, u in rows]
 
 
 # ---- The Marketplace report (PDF) ------------------------------------------------------------------------------------
@@ -767,5 +764,5 @@ def market_report(r: Range = Depends(date_range), market: int | None = Depends(m
         s.rollback()
         raise
     logged(s, u, "marketplace", ref, {"period": r.period, "from": str(r.first or ""), "to": str(r.last or ""),
-                                      "market": m.name if m else "All"})
+                                      "market": m.name if m else "All"}, "pdf", len(rows))
     return out

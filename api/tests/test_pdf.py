@@ -77,7 +77,7 @@ def test_my_report_applies_the_filters(user):
     _, everything = read(user.get("/me/activity/report?period=all"))
     _, logins = read(user.get("/me/activity/report?period=all&kind=login"))
     assert "Opened guided cooking for Isombe" in everything and "Opened guided cooking" not in logins
-    assert "1 matching activities" in logins and "Activity: Logged in" in logins
+    assert "1 matching activities" in logins and "Activity Logged in" in logins  # the filters table, one row each
     assert user.get("/me/activity/report?period=custom&from=2026-03-05&to=2026-03-01").status_code == 422
     assert user.get("/me/activity/report?kind=hack").status_code == 422
 
@@ -189,7 +189,7 @@ def test_platform_report_covers_many_pages(boss, user):
 
 
 def test_platform_report_refuses_bad_filters(boss):
-    for q in ("period=custom", "status=refunded", "sort=phone", "q=" + "x" * 41):
+    for q in ("period=custom", "status=hack", "sort=phone", "q=" + "x" * 41):
         assert boss.get("/admin/activity/report?" + q).status_code == 422
 
 

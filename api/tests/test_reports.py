@@ -139,8 +139,8 @@ def test_the_app_knows_who_is_an_admin(api, boss):
     assert boss.get("/me").json()["admin"] and not api.get("/me", headers=other(api)).json()["admin"]
 
 
-@pytest.mark.parametrize("query", ["period=custom", "period=custom&from=2026-03-05&to=2026-03-01", "period=year",
-                                   "kind=hack", "status=refunded", "size=1000", "page=0", "sort=phone",
+@pytest.mark.parametrize("query", ["period=custom", "period=custom&from=2026-03-05&to=2026-03-01", "period=decade",
+                                   "kind=hack", "status=hack", "group=hack", "size=1000", "page=0", "sort=phone",
                                    "q=" + "x" * 41, "period=custom&from=1900-01-01&to=2026-01-01"])
 def test_bad_filters_are_refused(boss, query):
     assert boss.get("/admin/activity?" + query).status_code == 422
@@ -290,9 +290,11 @@ def test_my_activity_never_shows_someone_else(api, user):
     stranger = other(api)
     api.post(f"/unlock/{RID}", headers=stranger)
     sid = api.get("/me", headers=stranger).json()["id"]
-    for extra in ("", f"&user_id={sid}", f"&id={sid}", "&q=0789", f"&user={sid}"):  # trying to point at the stranger
+    for extra in ("", f"&user_id={sid}", f"&id={sid}", f"&user={sid}"):  # trying to point at the stranger
         rows = user.get("/me/activity?period=all" + extra).json()["rows"]
         assert [r["kind"] for r in rows] == ["login", "join"]
+    for q in ("0789", "Isombe", "unlocked", sid):  # a search only ever looks through the person's own rows
+        assert user.get(f"/me/activity?period=all&q={q}").json()["rows"] == []
     assert user.get(f"/me/activity/{sid}").status_code == 404  # no route takes a person's id
 
 

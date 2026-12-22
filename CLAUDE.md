@@ -59,7 +59,9 @@ api/yumodi/
                       date); units to grams; the published reference prices (data/reference_prices.json)
   ai.py               loads data/models; recommend(), plan_week(), understand(), see(), recipe_cost()
   activity.py         the events log (record()), filters (date_range), Rwanda-time helpers
-  reports.py          admin summary/activity/CSV/PDF and the person's own activity + PDF
+  reports.py          admin summary/activity/CSV/PDF and the person's own activity + search/sort, CSV, PDF, report history
+  exports.py          the admin Reports page: orders, payments & revenue, customers, sellers, stock, recipes, AI chat,
+                      account & security. Each report is declared once; page, summary, PDF and CSV come from matching()
   market.py           markets, sellers, listings + price history, basket quote, orders (food and product lines), stock
                       taken/given back (take_stock, give_back), delivery steps, simulated payments, invoice/receipt
   shop.py             product catalogue: CATEGORIES, products with variants and stock, storefronts, product quote,
@@ -78,8 +80,8 @@ api/static/           landing.html, app.html, app.js, market.js, shop.js, admin.
                       offline.html, icons/ (PWA, made from icon.svg), logos/ (add university-of-rwanda.png), photos/
 api/tests/            conftest.py (temp DB + logged-in user fixture), safe_db.py (which database tests may use),
                       test_api.py, test_reports.py, test_pdf.py, test_production.py, test_db_safety.py,
-                      test_market.py, test_shop.py, test_otp.py, test_words.py, browser/navigation.mjs,
-                      browser/journeys.mjs, browser/market.mjs, browser/shop.mjs
+                      test_market.py, test_shop.py, test_otp.py, test_words.py, test_exports.py, browser/navigation.mjs,
+                      browser/journeys.mjs, browser/market.mjs, browser/shop.mjs, browser/reports.mjs
 ai/                   training scripts (download, build_catalog, foods, train_*, make_pictures)
 app/                  unused Expo starter (see above)
 ```
@@ -127,8 +129,8 @@ From `api\`:
 ..\ai\.venv\Scripts\python -m pytest -q
 ```
 
-Expected at the time of writing (2026-12-22, after the meals work): **334 passed, 1 skipped** (the skip needs
-scikit-learn from `ai/requirements.txt`).
+Expected at the time of writing (2026-12-22, after the filtered reports work): **365 passed, 1 skipped** (the skip
+needs scikit-learn from `ai/requirements.txt`).
 `conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
 `api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
 
@@ -182,6 +184,11 @@ node tests\browser\journeys.mjs "C:\Program Files (x86)\Microsoft\Edge\Applicati
 
 It asks for about 8 login codes and waits for the limits itself (the 5-a-minute limit per computer and the 60 seconds
 between codes for one number), so it takes several minutes. Expected: no `FAIL` lines.
+
+Filtered reports (My activity and admin Reports, phone and desktop, light and dark: filters applied, combined, kept in
+the address and cleared; the CSV holds exactly the counted records; Back), same server and `JOURNEY_DB`:
+`node tests\browser\reports.mjs "<edge.exe>" http://127.0.0.1:8002`. It uses 2 login codes. Expected: `ALL PASSED`.
+It reads each export at the link the page clicks, because Chrome blocks a site's later downloads ("multiple files").
 
 The marketplace path (buyer, seller, admin; page checks at 360/390/768/1280; PWA files), same server and `JOURNEY_DB`:
 `node tests\browser\market.mjs "<edge.exe>" http://127.0.0.1:8002`. It uses 3 login codes. Expected: `ALL PASSED`.
@@ -337,6 +344,17 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
 - **New tables (2026-12-22):** `products`, `variants`, `stock_moves` (all with the seller's `user_id`, emptied on account
   deletion), `price_observations`, `price_imports`. New columns in `db.ADDED`: `sellers.about/city/district/sector/
   pickup`, `orders.contact/district/delivery/pay_source/stock_taken` (the buyer's `contact` is wiped on deletion).
+- **Filtered reports (2026-12-22):** one filtering contract per report. My activity: `reports.mine()` gives the rows
+  for the screen's pages, count, PDF and CSV (search runs over the words the screen shows). Admin reports:
+  `exports.ask()` checks the filters (an unknown filter, a value not in the list, a filter the report lacks, dates
+  without `period=custom`, a filter given twice: 422, never dropped) and `exports.matching()` reads every match;
+  `/admin/reports/{kind}` pages it, `/admin/reports/{kind}/export?format=pdf|csv` exports all of it. Too many rows is
+  refused (413), never cut (PDF 5,000, CSV 50,000, a report 20,000). Periods: today, 7d, 30d, month, year, all,
+  custom (Rwanda dates, `activity.span`). Money: Yumodi revenue = approved real credit payments; an order's "paid" is
+  seller sales (the seller's confirmation), shown apart; refunds apart, in gross and taken off in net; test-mode and
+  simulated never counted. `report_history` has `fmt`, `records`, `status` (made, too_big, failed; in `db.ADDED`);
+  a person's own reports are kind `personal`, shown only in `GET /me/report-history`, never in the admin history or
+  audit log, and deleted with the account. No "platform performance" report: nothing about speed is recorded.
 - **Database compatibility:** never drop or rename columns. New columns on existing tables must be added to
   `db.ADDED` with a default so `upgrade()` brings old databases up to date. Never delete or reset `api/yumodi.db`;
   it holds the demo's accounts.

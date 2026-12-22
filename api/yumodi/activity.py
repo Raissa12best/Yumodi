@@ -32,6 +32,15 @@ TOPICS = {"have": "food at home", "price": "food prices", "budget": "a low-cost 
           "hello": "a greeting", "help": "what Yumodi can do", "comfort": "comfort food", "quick": "a quick meal",
           "fresh": "something fresh", "strong": "a high-protein meal", "family": "a family meal", "festive": "a party meal"}
 BUNDLE_NAMES = {k: f"{b['credits']} credits" if b["credits"] else f"Weekly pass ({b['days']} days)" for k, b in BUNDLES.items()}
+# Kinds of activity grouped the way people think of them, for the "Activity" filter.
+GROUPS = {"account": ("Account", ("join", "seller")), "security": ("Logins", ("login",)),
+          "ai": ("Questions to Yumodi", ("chat",)), "recipes": ("Recipes and cooking", ("unlock", "post", "review")),
+          "money": ("Credits, passes and payments", ("pay_start", "pay_done", "pass_start", "pass_renew")),
+          "orders": ("Marketplace orders", ("order", "order_step", "order_pay", "document")),
+          "feedback": ("Feedback", ("feedback",))}
+STATUSES = ("waiting", *STEPS)  # every status an activity can carry (a review's status is its stars, not filtered)
+PERIODS = {"today": "Today", "7d": "Last 7 days", "30d": "Last 30 days", "month": "This month", "year": "This year",
+           "all": "All time", "custom": "Custom dates"}
 
 
 # ---- Writing ------------------------------------------------------------------------------------------
@@ -62,6 +71,7 @@ class Range:
     end: datetime | None
     kind: str | None
     status: str | None
+    group: str | None = None
 
 
 def utc(d: date) -> datetime:
@@ -72,11 +82,10 @@ def today() -> date:
     return datetime.now(KIGALI).date()
 
 
-def date_range(period: str = Query("7d", pattern="^(today|7d|month|all|custom)$"),
-               start: date | None = Query(None, alias="from"), end: date | None = Query(None, alias="to"),
-               kind: str | None = Query(None, pattern="^(" + "|".join(KINDS) + ")$"),
-               status: str | None = Query(None, pattern="^(waiting|paid)$")) -> Range:
-    """The filters both reports share, checked here so the pages cannot ask for anything odd."""
+def span(period: str, start: date | None = None, end: date | None = None, kind: str | None = None,
+         status: str | None = None, group: str | None = None) -> Range:
+    """Turns a period into Rwanda dates and the UTC times the database is asked for. Every report and every
+    export goes through here, so "today" and "last 7 days" always mean the same days in Kigali."""
     t = today()
     if period == "custom":
         if not start or not end:
@@ -87,10 +96,22 @@ def date_range(period: str = Query("7d", pattern="^(today|7d|month|all|custom)$"
             raise HTTPException(422, "Choose dates between 2020 and 2100.")
         first, last = start, end
     elif period == "all":
-        return Range(period, None, None, None, None, kind, status)
+        return Range(period, None, None, None, None, kind, status, group)
+    elif period in PERIODS:
+        first, last = {"today": t, "7d": t - timedelta(days=6), "30d": t - timedelta(days=29), "month": t.replace(day=1),
+                       "year": t.replace(month=1, day=1)}[period], t
     else:
-        first, last = {"today": t, "7d": t - timedelta(days=6), "month": t.replace(day=1)}[period], t
-    return Range(period, first, last, utc(first), utc(last + timedelta(days=1)), kind, status)
+        raise HTTPException(422, "Choose a period from the list.")
+    return Range(period, first, last, utc(first), utc(last + timedelta(days=1)), kind, status, group)
+
+
+def date_range(period: str = Query("7d", pattern="^(" + "|".join(PERIODS) + ")$"),
+               start: date | None = Query(None, alias="from"), end: date | None = Query(None, alias="to"),
+               kind: str | None = Query(None, pattern="^(" + "|".join(KINDS) + ")$"),
+               status: str | None = Query(None, pattern="^(" + "|".join(STATUSES) + ")$"),
+               group: str | None = Query(None, pattern="^(" + "|".join(GROUPS) + ")$")) -> Range:
+    """The filters the activity reports share, checked here so the pages cannot ask for anything odd."""
+    return span(period, start, end, kind, status, group)
 
 
 def within(col, r: Range) -> list:
@@ -125,6 +146,8 @@ def events(r: Range, *, user_id: int | None = None, who=None, sort: str = "new")
         conds.append(Event.user_id.in_(who))
     if r.kind:
         conds.append(Event.kind == r.kind)
+    if r.group:
+        conds.append(Event.kind.in_(GROUPS[r.group][1]))
     if r.status:
         conds.append(Event.status == r.status)
     shown = case(KINDS, value=Event.kind, else_=Event.kind)  # sort by the name people see, not the stored code
@@ -173,6 +196,13 @@ def mask(phone: str) -> str:
 
 def stamp(at: datetime) -> str:
     return at.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def found(e: Event, test: bool | None, words: str) -> bool:
+    """Whether a search matches an activity, read in the words the person sees on the screen (its type, its
+    description, its status and reference), so a search never finds something that is not shown."""
+    seen = f"{KINDS.get(e.kind, e.kind)} {describe(e, test)} {e.status or ''} {e.ref if e.kind != 'chat' else ''}"
+    return words.strip().lower() in seen.lower()
 
 
 def row_out(e: Event, test: bool | None) -> dict:

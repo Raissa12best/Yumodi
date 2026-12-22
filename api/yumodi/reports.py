@@ -3,6 +3,7 @@ import csv
 import io
 import logging
 import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -11,8 +12,8 @@ from sqlalchemy.orm import Session
 
 from . import ai, pdf
 from .account import current, has_pass
-from .activity import (KIGALI, KINDS, LANGS, Range, date_range, day, describe, events, mask, page_of, people, row_out,
-                       stamp, test_payments, today, within)
+from .activity import (GROUPS, KIGALI, KINDS, LANGS, PERIODS, STEPS, Range, date_range, day, describe, events, found, mask,
+                       page_of, people, row_out, stamp, test_payments, today, within)
 from .db import Event, Mark, Payment, ReportLog, User, now, session
 from .market import audit, settings
 
@@ -20,6 +21,38 @@ router = APIRouter(tags=["reports"])
 log = logging.getLogger("yumodi.reports")
 PRIVATE = {"Cache-Control": "no-store"}  # reports about people are never kept by browsers or caches
 SORTS = "^(new|old|type)$"
+
+
+def count_of(s: Session, q) -> int:
+    return s.scalar(select(func.count()).select_from(q.order_by(None).subquery()))
+
+
+def too_many(total: int, limit: int, what: str = "activities", fmt: str = "PDF") -> HTTPException:
+    """A report bigger than one file can hold is refused with this message, never cut short."""
+    other = "use Export CSV" if fmt == "PDF" else "choose fewer records"
+    return HTTPException(413, f"This report has {total:,} {what}, more than the {limit:,} one {fmt} can hold. "
+                              f"Choose a shorter period or a filter, or {other}.")
+
+
+def logged(s: Session, u: User, kind: str, ref: str, filters: dict, fmt: str = "pdf", records: int = 0,
+           status: str = "made") -> None:
+    """Report history: what was asked for and how it went, never the report itself. A person's own report
+    ("personal") is theirs alone and is not an admin action, so it is not in the audit log."""
+    s.add(ReportLog(user_id=u.id, kind=kind, ref=ref, filters=filters, fmt=fmt, records=records, status=status))
+    if kind != "personal" and status == "made":
+        audit(s, u.id, "report_generated", ref, f"{kind} {fmt}")
+    s.commit()
+
+
+def csv_file(head: list[str], rows, name: str, ref: str = "") -> Response:
+    """A CSV that Excel opens as UTF-8, with the file name in both headers the pages read."""
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(head)
+    w.writerows(rows)
+    return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",  # the mark lets Excel read UTF-8
+                    headers={**PRIVATE, "Content-Disposition": f'attachment; filename="{name}"', "X-Report-Filename": name,
+                             "X-Report-Ref": ref, "Access-Control-Expose-Headers": "X-Report-Filename, X-Report-Ref"})
 
 
 def admin(u: User = Depends(current)) -> User:
@@ -79,7 +112,8 @@ def platform(s: Session, r: Range, q: str) -> dict:
         card("passes", "Active weekly passes", passes, "now", "Passes valid right now, whatever range is chosen."),
     ]
     return {"range": range_out(r, q), "tracking_since": stamp(since) if since else None, "cards": cards,
-            "charts": charts(s, r, mine), "kinds": KINDS,
+            "charts": charts(s, r, mine), "kinds": KINDS, "groups": {k: name for k, (name, _) in GROUPS.items()},
+            "statuses": {"waiting": "Waiting", **STEPS}, "filters": [list(x) for x in filter_rows(r, q)],
             # A payment's only date for all of history is when it was started; approval times exist only since tracking.
             "payments_dated_by": "started",
             "payment_groups": [{"status": st, "test": bool(test), "count": n, "rwf": int(rwf or 0)}
@@ -92,7 +126,7 @@ def card(key, label, value, source, note, unit=None) -> dict:
 
 def range_out(r: Range, q: str = "") -> dict:
     return {"period": r.period, "from": r.first and r.first.isoformat(), "to": r.last and r.last.isoformat(),
-            "kind": r.kind, "status": r.status, "q": q}
+            "kind": r.kind, "group": r.group, "status": r.status, "q": q}
 
 
 def charts(s: Session, r: Range, mine) -> dict:
@@ -150,7 +184,7 @@ def admin_activity(response: Response, r: Range = Depends(date_range), q: str = 
             "rows": [{**row_out(e, tests.get(e.ref)), "user": {"name": name, "phone": mask(phone)}} for e, name, phone in p["rows"]]}
 
 
-CSV_LIMIT = 20_000
+CSV_LIMIT = 50_000  # rows in one CSV; a bigger one is refused with a message, never cut short
 
 
 def cell(v) -> str:
@@ -159,40 +193,99 @@ def cell(v) -> str:
     return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
 
+def csv_time(at: datetime) -> str:
+    return local(at).strftime("%Y-%m-%d %H:%M")
+
+
+def span_name(r: Range) -> str:
+    return f"{r.first}_to_{r.last}" if r.first else "all-time"
+
+
 @router.get("/admin/activity.csv")
 def admin_csv(r: Range = Depends(date_range), q: str = Depends(search), sort: str = Query("new", pattern=SORTS),
-              _: User = Depends(admin), s: Session = Depends(session)):
-    rows = s.execute(events(r, who=people(q), sort=sort).limit(CSV_LIMIT)).all()
+              u: User = Depends(admin), s: Session = Depends(session)):
+    """The same rows as the list and the PDF: every match, in the list's order, never only one page."""
+    stmt = events(r, who=people(q), sort=sort)
+    ref, filters = reference("A", datetime.now(KIGALI)), {**range_out(r, q), "sort": sort}
+    if (total := count_of(s, stmt)) > CSV_LIMIT:
+        logged(s, u, "platform", ref, filters, "csv", total, "too_big")
+        raise too_many(total, CSV_LIMIT, fmt="CSV")
+    rows = s.execute(stmt.execution_options(yield_per=1000)).all()
     tests = test_payments(s, rows)
-    out = io.StringIO()
-    w = csv.writer(out)
-    w.writerow(["Time (Rwanda, UTC+2)", "Name", "Phone (masked)", "Activity", "Description", "Status", "Reference"])
-    for e, name, phone in rows:
-        local = (e.at + timedelta(hours=2)).strftime("%Y-%m-%d %H:%M")
-        w.writerow([cell(x) for x in (local, name, mask(phone), KINDS.get(e.kind, e.kind), describe(e, tests.get(e.ref)),
-                                      e.status, e.ref if e.kind != "chat" else "")])
-    span = f"{r.first}_to_{r.last}" if r.first else "all-time"
-    return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",  # the mark lets Excel read UTF-8
-                    headers={**PRIVATE, "Content-Disposition": f'attachment; filename="yumodi-activity-{span}.csv"'})
+    body = [[cell(x) for x in (csv_time(e.at), name, mask(phone), KINDS.get(e.kind, e.kind), describe(e, tests.get(e.ref)),
+                               e.status, e.ref if e.kind != "chat" else "")] for e, name, phone in rows]
+    logged(s, u, "platform", ref, filters, "csv", len(body))
+    return csv_file(["Time (Rwanda, UTC+2)", "Name", "Phone (masked)", "Activity", "Description", "Status", "Reference"],
+                    body, f"yumodi-activity-{span_name(r)}.csv", ref)
 
 
 # ---- My activity: one person, from their own login -----------------------------------------------------------
+MY_LIMIT = 20_000  # one person's activities in one period; more is refused, never cut short
+
+
+def words(q: str = Query("", max_length=40)) -> str:
+    return q.strip()
+
+
+def mine(s: Session, r: Range, u: User, q: str, sort: str) -> list[tuple[Event, bool | None]]:
+    """Every activity of the person in the token that matches the filters, in the chosen order. The screen's pages,
+    its count, the PDF and the CSV all come from this one list, so they can never disagree. The search reads the
+    words the screen shows, so it runs here rather than in the database; one person's history is small."""
+    stmt = events(r, user_id=u.id, sort=sort)
+    if (total := count_of(s, stmt)) > MY_LIMIT:
+        raise HTTPException(413, f"You have {total:,} activities in this period, more than one report can hold. "
+                                 "Choose a shorter period.")
+    rows = s.execute(stmt).all()
+    tests = test_payments(s, rows)
+    return [(e, tests.get(e.ref)) for e, *_ in rows if not q or found(e, tests.get(e.ref), q)]
+
+
+def my_filters(r: Range, q: str, sort: str) -> dict:
+    return {**range_out(r, q), "sort": sort}
+
+
 @router.get("/me/activity")
-def my_activity(response: Response, r: Range = Depends(date_range), page: int = Query(1, ge=1, le=100_000),
+def my_activity(response: Response, r: Range = Depends(date_range), q: str = Depends(words),
+                sort: str = Query("new", pattern=SORTS), page: int = Query(1, ge=1, le=100_000),
                 size: int = Query(20, ge=5, le=100), u: User = Depends(current), s: Session = Depends(session)):
     """Only the person in the login token: the request has no user id that could be changed."""
     response.headers.update(PRIVATE)
-    p = page_of(s, events(r, user_id=u.id), page, size)
-    tests = test_payments(s, p["rows"])
+    rows = mine(s, r, u, q, sort)
     since = s.scalar(select(func.min(Event.at)))
-    return {**{k: p[k] for k in ("total", "page", "size", "pages")}, "range": range_out(r), "kinds": KINDS,
+    return {"total": len(rows), "page": page, "size": size, "pages": max(1, -(-len(rows) // size)),
+            "range": {**range_out(r, q), "sort": sort}, "kinds": KINDS,
+            "groups": {k: name for k, (name, _) in GROUPS.items()}, "statuses": {"waiting": "Waiting", **STEPS},
+            "filters": [list(x) for x in filter_rows(r, q, sort)],
             "tracking_since": stamp(since) if since else None, "joined": stamp(u.created),
-            "rows": [row_out(e, tests.get(e.ref)) for e, *_ in p["rows"]]}
+            "rows": [row_out(e, t) for e, t in rows[(page - 1) * size:page * size]]}
+
+
+@router.get("/me/activity.csv")
+def my_csv(r: Range = Depends(date_range), q: str = Depends(words), sort: str = Query("new", pattern=SORTS),
+           u: User = Depends(current), s: Session = Depends(session)):
+    """The person's own activities as a spreadsheet: exactly the rows of My activity with these filters."""
+    rows = mine(s, r, u, q, sort)
+    ref = reference("P", datetime.now(KIGALI))
+    body = [[cell(x) for x in (csv_time(e.at), KINDS.get(e.kind, e.kind), describe(e, t), e.status, e.credits,
+                               "Test mode" if t else "Real" if t is False else "", e.ref if e.kind != "chat" else "")]
+            for e, t in rows]
+    logged(s, u, "personal", ref, my_filters(r, q, sort), "csv", len(body))
+    return csv_file(["Time (Rwanda, UTC+2)", "Activity", "Description", "Status", "Credits used", "Payment mode",
+                     "Reference"], body, f"Yumodi_My_Activity_{span_name(r)}.csv", ref)
+
+
+@router.get("/me/report-history")
+def my_reports(response: Response, u: User = Depends(current), s: Session = Depends(session)):
+    """The reports this person made of their own activity: only theirs, from the token."""
+    response.headers.update(PRIVATE)
+    rows = s.scalars(select(ReportLog).where(ReportLog.user_id == u.id, ReportLog.kind == "personal")
+                     .order_by(ReportLog.at.desc(), ReportLog.id.desc()).limit(20))
+    return [{"at": stamp(x.at), "ref": x.ref, "format": x.fmt, "records": x.records, "status": x.status,
+             "filters": x.filters} for x in rows]
 
 
 # ---- PDF reports: made on request from the same queries, never stored -----------------------------------------
 PDF_LIMIT = 5_000  # activities in one PDF; a bigger report is refused with a message, never cut short
-PERIODS = {"today": "Today", "7d": "Last 7 days", "month": "This month", "all": "All time", "custom": "Custom dates"}
 ORDERS = {"new": "newest first", "old": "oldest first", "type": "by activity type"}
 PAY_NAMES = {"paid": "Approved", "waiting": "Pending (waiting)", "failed": "Failed", "refunded": "Refunded"}
 
@@ -208,13 +301,19 @@ def period_text(r: Range) -> str:
     return f"{PERIODS[r.period]}: {days}"
 
 
-def filters_text(r: Range, q: str = "", sort: str | None = None) -> str:
-    parts = [f"Activity: {KINDS[r.kind] if r.kind else 'all types'}", f"Payment status: {r.status or 'any'}"]
+def filter_rows(r: Range, q: str = "", sort: str | None = None) -> list[tuple[str, str]]:
+    """The filters as they were applied, in words: the screen, the PDF and the history all show these."""
+    what = KINDS[r.kind] if r.kind else GROUPS[r.group][0] if r.group else "all types"
+    rows = [("Period", period_text(r)), ("Activity", what), ("Status", STEPS.get(r.status, r.status) if r.status else "any")]
     if q:
-        parts.append(f'Search: "{q}"')
+        rows.append(("Search", f'"{q}"'))
     if sort:
-        parts.append(f"Order: {ORDERS[sort]}")
-    return ";  ".join(parts)
+        rows.append(("Order", ORDERS[sort]))
+    return rows
+
+
+def filters_text(r: Range, q: str = "", sort: str | None = None) -> str:
+    return ";  ".join(f"{k}: {v}" for k, v in filter_rows(r, q, sort)[1:])
 
 
 def every_row(s: Session, q) -> list:
@@ -254,61 +353,78 @@ def tracking_notes(since, sources: bool = True) -> list[str]:
 
 
 @router.get("/me/activity/report")
-def my_activity_pdf(r: Range = Depends(date_range), u: User = Depends(current), s: Session = Depends(session)):
-    """The signed-in person's own report. The owner comes from the login token; the request names no one."""
-    rows = every_row(s, events(r, user_id=u.id, sort="old"))
-    tests = test_payments(s, rows)
-    ev = [Event.user_id == u.id, *within(Event.at, r)]
-    by_kind = dict(s.execute(select(Event.kind, func.count()).where(*ev).group_by(Event.kind)).all())
-    d = day(Event.at)
-    daily = {str(k): n for k, n in s.execute(select(d, func.count()).where(*ev).group_by(d)).all()}
-    credits = s.scalar(select(func.sum(Event.credits)).where(*ev, Event.kind == "unlock")) or 0
+def my_activity_pdf(r: Range = Depends(date_range), q: str = Depends(words), sort: str = Query("new", pattern=SORTS),
+                    u: User = Depends(current), s: Session = Depends(session)):
+    """The signed-in person's own report. The owner comes from the login token; the request names no one.
+    The summary is worked out from the very rows listed in it, which are the rows My activity shows."""
+    made = datetime.now(KIGALI).replace(tzinfo=None)
+    ref, filters = reference("P", made), my_filters(r, q, sort)
+    rows = mine(s, r, u, q, sort)
+    if len(rows) > PDF_LIMIT:
+        logged(s, u, "personal", ref, filters, "pdf", len(rows), "too_big")
+        raise too_many(len(rows), PDF_LIMIT)
+    by_kind = Counter(e.kind for e, _ in rows)
+    daily = Counter(str(local(e.at).date()) for e, _ in rows)
+    # Recipes, payments and passes come from their own records, which the type, status and search filters cannot
+    # narrow; so they are shown only when no such filter is on, and the report says so otherwise.
+    whole = not (r.kind or r.group or r.status or q)
     spent = dict(s.execute(select(Event.ref, Event.credits).where(Event.user_id == u.id, Event.kind == "unlock")).all())
     opened = s.execute(select(Mark.item, Mark.at).where(Mark.user_id == u.id, Mark.kind == "unlock", *within(Mark.at, r))
-                       .order_by(Mark.at)).all()
-    pays = s.scalars(select(Payment).where(Payment.user_id == u.id, *within(Payment.at, r)).order_by(Payment.at)).all()
-    passes = s.scalars(select(Event).where(*ev, Event.kind.in_(("pass_start", "pass_renew"))).order_by(Event.at)).all()
+                       .order_by(Mark.at)).all() if whole else []
+    pays = s.scalars(select(Payment).where(Payment.user_id == u.id, *within(Payment.at, r)).order_by(Payment.at)).all() if whole else []
+    passes = [e for e, _ in sorted(rows, key=lambda x: x[0].at) if e.kind in ("pass_start", "pass_renew")]
     since = s.scalar(select(func.min(Event.at)))
-    made = datetime.now(KIGALI).replace(tzinfo=None)
 
     def credit_text(rid: str) -> str:
         if rid not in spent:
             return "Not recorded (before tracking)"
         return f"{spent[rid]}" if spent[rid] else "0 (weekly pass)"
     data = {
-        "ref": reference("P", made), "made": made, "period": period_text(r), "filters": filters_text(r),
-        "owner": u.name or "(no name given)", "phone": mask(u.phone), "joined": f"{local(u.created):%d %b %Y}",
-        "totals": {"events": sum(by_kind.values()), "logins": by_kind.get("login", 0),
-                   "unlocks": len(opened), "credits": int(credits),
-                   "paid": sum(1 for p in pays if p.status == "paid" and not p.test),
-                   "paid_test": sum(1 for p in pays if p.status == "paid" and p.test),
+        "ref": ref, "made": made, "period": period_text(r), "filters": filter_rows(r, q, sort)[1:], "whole": whole,
+        "order": ORDERS[sort], "owner": u.name or "(no name given)", "phone": mask(u.phone),
+        "joined": f"{local(u.created):%d %b %Y}",
+        "totals": {"events": len(rows), "logins": by_kind["login"], "unlocks": by_kind["unlock"],
+                   "credits": sum(e.credits for e, _ in rows if e.kind == "unlock"),
+                   "paid": sum(1 for e, t in rows if e.kind == "pay_done" and t is False),
+                   "paid_test": sum(1 for e, t in rows if e.kind == "pay_done" and t),
+                   "orders": by_kind["order"],
                    "pass": f"active until {local(u.pass_until):%d %b %Y, %H:%M}" if has_pass(u) else "no active weekly pass"},
         "daily": [(k, daily.get(k, 0)) for k in fill(r, daily.keys())],
         "by_type": [(name, by_kind[k]) for k, name in KINDS.items() if by_kind.get(k)],
-        "rows": [[pdf.when(local(e.at)), KINDS.get(e.kind, e.kind), describe(e, tests.get(e.ref)), e.status or "–",
-                  pdf.short(e.ref if e.kind != "chat" else None)] for e, *_ in rows],
+        "rows": [[pdf.when(local(e.at)), KINDS.get(e.kind, e.kind), describe(e, t), e.status or "–",
+                  pdf.short(e.ref if e.kind != "chat" else None)] for e, t in rows],
         "unlocks": [[ai.RECIPES.get(rid, {}).get("name", rid), pdf.when(local(at)), credit_text(rid), "Open"] for rid, at in opened],
         "payments": [[p.id, pdf.when(local(p.at)), f"{p.rwf:,}", "RWF", PAY_NAMES.get(p.status, p.status.title()),
                       "Test" if p.test else "Real", "Yes" if p.status == "paid" and not p.test else "No"] for p in pays],
         "passes": [[pdf.when(local(e.at)), KINDS[e.kind], pdf.short(e.ref)] for e in passes],
         "notes": tracking_notes(since),
     }
-    return pdf_file(pdf.personal, data, f"Yumodi_Personal_Activity_Report_{made:%Y-%m-%d}.pdf")
+    try:
+        out = pdf_file(pdf.personal, data, f"Yumodi_Personal_Activity_Report_{made:%Y-%m-%d}.pdf")
+    except HTTPException:
+        logged(s, u, "personal", ref, filters, "pdf", len(rows), "failed")
+        raise
+    logged(s, u, "personal", ref, filters, "pdf", len(rows))
+    return out
 
 
 @router.get("/admin/activity/report")
 def admin_pdf(r: Range = Depends(date_range), q: str = Depends(search), sort: str = Query("new", pattern=SORTS),
               u: User = Depends(admin), s: Session = Depends(session)):
     """The dashboard as a document: the same summary function and the same rows as the list and the CSV."""
-    rows = every_row(s, events(r, who=people(q), sort=sort))
+    made = datetime.now(KIGALI).replace(tzinfo=None)
+    ref, filters = reference("A", made), {**range_out(r, q), "sort": sort}
+    stmt = events(r, who=people(q), sort=sort)
+    if (total := count_of(s, stmt)) > PDF_LIMIT:
+        logged(s, u, "platform", ref, filters, "pdf", total, "too_big")
+    rows = every_row(s, stmt)
     tests = test_payments(s, rows)
     sm = platform(s, r, q)
-    made = datetime.now(KIGALI).replace(tzinfo=None)
     groups = sm["payment_groups"]
     money = [[f"{PAY_NAMES.get(g['status'], g['status'].title())}, {'test mode' if g['test'] else 'real'}", f"{g['count']:,}",
               f"{g['rwf']:,}", "Yes" if g["status"] == "paid" and not g["test"] else "No"] for g in groups]
     data = {
-        "ref": reference("A", made), "made": made, "period": period_text(r), "filters": filters_text(r, q, sort),
+        "ref": ref, "made": made, "period": period_text(r), "filters": filters_text(r, q, sort),
         "scope": f'Accounts whose name or phone number contains "{q}"' if q else "All Yumodi accounts",
         "cards": sm["cards"], "charts": sm["charts"], "filtered": bool(r.kind or r.status), "order": ORDERS[sort],
         "rows": [[f"{local(e.at):%d %b %Y}\n{local(e.at):%H:%M}", f"{name or 'No name'}\n{mask(phone)}", KINDS.get(e.kind, e.kind),
@@ -324,8 +440,10 @@ def admin_pdf(r: Range = Depends(date_range), q: str = Depends(search), sort: st
                   "Phone numbers are partly hidden. Names are shown as people entered them."],
         "signers": settings(s)["signers"],
     }
-    out = pdf_file(pdf.platform, data, f"Yumodi_Platform_Activity_Report_{made:%Y-%m-%d}.pdf")
-    s.add(ReportLog(user_id=u.id, kind="platform", ref=data["ref"], filters={**range_out(r, q), "sort": sort}))
-    audit(s, u.id, "report_generated", data["ref"], "platform")
-    s.commit()
+    try:
+        out = pdf_file(pdf.platform, data, f"Yumodi_Platform_Activity_Report_{made:%Y-%m-%d}.pdf")
+    except HTTPException:
+        logged(s, u, "platform", ref, filters, "pdf", len(rows), "failed")
+        raise
+    logged(s, u, "platform", ref, filters, "pdf", len(rows))
     return out
