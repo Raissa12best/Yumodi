@@ -9,6 +9,7 @@ import pytest
 from pypdf import PdfReader
 
 from yumodi import grant, reports
+from yumodi import pdf as pdf_module
 from yumodi.db import Event, Payment, SessionLocal
 
 RID = "isombe"
@@ -92,11 +93,22 @@ def test_my_report_lists_every_match_over_many_pages(user):
     assert all(f"of {len(pdf.pages)}" in p.extract_text() for p in pdf.pages)
 
 
-def test_my_report_has_the_same_letterhead_as_admin_reports(user):
-    """The university seal heads the first page and every later page, as in the admin reports."""
+def test_my_report_has_no_university_logo_on_any_page(user):
+    """A report made in the app carries only the Yumodi logo (on the left), never the university's seal."""
     add_events(user, "login", 140, datetime(2026, 2, 3, 6, 0))
     pdf, text = read(user.get("/me/activity/report?period=custom&from=2026-02-03&to=2026-02-03"))
-    assert all(len(p.images) >= 1 for p in pdf.pages) and "A. Report details" in text and "Report ID" in text
+    assert len(pdf.pages) > 1 and "A. Report details" in text and "Report ID" in text
+    if pdf_module.LOGOS["ur"].exists():
+        assert all(not p.images or pdf_module.LOGOS["ur"].name not in str(p.images) for p in pdf.pages)
+    assert not any(p.images for p in pdf.pages) or pdf_module.LOGOS["yumodi"].exists()
+    assert "University of Rwanda" not in text
+
+
+def test_admin_reports_keep_the_university_logo(boss):
+    if not pdf_module.LOGOS["ur"].exists():
+        pytest.skip("the university logo file is not in static/logos")
+    pdf, _ = read(boss.get("/admin/activity/report?period=7d"))
+    assert all(len(p.images) >= 1 for p in pdf.pages)
 
 
 def test_my_report_adds_up_credits_and_payments(user):
