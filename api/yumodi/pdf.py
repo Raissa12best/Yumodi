@@ -8,10 +8,8 @@ from PIL import Image
 from .config import BASE
 
 FONTS = BASE / "data" / "fonts"
-# Logo files for admin reports and documents. Yumodi's is drawn from the website's logo when the file is missing;
-# the University of Rwanda's is never drawn by us: a marked empty box stands in until the real file is added.
-LOGOS = {"yumodi": BASE / "static" / "logos" / "yumodi.png",
-         "ur": BASE / "static" / "logos" / "university-of-rwanda.png"}
+# The only logo on reports and documents: the project's. Drawn from the website's logo when the file is missing.
+LOGOS = {"yumodi": BASE / "static" / "logos" / "yumodi.png"}
 # The website's colours (static/style.css), as RGB.
 BRAND, LOGO, INK, MUTE = (181, 86, 26), (240, 122, 19), (28, 23, 20), (111, 98, 90)
 LINE, TINT, SOFT, GREEN, GREENBG = (240, 228, 218), (252, 235, 221), (255, 248, 242), (35, 120, 74), (223, 243, 231)
@@ -33,10 +31,9 @@ def logos() -> dict:
 
 
 class Report(FPDF):
-    def __init__(self, title: str, ref: str, made: datetime, notice: str, school: bool = True):
+    def __init__(self, title: str, ref: str, made: datetime, notice: str):
         super().__init__(format="A4")
         self.title_, self.ref, self.made, self.notice = title, ref, made, notice
-        self.school = school  # False: no university logo anywhere, and the Yumodi logo moves to the left (app reports)
         self.add_font("jak", "", FONTS / "PlusJakartaSans-Regular.ttf")
         self.add_font("jak", "B", FONTS / "PlusJakartaSans-Bold.ttf")
         self.set_margins(16, 18, 16)
@@ -49,19 +46,11 @@ class Report(FPDF):
 
     # ---- Every page ----
     def header(self):
-        """Pages after the first carry a small copy of the letterhead: the seal left, the Yumodi logo right."""
+        """Pages after the first carry a small copy of the letterhead: the Yumodi logo on the left."""
         if self.page_no() == 1:
             return
-        left = 16
-        if not self.school:
-            self.wordmark(16, 6.4, 11)
-            left = 18 + self.wordmark_width(11)
-        else:
-            if LOGOS["ur"].exists():
-                self.image(str(LOGOS["ur"]), 16, 4.5, h=8)
-                left = 27
-            self.wordmark(194 - self.wordmark_width(11), 6.4, 11)
-        self.set_xy(left, 6)
+        self.wordmark(16, 6.4, 11)
+        self.set_xy(18 + self.wordmark_width(11), 6)
         self.set_font("jak", "", 8)
         self.set_text_color(*MUTE)
         self.cell(130, 5, clean(f"{self.title_}  ·  {self.ref}"))
@@ -113,28 +102,11 @@ class Report(FPDF):
         return self.get_string_width("yum") + 0.68 * em + self.get_string_width("di")
 
     def letterhead(self, title: str, subtitle: str, rows: list[tuple[str, str]], mark: str = "") -> None:
-        """Every PDF starts the same way (admin reports, invoices, receipts): the university's seal on the left,
-        the Yumodi logo on the right, the title between them, then the details. Both logos are centred on the same
-        line. A report made in the app (school=False) has no seal: the Yumodi logo stands alone on the left. mark is a warning in the brand colour under the title, such as TEST MODE."""
-        top, seal = 12, 24  # the seal is 24 mm tall; its middle is the line both logos sit on
-        mid = top + seal / 2
-        size = 22
-        if not self.school:  # app reports: the Yumodi logo alone, on the left
-            self.wordmark(16, mid - size * 0.3528 * 0.55, size)
-        elif LOGOS["ur"].exists():
-            self.image(str(LOGOS["ur"]), 16, top, h=seal)
-        else:  # a placeholder, so nobody mistakes it for the university's real logo
-            self.set_draw_color(*MUTE)
-            self.set_line_width(0.2)
-            self.set_dash_pattern(dash=1, gap=1)
-            self.rect(16, top, 34, seal)
-            self.set_dash_pattern()
-            self.set_font("jak", "", 6.5)
-            self.set_text_color(*MUTE)
-            self.set_xy(16, mid - 3.2)
-            self.multi_cell(34, 3.2, "University of Rwanda logo\n(add university-of-rwanda.png)", align="C")
-        if self.school:
-            self.wordmark(194 - self.wordmark_width(size), mid - size * 0.3528 * 0.55, size)
+        """Every PDF starts the same way (personal and admin reports, invoices, receipts): the Yumodi logo alone on
+        the left, the title in the middle, then the details. mark is a warning in the brand colour under the title, such as TEST MODE."""
+        top, seal = 12, 24  # the head is 24 mm tall; the logo sits on its middle line
+        mid, size = top + seal / 2, 22
+        self.wordmark(16, mid - size * 0.3528 * 0.55, size)
         self.set_xy(44, top + 4)
         self.set_font("jak", "B", 17)
         self.set_text_color(*INK)
@@ -401,7 +373,7 @@ def time_chart(doc: Report, title: str, sub: str, days: list[tuple[str, int]], w
 
 def personal(d: dict) -> bytes:
     doc = Report("Personal Activity Report", d["ref"], d["made"],
-                 "Confidential: personal data of the account holder. Do not share without their consent.", school=False)
+                 "Confidential: personal data of the account holder. Do not share without their consent.")
     doc.letterhead("Personal Activity Report", d["period"], [("Generated on", when(d["made"]) + " (Africa/Kigali)"),
                                                             ("Period covered", d["period"]), ("Report ID", d["ref"]),
                                                             ("Account holder", d["owner"])])

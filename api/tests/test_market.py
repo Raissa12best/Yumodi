@@ -199,7 +199,7 @@ def test_invoice_and_receipt_use_the_report_letterhead(api, boss, user):
     x.post(f"/orders/{ref}/payment", json={"status": "paid"})
     for kind in ("invoice", "receipt"):
         page = PdfReader(io.BytesIO(user.get(f"/orders/{ref}/{kind}").content)).pages[0]
-        assert len(page.images) >= 1 and kind.upper() in page.extract_text()  # the university seal, then the title
+        assert not page.images and kind.upper() in page.extract_text()  # the Yumodi logo only (drawn), then the title
 
 
 def test_invoice_and_receipt_numbers_are_sequential_and_totals_add_up(api, boss, user):

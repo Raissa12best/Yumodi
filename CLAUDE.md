@@ -72,12 +72,12 @@ api/yumodi/
                       settings (signatories), audit log, report history, Marketplace PDF
   demo.py             fills a SEPARATE demo database (SQLite, name must contain "demo", never api/yumodi.db) with
                       data marked Demo, incl. the shop catalogue; --reset deletes that file and fills it again
-  pdf.py              PDF layout only (letterhead with both logos, signatures, reports, invoices/receipts)
+  pdf.py              PDF layout only (letterhead with the Yumodi logo on the left, signatures, reports, invoices/receipts)
   grant.py            CLI: make or remove admins
 api/data/             recipes, foods (EN/RW/FR names, flags), prices (WFP), cooks, photos licences, fonts
 api/models/ reports/  trained models and their test results
 api/static/           landing.html, app.html, app.js, market.js, shop.js, admin.html, style.css, sw.js, manifest.webmanifest,
-                      offline.html, icons/ (PWA, made from icon.svg), logos/ (add university-of-rwanda.png), photos/
+                      offline.html, icons/ (PWA, made from icon.svg), logos/ (optional yumodi.png), photos/
 api/tests/            conftest.py (temp DB + logged-in user fixture), safe_db.py (which database tests may use),
                       test_api.py, test_reports.py, test_pdf.py, test_production.py, test_db_safety.py,
                       test_market.py, test_shop.py, test_otp.py, test_words.py, test_exports.py, browser/navigation.mjs,

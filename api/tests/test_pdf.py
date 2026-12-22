@@ -94,21 +94,20 @@ def test_my_report_lists_every_match_over_many_pages(user):
 
 
 def test_my_report_has_no_university_logo_on_any_page(user):
-    """A report made in the app carries only the Yumodi logo (on the left), never the university's seal."""
+    """A personal report carries only the Yumodi logo (on the left), never the university's seal."""
     add_events(user, "login", 140, datetime(2026, 2, 3, 6, 0))
     pdf, text = read(user.get("/me/activity/report?period=custom&from=2026-02-03&to=2026-02-03"))
     assert len(pdf.pages) > 1 and "A. Report details" in text and "Report ID" in text
-    if pdf_module.LOGOS["ur"].exists():
-        assert all(not p.images or pdf_module.LOGOS["ur"].name not in str(p.images) for p in pdf.pages)
     assert not any(p.images for p in pdf.pages) or pdf_module.LOGOS["yumodi"].exists()
     assert "University of Rwanda" not in text
 
 
-def test_admin_reports_keep_the_university_logo(boss):
-    if not pdf_module.LOGOS["ur"].exists():
-        pytest.skip("the university logo file is not in static/logos")
-    pdf, _ = read(boss.get("/admin/activity/report?period=7d"))
-    assert all(len(p.images) >= 1 for p in pdf.pages)
+def test_admin_reports_have_no_university_logo_on_any_page(boss):
+    """Admin reports carry only the Yumodi logo, like the personal one."""
+    for path in ("/admin/activity/report?period=7d", "/admin/reports/customers/export?format=pdf&period=7d"):
+        pdf, text = read(boss.get(path))
+        assert not any(p.images for p in pdf.pages) or pdf_module.LOGOS["yumodi"].exists(), path
+        assert "University of Rwanda" not in text, path
 
 
 def test_my_report_adds_up_credits_and_payments(user):

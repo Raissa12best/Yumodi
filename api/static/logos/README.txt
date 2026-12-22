@@ -1,8 +1,7 @@
 Logos for PDF reports and documents (see yumodi/pdf.py LOGOS).
 
-Every PDF (admin reports, personal reports, invoices, receipts) starts with a letterhead: the University of Rwanda seal on the left, the report title in the middle,
-the Yumodi logo on the right, both logos centred on the same line. Later pages repeat both logos small.
+Every PDF (admin reports, personal reports, invoices, receipts) starts with a letterhead: the Yumodi logo on the
+left and the title in the middle. Later pages repeat the logo small, on the left. No other logo is printed.
 
-- university-of-rwanda.png  The official University of Rwanda seal (in place). Transparent outside the circle,
-  cropped to the seal, printed 24 mm tall. Without it reports print a dashed box saying where to add it.
 - yumodi.png                optional. Without it the PDFs draw the Yumodi wordmark from the website logo.
+- university-of-rwanda.png  no longer printed on any PDF; kept here only as a file.
