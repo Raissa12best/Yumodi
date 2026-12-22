@@ -83,6 +83,29 @@ Full reports: `api/reports/`. Training code: `ai/`.
   simulated.
 - The design follows the first Figma file: its screens, order, colours and flow. Figma did not let us read exact details, photos or the Make prototype, so it is not pixel-perfect. Invented facts in the design were replaced by true ones. Video lessons and voice control are not built.
 
+## Daily meals and Rwanda prices (2026-12-22)
+
+**My plan** now gives every day a **breakfast, a lunch and a dinner** (Ifunguro rya mu gitondo / rya saa sita / rya
+nimugoroba; Petit-déjeuner / Déjeuner / Dîner) for the number of people in Me, inside a daily budget (the weekly
+budget / 7 unless set). Each meal shows what it is worth, what is left **to buy** after the food at home, the cost per
+person, the time and the people it serves. Tap a meal to see every ingredient with its amount, what is at home, its
+price and **where that price comes from** (kind, market, date). The day adds up the three meals (and says how much of
+the budget is left or over); the week adds up the days. One meal can be swapped, or one day made again, without
+touching the rest. The shopping list (per day or per week) adds up each food across meals, takes off what is at home
+(Food at home now takes an amount, like "500 g"), shows the price source and the sellers who sell it, and fills the
+marketplace basket. Nothing is ordered or paid from the plan.
+
+**Where prices come from, honestly.** Every price is labelled: *Seller price*, *Checked at the market* (an admin
+entered it, verified or not), *Published report*, *Reference estimate*, *Demo sample price* or *Historical survey* (the
+World Food Programme's monthly survey, outside Kigali, never called current). The newest wins. Rwanda has no open
+live price feed: e-Soko (MINAGRI) and the IFPRI monitor need permission, so they are not connected. The only recent
+published figures Yumodi could read are in `api/data/reference_prices.json` (AGRA Food Security Monitor, August 2026:
+rice and beans; The New Times, 14 April 2026: maize flour, rice by the bag, meat, tilapia, cooking oil, oranges,
+mangoes), each with its link and exact wording, marked "not verified". A food with no price is shown as **No price
+yet** and the meal says its estimate is incomplete; no price is ever made up. Admins add checked prices (one at a
+time or by CSV, with duplicate protection), import the published ones, and see which foods have no price, only the
+past survey, or an outdated one (admin > Prices).
+
 ## Marketplace, sellers and cooks
 
 The app now also lets people buy what a recipe is missing from market sellers in Kimironko, Nyabugogo and

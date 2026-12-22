@@ -1,6 +1,7 @@
 """Admin pages for the marketplace and the community: seller checks, markets, reference prices, orders, complaints,
 recipe moderation, settings, the audit log, and the Marketplace PDF report. Every route depends on `admin`."""
 import csv
+import hashlib
 import io
 from datetime import datetime, timedelta
 
@@ -10,6 +11,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from . import activity, ai, pdf, sms
+from . import prices as price_book
 from .activity import KIGALI, Range, date_range, mask, stamp, within
 from .config import DEMO_DB
 from .db import (Audit, Feedback, Listing, Market, Order, OtpSend, Post, PriceImport, PriceSeen, Product, RefPrice, ReportLog,
@@ -379,11 +381,20 @@ def shop_overview(response: Response, _: User = Depends(admin), s: Session = Dep
 
 
 # ---- Price history: every observation, append-only ----------------------------------------------------------------
-KINDS = {"historical": "Historical source data", "manual": "Checked at the market", "demo": "Demo sample price"}
+KINDS = {k: v for k, v in price_book.KINDS.items() if k != "seller"}  # sellers' prices live in their own price history
+ENTERED = ("manual", "reported", "estimate")  # what an admin may add by hand or by CSV
+UNIT_PATTERN = "^(" + "|".join(price_book.UNITS) + ")$"
+
+
+def seen_out(x: PriceSeen) -> dict:
+    return {"id": x.id, "food": x.food, "item": x.item, "market": x.market, "rwf": x.rwf, "unit": x.unit,
+            "unit_text": price_book.UNITS.get(x.unit, x.unit), "observed": x.observed, "kind": x.kind, "label": KINDS.get(x.kind, x.kind),
+            "source": x.source, "url": x.url, "verified": x.verified, "notes": x.notes, "at": stamp(x.at)}
 
 
 @router.get("/admin/observations")
-def observations(response: Response, food: str = Query("", max_length=30), kind: str = Query("", pattern="^(|historical|manual|demo)$"),
+def observations(response: Response, food: str = Query("", max_length=30),
+                 kind: str = Query("", pattern="^(|" + "|".join(KINDS) + ")$"), market: str = Query("", max_length=60),
                  _: User = Depends(admin), s: Session = Depends(session)):
     response.headers.update(PRIVATE)
     q = select(PriceSeen)
@@ -391,11 +402,11 @@ def observations(response: Response, food: str = Query("", max_length=30), kind:
         q = q.where(PriceSeen.food == food)
     if kind:
         q = q.where(PriceSeen.kind == kind)
+    if market:
+        q = q.where(PriceSeen.market == market)
     count = dict(s.execute(select(PriceSeen.kind, func.count()).group_by(PriceSeen.kind)).all())
-    return {"counts": {k: count.get(k, 0) for k in KINDS}, "kinds": KINDS,
-            "rows": [{"id": x.id, "food": x.food, "item": x.item, "market": x.market, "rwf": x.rwf, "unit": x.unit, "observed": x.observed,
-                      "kind": x.kind, "source": x.source, "verified": x.verified, "notes": x.notes, "at": stamp(x.at)}
-                     for x in s.scalars(q.order_by(PriceSeen.observed.desc(), PriceSeen.id.desc()).limit(300))],
+    return {"counts": {k: count.get(k, 0) for k in KINDS}, "kinds": KINDS, "units": price_book.UNITS,
+            "rows": [seen_out(x) for x in s.scalars(q.order_by(PriceSeen.observed.desc(), PriceSeen.id.desc()).limit(300))],
             "imports": [{"source": i.source, "at": stamp(i.at), "read": i.read, "added": i.added, "skipped": i.skipped, "errors": i.errors}
                         for i in s.scalars(select(PriceImport).order_by(PriceImport.at.desc()).limit(10))]}
 
@@ -403,32 +414,110 @@ def observations(response: Response, food: str = Query("", max_length=30), kind:
 class SeenIn(BaseModel):
     food: str = Field(max_length=30)
     market: str = Field(min_length=2, max_length=60)
-    rwf: int = Field(ge=10, le=500_000)
-    unit: str = Field(pattern="^(kg|g|piece|bunch|litre)$")
+    rwf: int = Field(ge=10, le=5_000_000)
+    unit: str = Field(pattern=UNIT_PATTERN)
     observed: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     source: str = Field(min_length=2, max_length=80)
     verified: str = Field("unverified", pattern="^(verified|unverified)$")
+    kind: str = Field("manual", pattern="^(manual|reported|estimate)$")
+    url: str = Field("", max_length=300, pattern=r"^(https?://[^\s<>\"']*)?$")
     notes: str = Field("", max_length=300)
 
 
-@router.post("/admin/observations")
-def add_observation(body: SeenIn, u: User = Depends(admin), s: Session = Depends(session)):
-    """A price an admin saw or was told, with where, when and from whom. Added to the history; nothing is replaced."""
+def checked(body: SeenIn) -> PriceSeen:
+    """A new observation from an admin's form or a CSV line, after the checks every source gets."""
     if body.food not in ai.FOODS:
-        raise HTTPException(404, "Unknown food.")
+        raise HTTPException(404, f"Unknown food: {body.food}")
     try:
         day = datetime.strptime(body.observed, "%Y-%m-%d").date()
     except ValueError:
         raise HTTPException(422, "Please give a real date.") from None
     if day > activity.today():
         raise HTTPException(422, "The date cannot be in the future.")
-    x = PriceSeen(food=body.food, item=name(body.food), market=body.market.strip(), rwf=body.rwf, unit=body.unit, observed=body.observed,
-                  kind="manual", source=body.source.strip(), verified=body.verified, notes=body.notes.strip())
+    key = "obs:" + hashlib.sha1("|".join(map(str, (body.food, body.market.strip().lower(), body.unit, body.observed,
+                                                    body.source.strip().lower(), body.rwf))).encode()).hexdigest()
+    return PriceSeen(food=body.food, item=name(body.food), market=body.market.strip(), rwf=body.rwf, unit=body.unit, observed=body.observed,
+                     kind=body.kind, source=body.source.strip(), verified=body.verified, notes=body.notes.strip(), url=body.url, key=key)
+
+
+@router.post("/admin/observations")
+def add_observation(body: SeenIn, u: User = Depends(admin), s: Session = Depends(session)):
+    """A price an admin saw or was told, with where, when and from whom. Added to the history; nothing is replaced.
+    The same food, market, unit, date, source and price twice is refused as a duplicate."""
+    x = checked(body)
+    if s.scalar(select(PriceSeen.id).where(PriceSeen.key == x.key)):
+        raise HTTPException(422, "This price is already in the history.")
     s.add(x)
     s.flush()
-    audit(s, u.id, "price_observed", f"price {x.id}", f"{body.food}: {body.rwf} RWF per {body.unit} at {x.market} on {body.observed} ({body.verified})")
+    audit(s, u.id, "price_observed", f"price {x.id}", f"{body.food}: {body.rwf} RWF {price_book.UNITS[body.unit]} at {x.market} on "
+          f"{body.observed} ({body.kind}, {body.verified})")
     s.commit()
     return {"id": x.id}
+
+
+class SeenCsv(BaseModel):
+    csv: str = Field(max_length=500_000)
+
+
+@router.post("/admin/observations/import")
+def import_observations(body: SeenCsv, u: User = Depends(admin), s: Session = Depends(session)):
+    """Observations from a CSV with the columns food,market,rwf,unit,observed,source and optionally verified,kind,url,
+    notes. Every line is checked (food, unit, whole positive price, real date not in the future). If any line is wrong,
+    nothing is saved and the wrong lines are listed. Lines already in the history, or twice in the file, are skipped."""
+    by_name = {w: fid for fid, f in ai.FOODS.items() for w in f["en"]}
+    good, bad = [], []
+    for n, row in enumerate(csv.DictReader(io.StringIO(body.csv.lstrip("﻿"))), start=2):
+        row = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
+        f = row.get("food", "").lower()
+        try:
+            good.append(checked(SeenIn(food=f if f in ai.FOODS else by_name.get(f, f), market=row.get("market", ""), rwf=int(row.get("rwf", "")),
+                                       unit=row.get("unit", "").lower(), observed=row.get("observed", ""), source=row.get("source", ""),
+                                       verified=row.get("verified", "") or "unverified", kind=row.get("kind", "") or "manual",
+                                       url=row.get("url", ""), notes=row.get("notes", ""))))
+        except (ValueError, HTTPException):  # pydantic's ValidationError is a ValueError
+            bad.append(n)
+    if bad or not good:
+        raise HTTPException(422, f"Nothing was saved. Please check line(s) {', '.join(map(str, bad[:20]))}." if bad
+                            else "The file has no prices. Use the columns food,market,rwf,unit,observed,source.")
+    have = set(s.scalars(select(PriceSeen.key).where(PriceSeen.key.in_([g.key for g in good]))))
+    run = PriceImport(source="csv", read=len(good), added=0, skipped=0, errors=[])
+    for g in good:
+        if g.key in have:
+            run.skipped += 1
+            continue
+        have.add(g.key)
+        s.add(g)
+        run.added += 1
+    s.add(run)
+    audit(s, u.id, "price_import", "csv", f"read {run.read}, added {run.added}, skipped {run.skipped} duplicates")
+    s.commit()
+    return {"read": run.read, "added": run.added, "skipped": run.skipped}
+
+
+@router.get("/admin/observations/coverage")
+def coverage(response: Response, _: User = Depends(admin), s: Session = Depends(session)):
+    """For every food sellers can list: the price meals are costed at, its kind and age, and whether it is missing
+    (no usable price), only historical, or outdated (older than price_book.STALE_DAYS)."""
+    response.headers.update(PRIVATE)
+    known = price_book.candidates(s, SELLABLE)
+    out = []
+    for f in SELLABLE:
+        b = price_book.best(known.get(f, []))
+        state = "missing" if not b else "historical" if b["kind"] == "historical" else "outdated" if b["stale"] else "ok"
+        out.append({"food": f, "name": name(f), "state": state, "best": b,
+                    "kinds": sorted({p["kind"] for p in known.get(f, [])}, key=price_book.RANK.get)})
+    order = {"missing": 0, "historical": 1, "outdated": 2, "ok": 3}
+    out.sort(key=lambda x: (order[x["state"]], x["name"]))
+    return {"foods": out, "counts": {k: sum(x["state"] == k for x in out) for k in order}, "stale_days": price_book.STALE_DAYS}
+
+
+@router.post("/admin/observations/reference")
+def reference(u: User = Depends(admin), s: Session = Depends(session)):
+    """Adds the published prices shipped with Yumodi (data/reference_prices.json) as "Published report" rows."""
+    run = price_book.import_reference(s)
+    audit(s, u.id, "price_import", "reference", f"read {run.read}, added {run.added}, skipped {run.skipped}")
+    s.commit()
+    return {"read": run.read, "added": run.added, "skipped": run.skipped}
 
 
 def import_wfp(s: Session) -> PriceImport:

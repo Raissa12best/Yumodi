@@ -51,6 +51,7 @@ class PantryItem(Base):
     user_id: Mapped[int] = owner()
     food: Mapped[str] = mapped_column(String(30))
     use_by: Mapped[datetime]
+    grams: Mapped[int | None]  # how much is at home, when the person says; None means "some, amount not given"
 
 
 class OtpSend(Base):
@@ -307,12 +308,13 @@ class PriceSeen(Base):
     rwf: Mapped[int]
     unit: Mapped[str] = mapped_column(String(16))
     observed: Mapped[str] = mapped_column(String(10))  # "2026-08" (monthly source) or "2026-12-21"
-    kind: Mapped[str] = mapped_column(String(12))  # historical, manual, demo
+    kind: Mapped[str] = mapped_column(String(12))  # historical, manual, reported, estimate, demo (see prices.KINDS)
     source: Mapped[str] = mapped_column(String(80))
     verified: Mapped[str] = mapped_column(String(12), default="unverified")  # verified, unverified
     notes: Mapped[str] = mapped_column(String(300), default="")
     key: Mapped[str | None] = mapped_column(String(120), unique=True)  # an imported row's identity: no duplicates
     at: Mapped[datetime] = mapped_column(default=now)
+    url: Mapped[str] = mapped_column(String(300), default="", server_default="")  # where the source can be read
 
 
 class PriceImport(Base):
@@ -449,6 +451,8 @@ ADDED = {"users": {"role": "VARCHAR(10) NOT NULL DEFAULT 'user'", "status": "VAR
          "sellers": {"whatsapp_public": "BOOLEAN NOT NULL DEFAULT FALSE", "about": "VARCHAR(300) NOT NULL DEFAULT ''",
                      "city": "VARCHAR(40) NOT NULL DEFAULT ''", "district": "VARCHAR(40) NOT NULL DEFAULT ''",
                      "sector": "VARCHAR(40) NOT NULL DEFAULT ''", "pickup": "BOOLEAN NOT NULL DEFAULT TRUE"},
+         "pantry": {"grams": "INTEGER"},
+         "price_observations": {"url": "VARCHAR(300) NOT NULL DEFAULT ''"},
          "orders": {"contact": "VARCHAR(80) NOT NULL DEFAULT ''", "district": "VARCHAR(40) NOT NULL DEFAULT ''",
                     "delivery": "JSON NOT NULL DEFAULT '{}'", "pay_source": "VARCHAR(10) NOT NULL DEFAULT ''",
                     "stock_taken": "BOOLEAN NOT NULL DEFAULT FALSE"}}

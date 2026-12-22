@@ -14,7 +14,7 @@ from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import activity, ai, pdf
+from . import activity, ai, pdf, prices
 from .account import DELETED, clean_phone, current
 from .config import DEMO_DB, DEV
 from .db import (Audit, Counter, Listing, Market, Order, OrderKey, PriceChange, Product, RefPrice, Seller, Setting, StockMove,
@@ -213,8 +213,12 @@ def food_prices(food: str, s: Session = Depends(session)):
     """Everything known about one food's price: sellers, market reference prices, the WFP survey and a trend."""
     if food not in ai.FOODS:
         raise HTTPException(404, "We do not know this food.")
+    known = prices.candidates(s, [food]).get(food, [])
+    # Reference prices of every kind except sellers' (shown above as offers), newest first, each with its label.
+    others = sorted((p for p in known if p["kind"] != "seller"), key=lambda p: p["age_days"])
     return {"food": food, "unit": unit_of(food), "offers": offers(s, [food])[food], "refs": refs(s, [food])[food],
-            "survey": survey(food), "trend": trend(s, food), "stale_days": settings(s)["stale_days"]}
+            "survey": survey(food), "trend": trend(s, food), "stale_days": settings(s)["stale_days"],
+            "references": others[:12], "estimate": prices.best(known), "kinds": prices.KINDS}
 
 
 class Want(BaseModel):

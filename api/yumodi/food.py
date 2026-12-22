@@ -2,13 +2,15 @@
 import json
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import activity, ai
+from . import activity, ai, meals
+from . import prices as price_book
 from .account import current, has_pass, marks_of, me_out, pantry_of
+from .market import offers
 from .config import BASE
 from .db import Plan, PriceReport, User, now, session
 
@@ -92,9 +94,10 @@ def suggest(picks: list[dict]) -> list[dict]:
 
 # ---- For one person -----------------------------------------------------------------------------
 def person(u: User, s: Session) -> dict:
-    prefs, marks = me_out(u)["prefs"], marks_of(u, s)
-    return {"prefs": prefs, "marks": marks, "have": [i.food for i in pantry_of(u, s)],
-            "stars": marks["stars"], "avoid": prefs["avoid"], "people": prefs["people"]}
+    prefs, marks, pantry = me_out(u)["prefs"], marks_of(u, s), pantry_of(u, s)
+    return {"prefs": prefs, "marks": marks, "have": [i.food for i in pantry], "stock": meals.pantry_stock(pantry),
+            "stars": marks["stars"], "avoid": prefs["avoid"], "people": prefs["people"],
+            "day_budget": prefs.get("day_budget") or round(prefs["budget"] / 7)}
 
 
 @router.get("/home")
@@ -104,7 +107,7 @@ def home(mood: str | None = None, u: User = Depends(current), s: Session = Depen
     mood = mood if mood in ai.MOODS else (p["prefs"]["moods"] or ["comfort"])[0]
     picks = ai.recommend(mood=mood, limit=7, **common)
     plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week_of(activity.today())))
-    return {"mood": mood, "picks": suggest(picks), "plan": plan_out(plan, p["people"]) if plan else None,
+    return {"mood": mood, "picks": suggest(picks), "plan": plan_out(plan, p, s) if plan else None,
             "use_soon": use_soon(u, s)}
 
 
@@ -183,7 +186,7 @@ def cheapest(food: str) -> dict | None:
     return {"market": market["name"], "district": market["district"], "price": best["price"], "unit": best["unit"]}
 
 
-# ---- Week plan ------------------------------------------------------------------------------------
+# ---- Week plan: breakfast, lunch and dinner every day -----------------------------------------------
 def week_of(d: date) -> str:
     return (d - timedelta(days=d.weekday())).isoformat()
 
@@ -195,11 +198,49 @@ def check_week(week: str) -> str:
         raise HTTPException(422, "Bad date.")
 
 
-def plan_out(plan: Plan, people: int) -> dict:
-    days = [{**card(d["recipe"]), "mood": d["mood"], "cost": ai.recipe_cost(d["recipe"], people),
-             "rwf": ai.recipe_cost(d["recipe"], people)["rwf"]}
-            if d and d["recipe"] in ai.RECIPES else None for d in plan.days]
-    return {"week": plan.week, "days": days, "total": sum(d["rwf"] for d in days if d)}
+def meal_out(m: dict, slot: str, p: dict, book: dict, stock: dict) -> dict:
+    """One planned meal: its card, its costs ingredient by ingredient, and the recipe's own swap tips."""
+    rid = m["recipe"]
+    return {**card(rid), "slot": slot, "mood": m.get("mood"), "people": p["people"], "serves": ai.RECIPES[rid]["serves"],
+            "cost": meals.cost(rid, p["people"], book, stock), "swaps": meals.swaps(rid)}
+
+
+def plan_out(plan: Plan, p: dict, s: Session) -> dict:
+    """The week with every meal costed now, from the newest prices (prices.book), using up the food at home in order:
+    Monday breakfast first. Day totals add up the three meals; the week adds up the days."""
+    book, stock = price_book.book(s), dict(p["stock"])
+    days = []
+    for n, raw in enumerate(plan.days):
+        d = meals.norm(raw)
+        ms = {slot: meal_out(d[slot], slot, p, book, stock) if d.get(slot) else None for slot in meals.SLOTS}
+        got = [m for m in ms.values() if m]
+        value, buy = sum(m["cost"]["value"] for m in got), sum(m["cost"]["to_buy"] for m in got)
+        days.append({"day": n, **ms, "value": value, "to_buy": buy, "budget": p["day_budget"], "left": p["day_budget"] - buy,
+                     "complete": all(m["cost"]["complete"] for m in got) and len(got) == 3})
+    value, buy = sum(d["value"] for d in days), sum(d["to_buy"] for d in days)
+    return {"week": plan.week, "days": days, "value": value, "to_buy": buy, "total": buy, "budget": p["prefs"]["budget"],
+            "day_budget": p["day_budget"], "left": p["prefs"]["budget"] - buy, "people": p["people"],
+            "complete": all(d["complete"] for d in days)}
+
+
+def make_days(p: dict, s: Session, shuffle: int = 0, old=None, only_day: int | None = None, only=meals.SLOTS) -> list:
+    """New meals for the week, or only for one day (and only some of its meals), keeping everything else."""
+    book, stock = price_book.book(s), dict(p["stock"])
+    days = [meals.norm(d) for d in (old or [None] * 7)]
+    used = {slot: {d[slot]["recipe"] for n, d in enumerate(days) if d.get(slot) and n != only_day} for slot in meals.SLOTS}
+    for n in range(7):
+        if only_day is None or n == only_day:
+            days[n] = meals.plan_day(p=p, book=book, stock=stock, used=used, day=n, shuffle=shuffle, only=only,
+                                     keep=days[n] if only_day is not None else None)
+        else:  # a day that stays still uses up the food at home before the later days
+            for slot in meals.SLOTS:
+                if days[n].get(slot):
+                    meals.cost(days[n][slot]["recipe"], p["people"], book, stock)
+    return days
+
+
+def plan_of(u: User, s: Session, week: str) -> Plan | None:
+    return s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week))
 
 
 class PlanIn(BaseModel):
@@ -208,83 +249,115 @@ class PlanIn(BaseModel):
 
 class SwapIn(BaseModel):
     day: int = Field(ge=0, le=6)
+    meal: str = Field("dinner", pattern="^(breakfast|lunch|dinner)$")
     recipe: str | None = None
 
 
 @router.get("/plan/{week}")
 def get_plan(week: str, u: User = Depends(current), s: Session = Depends(session)):
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == check_week(week)))
-    return plan_out(plan, me_out(u)["prefs"]["people"]) if plan else None
+    plan = plan_of(u, s, check_week(week))
+    return plan_out(plan, person(u, s), s) if plan else None
 
 
 @router.post("/plan/{week}")
 def make_plan(week: str, body: PlanIn, u: User = Depends(current), s: Session = Depends(session)):
+    """A new week: breakfast, lunch and dinner for seven days."""
     week, p = check_week(week), person(u, s)
-    days = ai.plan_week(moods=p["prefs"]["moods"], people=p["people"], budget=p["prefs"]["budget"], have=p["have"],
-                        avoid=p["avoid"], stars=p["stars"], shuffle=body.shuffle)
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week))
+    days = make_days(p, s, body.shuffle)
+    plan = plan_of(u, s, week)
     if plan:
         plan.days = days
     else:
         plan = Plan(user_id=u.id, week=week, days=days)
         s.add(plan)
     s.commit()
-    return plan_out(plan, p["people"])
+    return plan_out(plan, p, s)
+
+
+@router.post("/plan/{week}/day/{day}")
+def make_day(week: str, day: int, body: PlanIn, u: User = Depends(current), s: Session = Depends(session)):
+    """A new breakfast, lunch and dinner for one day; the other days stay as they are."""
+    if not 0 <= day <= 6:
+        raise HTTPException(422, "Bad day.")
+    week, p = check_week(week), person(u, s)
+    plan = plan_of(u, s, week)
+    if not plan:
+        plan = Plan(user_id=u.id, week=week, days=[None] * 7)
+        s.add(plan)
+    plan.days = make_days(p, s, body.shuffle, old=plan.days, only_day=day)
+    s.commit()
+    return plan_out(plan, p, s)
 
 
 @router.get("/plan/{week}/swap/{day}")
-def swap_ideas(week: str, day: int, u: User = Depends(current), s: Session = Depends(session)):
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == check_week(week)))
-    p = person(u, s)
-    used = {d["recipe"] for d in (plan.days if plan else []) if d}
-    mood = plan.days[day]["mood"] if plan and 0 <= day < 7 and plan.days[day] else None
-    return suggest(ai.recommend(mood=mood, have=p["have"], avoid=p["avoid"], stars=p["stars"], people=p["people"],
-                                skip=used, limit=4))
+def swap_ideas(week: str, day: int, meal: str = Query("dinner", pattern="^(breakfast|lunch|dinner)$"),
+               u: User = Depends(current), s: Session = Depends(session)):
+    """Other dishes for one meal: right for that meal, not already in the week, never one the person must avoid."""
+    plan, p = plan_of(u, s, check_week(week)), person(u, s)
+    days = [meals.norm(d) for d in (plan.days if plan else [])]
+    used = {d[meal]["recipe"] for d in days if d.get(meal)} | ({v["recipe"] for v in days[day].values()} if 0 <= day < len(days) else set())
+    mood = days[day][meal]["mood"] if 0 <= day < len(days) and days[day].get(meal) else None
+    pool = set(meals.BREAKFAST if meal == "breakfast" else meals.MAINS)
+    picks = [x for x in ai.recommend(mood=mood, have=p["have"], avoid=p["avoid"], stars=p["stars"], people=p["people"],
+                                     skip=used, limit=len(ai.RECIPES)) if x["id"] in pool][:4]
+    book = price_book.book(s)
+    return [{**x, "plan_cost": meals.cost(x["id"], p["people"], book, dict(p["stock"]))} for x in suggest(picks)]
 
 
 @router.put("/plan/{week}")
 def swap(week: str, body: SwapIn, u: User = Depends(current), s: Session = Depends(session)):
+    """Replaces one meal of one day (or removes it, with no recipe). The other meals and days stay."""
     week, p = check_week(week), person(u, s)
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week))
+    if body.recipe and body.recipe not in ai.RECIPES:
+        raise HTTPException(404, "Recipe not found.")
+    plan = plan_of(u, s, week)
     if not plan:
         plan = Plan(user_id=u.id, week=week, days=[None] * 7)
         s.add(plan)
-    if body.recipe and body.recipe not in ai.RECIPES:
-        raise HTTPException(404, "Recipe not found.")
-    days = list(plan.days)
-    days[body.day] = body.recipe and {"recipe": body.recipe, "mood": (p["prefs"]["moods"] or ["comfort"])[0],
-                                      "rwf": ai.recipe_cost(body.recipe, p["people"])["rwf"]}
+    days = [meals.norm(d) for d in plan.days]
+    days[body.day] = {**days[body.day], body.meal: body.recipe and {"recipe": body.recipe, "mood": (p["prefs"]["moods"] or ["comfort"])[0]}}
     plan.days = days
     s.commit()
-    return plan_out(plan, p["people"])
+    return plan_out(plan, p, s)
 
 
 @router.get("/plan/{week}/shopping")
-def shopping(week: str, u: User = Depends(current), s: Session = Depends(session)):
-    """Adds up the week's ingredients, takes away what is at home, and prices the rest at each market."""
-    plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == check_week(week)))
-    p = person(u, s)
+def shopping(week: str, day: int | None = Query(None, ge=0, le=6), u: User = Depends(current), s: Session = Depends(session)):
+    """Everything the week's meals (or one day's) need, added up per food, after what is at home, with the price each
+    is costed at and where sellers sell it. Food at home is used up in plan order, so it is never counted twice."""
+    plan, p = plan_of(u, s, check_week(week)), person(u, s)
+    out = plan_out(plan, p, s) if plan else {"days": []}
     need: dict[str, dict] = {}
-    for d in (plan.days if plan else []):
-        if not d or d["recipe"] not in ai.RECIPES:
+    home: dict[str, dict] = {}
+    unlinked: list[dict] = []
+    for d in out["days"]:
+        if day is not None and d["day"] != day:
             continue
-        r = ai.RECIPES[d["recipe"]]
-        for i in r["ingredients"]:
-            if i["food"] in ai.BASIC or i["food"] in p["have"]:
-                continue
-            n = need.setdefault(i["food"], {"food": i["food"], "grams": 0.0, "recipes": []})
-            n["grams"] += (i["grams"] or 0) * p["people"] / (r["serves"] or 4)
-            if d["recipe"] not in n["recipes"]:
-                n["recipes"].append(d["recipe"])
+        for slot in meals.SLOTS:
+            m = d[slot]
+            for ln in (m["cost"]["lines"] if m else []):
+                where = {"day": d["day"], "slot": slot, "recipe": m["id"], "name": m["name"]}
+                if not ln["food"]:
+                    unlinked.append({"text": ln["text"], **where})
+                    continue
+                if ln["buy"] == 0:
+                    home.setdefault(ln["food"], {"food": ln["food"], "meals": []})["meals"].append(where)
+                    continue
+                n = need.setdefault(ln["food"], {"food": ln["food"], "grams": 0, "known": True, "rwf": 0, "price": ln["price"], "meals": []})
+                n["grams"] += ln["buy"] or 0
+                n["known"] = n["known"] and ln["buy"] is not None
+                n["rwf"] = None if n["rwf"] is None or ln["buy_rwf"] is None else n["rwf"] + ln["buy_rwf"]
+                n["meals"].append(where)
+    sold = offers(s, list(need))
     items = []
     for f, n in need.items():
-        pr = ai.PRICE.get(f)
-        items.append({**n, "grams": round(n["grams"]), "unit": pr["unit"] if pr else None,
-                      "price": pr["now"] if pr else None, "next": pr["next"] if pr else None,
-                      "rwf": round(n["grams"] / 1000 * pr["now"]) if pr and n["grams"] else None})
+        o = [x for x in sold[f] if x["available"]]
+        items.append({**n, "missing": "" if n["rwf"] is not None else "No quantity in a recipe" if not n["known"] else "No price yet",
+                      "sellers": len(o), "cheapest": o[0] if o else None})
     items.sort(key=lambda i: -(i["rwf"] or 0))
-    priced = [i for i in items if i["rwf"]]
-    names = {ai.FOODS[i["food"]]["price"]: i for i in priced}
+    priced = [i for i in items if i["rwf"] is not None]
+    # The World Food Programme comparison of whole lists per surveyed market (historical, outside Kigali).
+    names = {ai.FOODS[i["food"]]["price"]: i for i in priced if ai.FOODS[i["food"]]["price"]}
     markets = []
     for m in ai.PRICES["markets"]:
         rows = {r["food"]: r["price"] for r in ai.PRICES["prices"] if r["market_id"] == m["id"] and r["food"] in names}
@@ -292,7 +365,8 @@ def shopping(week: str, u: User = Depends(current), s: Session = Depends(session
             continue  # only fair comparisons: the market must price the whole list
         markets.append({**m, "rwf": round(sum(names[f]["grams"] / 1000 * v for f, v in rows.items()))})
     markets.sort(key=lambda m: m["rwf"])
-    return {"items": items, "total": sum(i["rwf"] for i in priced), "priced": len(priced), "markets": markets,
+    return {"items": items, "at_home": list(home.values()), "unlinked": unlinked, "total": sum(i["rwf"] for i in priced),
+            "priced": len(priced), "complete": len(priced) == len(items), "day": day, "markets": markets,
             "surveyed": ai.PRICES["latest"], "source": ai.PRICES["source"]}
 
 
@@ -330,8 +404,10 @@ def news(u: User = Depends(current), s: Session = Depends(session)):
         if 0 <= left <= 2:
             out.append({"kind": "pass_ending", "days": left})
     plan = s.scalar(select(Plan).where(Plan.user_id == u.id, Plan.week == week_of(activity.today())))
-    today = plan.days[activity.today().weekday()] if plan else None
-    out.insert(0, {"kind": "cook_today", "recipe": today["recipe"]} if today else {"kind": "make_plan"})
+    today = meals.norm(plan.days[activity.today().weekday()]) if plan else {}
+    first = next((today[m]["recipe"] for m in ("dinner", "lunch", "breakfast") if today.get(m)), None)
+    out.insert(0, {"kind": "cook_today", "recipe": first, "meals": {m: v["recipe"] for m, v in today.items()}} if first
+               else {"kind": "make_plan"})
     for c in ai.COOKS["cooks"]:
         if c["id"] in p["marks"]["follow"]:
             out.append({"kind": "following", "cook": c["id"], "name": c["name"]})

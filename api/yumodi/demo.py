@@ -25,6 +25,7 @@ from .config import BASE
 from .db import (Event, Feedback, Listing, Market, Order, Post, PriceChange, PriceSeen, Product, RefPrice, Review, Seller,
                  SessionLocal, StockMove, User, Variant, create_tables, now)
 from .manage import import_wfp
+from .prices import import_reference
 from .market import SELLABLE, next_number, unit_of
 
 ACCOUNTS = {"buyer": ("+250780000001", "Demo Buyer", "user"), "cook": ("+250780000002", "Demo Cook", "cook"),
@@ -327,6 +328,7 @@ def catalogue(s, rnd, t0) -> int:
                                 unit=unit_of(food), observed=str(day), kind="demo", source="Demo sample price (not surveyed)", verified="unverified",
                                 notes="Made up for the presentation."))
     run = import_wfp(s)
+    import_reference(s)  # the published prices shipped with Yumodi, labelled "Published report"
     return len(made), run.added
 
 

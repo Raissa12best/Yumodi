@@ -59,7 +59,9 @@ const offline = on => send("Network.emulateNetworkConditions", {offline: on, lat
 const downloads = () => existsSync(saved) ? readdirSync(saved).filter(f => !f.endsWith(".crdownload")) : [];
 const newFile = async before => { let last = -1; for (let t = 0; t < 15000; t += 300) { const d = downloads().filter(f => !before.includes(f)); const n = d.length ? statSync(join(saved, d[0])).size : -1; if (n > 0 && n === last) return d[0]; last = n; await sleep(300); } return null; };
 
-const call = async (path, token, body, method = body ? "POST" : "GET") => { const r = await fetch(base + path, {method, headers: {"Content-Type": "application/json", ...token && {Authorization: "Bearer " + token}}, body: body && JSON.stringify(body)}); return {status: r.status, body: await r.json().catch(() => null)}; };
+// One retry, as in market.mjs: uvicorn closes a connection left idle for 5 seconds (as during the grant command),
+// and Node may reuse it. A real server error still fails: only a dropped connection is tried again.
+const call = async (path, token, body, method = body ? "POST" : "GET") => { const o = {method, headers: {"Content-Type": "application/json", ...token && {Authorization: "Bearer " + token}}, body: body && JSON.stringify(body)}; const r = await fetch(base + path, o).catch(() => sleep(300).then(() => fetch(base + path, o))); return {status: r.status, body: await r.json().catch(() => null)}; };
 const asked = []; // the server allows 5 login codes a minute from one computer: wait rather than fail
 // One number may ask for a new code only 60 seconds after its last one (the server's rule), so the script remembers when.
 const lastCode = {};
@@ -303,18 +305,27 @@ check("Chat: the message box stops at 300 characters", await js("document.queryS
 await pageChecks("Chat");
 
 step = "plan";
-await screen("plan", "[data-s]");
-check("My plan: seven days are listed", await js("document.querySelectorAll('[data-s]').length === 7"));
-await click("[data-s='2']");
+await screen("plan", "[data-day]");
+check("My plan: seven days are listed", await js("document.querySelectorAll('[data-day]').length === 7"));
+check("My plan: the day shows breakfast, lunch and dinner, each with a cost", await js("['Breakfast', 'Lunch', 'Dinner'].every(w => [...document.querySelectorAll('#view .pill')].some(p => p.textContent === w)) && document.querySelectorAll('[data-go^=\"meal/\"]').length === 3 && /To buy/.test(document.querySelector('#view').textContent)"));
+await click("[data-day='2']"); await until("document.querySelector(\"[data-day='2']\").getAttribute('aria-pressed') === 'true'");
+const planned = (await call(`/plan/${new Date().toLocaleDateString("sv")}`, token)).body.days[2];
+await click("[data-sw='dinner']");
 await until("document.querySelectorAll('#sheet [data-c]').length > 0");
 const chosen = await js("document.querySelector('#sheet [data-c]').dataset.c");
 await click("#sheet [data-c]");
-check("My plan: Swap puts the chosen dish on Wednesday", await until("!document.querySelector('#bd').classList.contains('on')") && (await call(`/plan/${new Date().toLocaleDateString("sv")}`, token)).body.days[2].id === chosen);
+await until("!document.querySelector('#bd').classList.contains('on')");
+const swapped = (await call(`/plan/${new Date().toLocaleDateString("sv")}`, token)).body.days[2];
+check("My plan: Swap puts the chosen dish at Wednesday's dinner and keeps breakfast and lunch", swapped.dinner.id === chosen && swapped.breakfast.id === planned.breakfast.id && swapped.lunch.id === planned.lunch.id);
+await click("[data-go^='meal/2/dinner']");
+check("My plan: a meal lists its ingredients with amounts and where each price comes from", await until("location.hash === '#meal/2/dinner' && document.querySelectorAll('#view .item').length > 0 && /Historical survey|Published report|Checked at the market|Seller price|No price yet/.test(document.querySelector('#view').textContent)"));
+await pageChecks("One planned meal");
+await screen("plan", "[data-day]");
 await js("document.querySelector('#re').click(); [...document.querySelectorAll('button')].find(b => b.textContent === 'Shopping list').click()");
-check("My plan: New plan, then Shopping list at once: the list stays on screen", await until("location.hash === '#shop' && !!document.querySelector('#view [data-go=markets], #view [data-go=plan]')") && (await sleep(1500), await js("location.hash === '#shop' && !document.querySelector('[data-s]')")));
-await screen("plan", "[data-s]");
+check("My plan: New plan, then Shopping list at once: the list stays on screen", await until("location.hash === '#shop' && !!document.querySelector('#view [data-go=markets], #view [data-go=plan]')") && (await sleep(1500), await js("location.hash === '#shop' && !document.querySelector('[data-day]')")));
+await screen("plan", "[data-day]");
 await click("#re");
-check("My plan: New plan makes another week", await until("document.querySelectorAll('[data-s]').length === 7"));
+check("My plan: New plan makes another week", await until("document.querySelectorAll('[data-day]').length === 7 && document.querySelectorAll('[data-go^=\"meal/\"]').length === 3"));
 await pageChecks("My plan");
 await press("Shopping list");
 check("Shopping list: items with prices and a total", await until("location.hash === '#shop' && document.querySelectorAll('[data-f]').length > 0 && /RWF/.test(document.body.textContent)"));
@@ -402,7 +413,7 @@ await offline(true);
 await js("location.hash = 'plan'");
 check("No network: the screen says Yumodi cannot be reached, with Try again and the tabs", await until("/Cannot reach Yumodi/.test(document.body.textContent) && !!document.querySelector('#rt') && !!document.querySelector('#tabs a')"));
 await offline(false); await click("#rt");
-check("Network back: Try again loads the screen", await until("document.querySelectorAll('[data-s]').length === 7"));
+check("Network back: Try again loads the screen", await until("document.querySelectorAll('[data-day]').length === 7"));
 
 step = "logout";
 await as(token2, "/app#me"); await until("!!document.querySelector('#lo')");

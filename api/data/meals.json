@@ -1,0 +1,5 @@
+{
+  "note": "Which recipes suit which meal of the day. Chosen by the Yumodi team from each recipe's own description; the recipe sources do not give a meal of the day. Every recipe not listed under breakfast or sides is a main dish for lunch or dinner.",
+  "breakfast": ["banana-pancakes", "rolex", "scrambled-eggs", "soft-pancakes", "chips-and-eggs", "mandazi", "chapati", "grilled-banana"],
+  "sides": ["tomato-sauce", "kachumbari", "ugali"]
+}

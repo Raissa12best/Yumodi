@@ -64,6 +64,24 @@ or windows (for example Edge for the buyer, an InPrivate window for the seller, 
 | 10 | Admin | Me > Admin dashboard (or `/admin`). Section bar: **Marketplace**, **Sellers** (verify *Demo New Stall (waiting)*), **Prices** (outliers, reference prices, CSV import), **Complaints**, **Audit log**. | Every check, price change, payment and report is logged. |
 | 11 | Admin | **Reports** > Marketplace Sales & Orders Report > *Last 30 days* > **Download PDF**. | Both logos, the period and report number at the top, signing officials at the end. |
 
+## Daily meals and prices (about 4 minutes)
+
+| # | Who | Do this | Say this |
+|---|---|---|---|
+| 1 | Buyer | **My plan** tab > **Plan my week** (or *Plan today only*). | Breakfast, lunch and dinner every day, for the people and budget in Me. |
+| 2 | Buyer | Read today's card: *Breakfast + Lunch + Dinner = to buy*, and *left* or *over budget*. Tap another day chip. | Day totals add up the three meals; the week adds up the days. |
+| 3 | Buyer | Tap the lunch. Show an ingredient's line: amount, price, and its source (*Seller price · Kimironko · date*, *Published report*, *Historical survey…*). Point at any *No price yet*. | Every number says where it comes from. Missing prices are shown, never invented. |
+| 4 | Buyer | Back > **Swap** on the dinner > pick another. | Only that meal changes. **New plan for this day** remakes one day. |
+| 5 | Buyer | Round camera button > **Type it** (Food at home) > add `tomatoes` > **Amount** `500 g`. Back to the plan. | What is at home is not bought again, and is not counted twice across meals. |
+| 6 | Buyer | **Shopping list for this day** > a food's *sellers · from …* link, then **Buy from sellers**. | One list for the day or the week, linked to sellers' prices and the basket; nothing is ordered automatically. |
+| 7 | Admin | `/admin` > **Prices**: *Price history* (kinds, sources, links), *Import published prices*, the CSV import, and *Which foods have a usable price*. | The history is never overwritten; outdated and missing prices are listed. |
+
+On the demo database the published prices are already imported and demo sellers' prices (marked Demo) cover the
+main foods, but small ingredients (spices, chilli, coriander, lemon) still have no price, so most meals say
+**incomplete** (measured 2026-12-22: about half of the ingredient lines priced, 2 of 49 recipes complete). Say why:
+Yumodi shows a missing price instead of inventing one. On the real database it is lower still until admins add
+checked prices.
+
 ## Shop showcase (about 8 minutes)
 
 Payments and deliveries here are **simulated**: no money moves, no PIN is asked, nothing goes to MTN, Airtel or a

@@ -195,7 +195,7 @@ try {
   check("Simulated money is shown apart from real money", await js(`/Simulated payments/.test(document.body.textContent) && /Paid value \\(real\\)/.test(document.body.textContent)`));
   await pageChecks("Admin shop (desktop)");
   await js(`location.hash = "prices"`); await until(`/Price history/.test(document.querySelector("#main").textContent)`);
-  check("Admin > Prices shows the append-only price history with kinds", await js(`/Historical source data/.test(document.querySelector("#main").textContent) && /Demo sample price/.test(document.querySelector("#main").textContent)`));
+  check("Admin > Prices shows the append-only price history with kinds", await js(`/Historical survey/.test(document.querySelector("#main").textContent) && /Published report/.test(document.querySelector("#main").textContent) && /Demo sample price/.test(document.querySelector("#main").textContent)`));
   await js(`location.hash = "orders"`); await until(`!!document.querySelector("[data-o]")`);
   check("Admin > Orders lists the new orders", await js(`document.querySelector("#main").textContent.includes(${S(foodRef)})`));
 

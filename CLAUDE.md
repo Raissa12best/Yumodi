@@ -52,7 +52,11 @@ api/yumodi/
   db.py               tables + upgrade(): create_all plus the ADDED columns (the only "migration" system)
   account.py          phone-code login (per-phone limits), JWT, profile, pantry, marks (save/follow/stars), unlock, payments
   sms.py              how login codes are delivered: on screen (dev/demo) or an SMS company (InTouchSMS adapter, off)
-  food.py             catalogue, suggestions, photo, chat, week plan, shopping list, reminders (/news)
+  food.py             catalogue, suggestions, photo, chat, week plan (breakfast, lunch, dinner x 7 days), shopping list,
+                      reminders (/news)
+  meals.py            meal slots (data/meals.json), costing a recipe against prices and the pantry, plan_day()
+  prices.py           the price book: which price each food is costed at (newest, any kind, with label, source,
+                      date); units to grams; the published reference prices (data/reference_prices.json)
   ai.py               loads data/models; recommend(), plan_week(), understand(), see(), recipe_cost()
   activity.py         the events log (record()), filters (date_range), Rwanda-time helpers
   reports.py          admin summary/activity/CSV/PDF and the person's own activity + PDF
@@ -123,8 +127,8 @@ From `api\`:
 ..\ai\.venv\Scripts\python -m pytest -q
 ```
 
-Expected at the time of writing (2026-12-22): **309 passed, 1 skipped** (the skip needs scikit-learn from
-`ai/requirements.txt`).
+Expected at the time of writing (2026-12-22, after the meals work): **334 passed, 1 skipped** (the skip needs
+scikit-learn from `ai/requirements.txt`).
 `conftest.py` sets `DATABASE_URL` to a new temporary SQLite file and clears the rate limits, so the tests never touch
 `api/yumodi.db`. A `DATABASE_URL` already set in the shell is ignored.
 
@@ -276,6 +280,32 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   made in it is marked `demo=True`, `/shop/info` says `demo`, the app and admin show a "Demonstration mode" strip, and
   an admin may move a **demo** order as its seller would (`market.acting`, audited as `demo_order_step`, "by the admin
   (demo)"). Nowhere else do admins move orders.
+- **Daily meals** (`meals.py`, routes in `food.py`): a stored plan day is `{breakfast|lunch|dinner: {recipe, mood}}`;
+  an old day `{recipe, mood, rwf}` is read as a dinner (`meals.norm`). Breakfast picks from `meals.BREAKFAST`,
+  lunch and dinner from `meals.MAINS` (every recipe not a breakfast or a side in `data/meals.json`, a team choice, not
+  from the recipe sources). Never a dish the person must avoid (`ai.recommend` applies `ai.blocked`), no repeat in a
+  day, no repeat in the week while others are left. Ranking is the usual recommendation score, minus `UNPRICED` for
+  the share of ingredients with no price (so a meal never "fits" because it looks free), plus `REUSE` for a dinner
+  sharing lunch's foods. The day's budget is `prefs.day_budget` or the week's budget / 7, first shared 25/35/40.
+  Costs are worked out when the plan is read, from the current prices, not stored.
+- **Meal costs:** per ingredient line `grams x (people / serves)` (serves unknown: 4) x the food's price per kg from
+  `prices.book`. "Worth" adds every priced line; "To buy" adds only what is not at home. The pantry is used up in plan
+  order (Monday breakfast first), so food at home is never counted twice; a pantry item with no amount counts as
+  enough. Salt, water and pepper (`ai.BASIC`) are not priced. A line with no food link, no quantity or no price has
+  `rwf: null` and a `missing` reason; the meal is then `complete: false`. Day totals = sum of the three meals; week =
+  sum of the days. Nutrition is not shown (no checked data). Recipe steps stay behind the unlock (`#meal` links to
+  `#recipe`).
+- **Price book** (`prices.py`): for each food, of every price that can be turned into grams, the newest wins (same
+  date: seller > manual > reported > estimate > demo > historical; same kind: cheaper). Kinds and labels are
+  `prices.KINDS`; every price carries its market, date, source, link, `stale` (older than 90 days) and `current`
+  (seller or checked price, 14 days or newer). WFP months are always "Historical survey", never current.
+  Units: `prices.UNITS` (kg, g, litre, piece, bunch, dozen, tray_30, bag_25kg, jerrycan_20l), turned into grams with
+  the food's usual weight (`foods.json` grams) or `DENSITY`; a unit that cannot be turned into grams is shown but not
+  used for costing.
+- **Published reference prices** (`data/reference_prices.json`): figures read on 2026-12-22 in the AGRA Food Security
+  Monitor (August 2026) and The New Times (14 April 2026), each with date, place, unit, link and the exact wording in
+  `notes`. Imported as kind `reported`, `unverified` (admin > Prices > Import published prices, or the demo seed).
+  Add a figure only with its source; never one without a unit; never an invented one.
 - **Price history:** `price_observations` is append-only (never updated or deleted). Kinds: `historical` (WFP months
   from `data/prices.json`, imported by `manage.import_wfp`, one row per market/item/month, re-imports skipped by
   `key`), `manual` (an admin's checked price with market, date, source, verified; every reference-price change adds
@@ -302,6 +332,8 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
 - **Auth and permissions:** the phone-code flow, try limits, the `admin` dependency on every `/admin/*` route,
   `/me/*` routes taking the user only from the token, masked phone numbers in reports, the fresh-code and DELETE
   checks on account deletion.
+- **New columns (meals work, 2026-12-22):** `pantry.grams` (nullable: amount not given) and `price_observations.url`,
+  both in `db.ADDED`.
 - **New tables (2026-12-22):** `products`, `variants`, `stock_moves` (all with the seller's `user_id`, emptied on account
   deletion), `price_observations`, `price_imports`. New columns in `db.ADDED`: `sellers.about/city/district/sector/
   pickup`, `orders.contact/district/delivery/pay_source/stock_taken` (the buyer's `contact` is wiped on deletion).
@@ -351,6 +383,11 @@ For UI changes also open `/`, `/app` and `/admin` in a browser, in light and dar
   wiped, and orders to the person's stall lose their seller link but keep the stall name. Credit payments still go:
   real Mobile Money payments may have to be kept (anonymised) for accounting before going live. Its Kinyarwanda and
   French texts still need a native speaker's check.
+- Daily meals and prices (2026-12-22): Rwanda has no open live price feed. The only current-ish figures Yumodi could
+  read are 9 published ones (AGRA, The New Times); e-Soko and the IFPRI monitor need permission first. So in the real
+  database most ingredients are costed from WFP survey months (historical) or have no price at all, and many meals
+  show "incomplete" until admins enter checked prices or sellers list theirs. Only 8 recipes suit breakfast. The new
+  Kinyarwanda words (Breakfast/Lunch/Dinner from the brief, the rest machine-written) need a native speaker's check.
 - Shop showcase (2026-12-22), built in one session on the owner's "one-hour showcase" brief: product catalogue,
   storefronts, simulated payments and deliveries, admin Shop section, price history, demo seed of 80 products. Not
   built: product photos (category drawings instead), product search in Kinyarwanda/French names, a server-side basket

@@ -177,7 +177,8 @@ class Prefs(BaseModel):
     lang: str | None = Field(None, pattern="^(en|rw|fr)$")
     moods: list[str] | None = Field(None, max_length=7)
     people: int | None = Field(None, ge=1, le=20)
-    budget: int | None = Field(None, ge=1000, le=1_000_000)
+    budget: int | None = Field(None, ge=1000, le=1_000_000)  # for the week
+    day_budget: int | None = Field(None, ge=200, le=200_000)  # for one day's three meals; unset: the week's budget / 7
     avoid: list[str] | None = Field(None, max_length=8)
 
 
@@ -280,7 +281,7 @@ def pantry_of(u: User, s: Session) -> list[PantryItem]:
 
 
 def pantry_out(items: list[PantryItem]) -> list[dict]:
-    return [{"food": i.food, "days": (i.use_by.date() - now().date()).days} for i in items]
+    return [{"food": i.food, "days": (i.use_by.date() - now().date()).days, "grams": i.grams} for i in items]
 
 
 @router.get("/pantry")
@@ -299,6 +300,21 @@ def add_pantry(body: PantryIn, u: User = Depends(current), s: Session = Depends(
             old[f].use_by = use_by
         else:
             s.add(PantryItem(user_id=u.id, food=f, use_by=use_by))
+    s.commit()
+    return pantry_out(pantry_of(u, s))
+
+
+class AmountIn(BaseModel):
+    grams: int | None = Field(None, ge=0, le=100_000)  # None: "some, amount not given", counted as enough
+
+
+@router.patch("/pantry/{food}")
+def pantry_amount(food: str, body: AmountIn, u: User = Depends(current), s: Session = Depends(session)):
+    """How much of a food is at home, so meal plans buy only the rest."""
+    i = s.scalar(select(PantryItem).where(PantryItem.user_id == u.id, PantryItem.food == food))
+    if not i:
+        raise HTTPException(404, "This food is not in your pantry.")
+    i.grams = body.grams
     s.commit()
     return pantry_out(pantry_of(u, s))
 

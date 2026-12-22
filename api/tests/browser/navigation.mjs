@@ -162,7 +162,7 @@ await call(`/plan/${week}`, two.token, {});
 await call(`/plan/${week}`, two.token, {day: 0, recipe: "ugali"}, "PUT");
 await fresh("/app#building", two.token);
 check("The plan-building screen opened again goes to My plan", await until("location.hash === '#plan'"), await where());
-check("...and does not make the week plan again", (await call(`/plan/${week}`, two.token)).days[0]?.id === "ugali");
+check("...and does not make the week plan again", (await call(`/plan/${week}`, two.token)).days[0]?.dinner?.id === "ugali");
 
 step = "choices";
 await fresh("/app#me", two.token); await js(`document.querySelector("#ch").click()`); await until("location.hash === '#setup'");

@@ -3,7 +3,7 @@
    prices, dish pictures) so the app opens without a network. It never keeps anything personal: logins, the person's
    data, orders, payments and admin pages always go to the server, and so does every POST, PUT, PATCH and DELETE.
    Change VERSION whenever app.js, market.js, shop.js or style.css change, so phones get the update prompt. */
-const VERSION = "yumodi-2026-12-22-shop1";
+const VERSION = "yumodi-2026-12-22-meals1";
 const SHELL = ["/app", "/static/app.js", "/static/market.js", "/static/shop.js", "/static/style.css", "/static/font.woff2", "/static/icon.svg",
   "/static/offline.html", "/static/icons/icon-192.png", "/manifest.webmanifest"];
 const PUBLIC = [/^\/catalog$/, /^\/prices$/, /^\/market\/(markets|today)$/, /^\/photos\//, /^\/static\//]; // a seller's own price page is always fresh

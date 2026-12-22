@@ -61,10 +61,11 @@ def test_never_suggests_what_a_person_must_avoid(user, avoid, flag):
     for mood in ai.MOODS:
         assert not bad & {p["id"] for p in user.get(f"/home?mood={mood}").json()["picks"]}
     plan = user.post(f"/plan/{WEEK}", json={}).json()
-    assert not bad & {d["id"] for d in plan["days"] if d}
+    assert not bad & {m["id"] for d in plan["days"] for m in (d["breakfast"], d["lunch"], d["dinner"]) if m}
     for text in ("peanut stew", "milk and eggs", "fish and beef", "chapati", "pork"):
         assert not bad & {r["id"] for r in user.post("/chat", json={"text": text}).json()["recipes"]}
-    assert not bad & {r["id"] for r in user.get(f"/plan/{WEEK}/swap/0").json()}
+    for meal in ("breakfast", "lunch", "dinner"):
+        assert not bad & {r["id"] for r in user.get(f"/plan/{WEEK}/swap/0?meal={meal}").json()}
     assert not bad & {r["id"] for r in user.post("/match", json={}).json()}
 
 
@@ -140,18 +141,26 @@ def test_locked_recipe_does_not_leak_steps(user):
 
 # ---- AI ----
 def test_plan_fits_budget_and_never_repeats(user):
+    """Three meals a day never repeat a dish in the week; a budget the known prices allow is kept, and a tight one
+    is reported as over (never hidden)."""
     for budget in (8000, 20000, 60000):
         user.patch("/me", json={"budget": budget, "people": 4, "moods": ["comfort", "quick"]})
         p = user.post(f"/plan/{WEEK}", json={}).json()
-        ids = [d["id"] for d in p["days"] if d]
-        assert p["total"] <= budget and len(ids) == len(set(ids))
+        for slot in ("breakfast", "lunch", "dinner"):
+            ids = [d[slot]["id"] for d in p["days"] if d[slot]]
+            assert len(ids) == len(set(ids)) == 7, slot
+        assert p["left"] == budget - p["to_buy"] and (p["to_buy"] <= budget or budget < 20000)
 
 
 def test_plan_costs_follow_the_number_of_people(user):
     user.patch("/me", json={"people": 7})
     p = user.post(f"/plan/{WEEK}", json={}).json()
-    assert p["total"] == sum(d["cost"]["rwf"] for d in p["days"] if d)
-    assert all(d["cost"]["rwf"] == ai.recipe_cost(d["id"], 7)["rwf"] for d in p["days"] if d)
+    assert p["total"] == p["to_buy"] == sum(d["to_buy"] for d in p["days"])
+    for d in p["days"]:
+        for m in (d["breakfast"], d["lunch"], d["dinner"]):
+            k = 7 / (ai.RECIPES[m["id"]]["serves"] or 4)
+            want = [round(i["grams"] * k) for i in ai.RECIPES[m["id"]]["ingredients"] if i["food"] not in ai.BASIC and i["grams"]]
+            assert [ln["grams"] for ln in m["cost"]["lines"] if ln["grams"] is not None] == want
 
 
 @pytest.mark.parametrize("path", ["/", "/app", "/static/app.js", "/static/style.css", "/static/font.woff2"])
